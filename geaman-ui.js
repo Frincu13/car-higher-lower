@@ -36,6 +36,7 @@
   // căutarea ascunde rânduri (nu redesenează), deci nimic nu sare.
   const fara = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   function lista(el, t, { laTrimitere, buton = 'Trimite' } = {}) {
+    document.body.classList.remove('gm-cauta');
     const cand = G.candidati(t).slice().sort((a, b) => a.name.localeCompare(b.name) || String(a.years).localeCompare(String(b.years)));
     const ales = [null, null, null];
     let activ = 0, oprit = false;
@@ -63,10 +64,21 @@
         r.classList.toggle('is-on', unde.length > 0);
         r.querySelector('.gm-r-in').textContent = unde.join(' · ');
       });
+      // criteriul locului activ stă și în căutare (rămâne la vedere cu tastatura deschisă)
+      inp.placeholder = `Geamăn la ${{ CP: `${VAL[0].f(t)} CP`, kg: `${VAL[1].f(t)} kg`, '0-100': `${VAL[2].f(t)} (0-100)` }[VAL[activ].n]}`;
       const n = ales.filter(Boolean).length;
+      if (n === 3 && document.activeElement !== inp) document.body.classList.remove('gm-cauta');
       b.disabled = oprit || n < 3;
       b.textContent = n < 3 ? `${buton} · ${n} din 3` : buton;
     }
+    // o atingere în listă nu strânge ecranul la loc (rândul nu are voie să fugă de sub deget);
+    // se strânge când ieși din căutare în altă parte sau ai ales toate trei
+    let inLista = 0;
+    el.addEventListener('pointerdown', () => { inLista = Date.now(); });
+    inp.addEventListener('focus', () => document.body.classList.add('gm-cauta'));
+    inp.addEventListener('blur', () => setTimeout(() => {
+      if (document.activeElement !== inp && Date.now() - inLista > 600) document.body.classList.remove('gm-cauta');
+    }, 120));
     inp.addEventListener('input', () => {
       const cuv = fara(inp.value).split(/\s+/).filter(Boolean);
       let n = 0;
@@ -98,7 +110,7 @@
     });
     b.addEventListener('click', () => { if (!b.disabled) { oprit = true; arata(); laTrimitere(ales.slice()); } });
     arata();
-    return { opreste: () => { oprit = true; inp.disabled = true; arata(); }, alegeri: () => ales.slice() };
+    return { opreste: () => { oprit = true; inp.disabled = true; document.body.classList.remove('gm-cauta'); arata(); }, alegeri: () => ales.slice() };
   }
 
   // Rezultatul rundei: pentru fiecare jucător, cele trei alegeri: mașina și valoarea ei,
@@ -128,6 +140,7 @@
     return `<div class="gm-rez">
       <div class="gm-rez-tinta"><small>Mașina dată</small><b>${esc(t.name)}</b>${valori(t)}</div>
       ${jucatori.map(bloc).join('')}
+      <p class="gm-trepte">Fiecare categorie: <b>100</b> minus diferența în procente. Valoare exactă: <b>+${GM.BONUS}</b> bonus.</p>
       <div class="gm-gemeni">${gemeni}</div>
     </div>`;
   }

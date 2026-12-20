@@ -4484,9 +4484,9 @@ body:not([data-pas=""]) .col-rost { display: none; }
   .brand-bar { gap: 8px; padding-left: calc(12px + var(--sa-st)); padding-right: calc(12px + var(--sa-dr)); }
   .brand-left { gap: 10px; }
   .brand-logo img { height: 22px; }
-  /* din „← Jocuri” rămâne doar săgeata */
-  .brand-bar .back-btn { padding: 0 12px; font-size: 0; gap: 0; }
-  .brand-bar .back-btn::before { content: '←'; font-size: 18px; letter-spacing: 0; }
+  /* „‹ Jocuri”: săgeata și numele, mai strâns (numele se taie, nu dispare) */
+  .brand-bar .back-btn { min-width: 0; padding: 0 6px 0 0; font-size: 11px; letter-spacing: .04em; }
+  .brand-bar .back-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .brand-cls { padding: 8px 7px; font-size: 10px; letter-spacing: .05em; }
   .hub-b { padding: 7px 9px; }
   .hub-b b { font-size: 14px; }
@@ -6759,3 +6759,206 @@ html.in-app body, html.in-app body *:not(input):not(textarea):not([contenteditab
 .inc-bara { display: block; width: 260px; height: 3px; background: #26262c; overflow: hidden; }
 .inc-bara u { display: block; height: 100%; background: var(--sp); transform: scaleX(0); transform-origin: left; transition: transform .12s linear; }
 @keyframes incIn { from { opacity: 0; } }
+
+/* ---------- Jocuri: un singur slide (v266) ----------
+   Fără Online / Local: jocurile care se pot juca și online au eticheta pe poză. Cardul
+   are un singur rând de text, iar jos ce câștigi (verde) sau câți jucători trebuie. */
+.game-art { position: relative; }
+.game-onl {
+  position: absolute; top: 12px; left: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 9px 5px 7px; font: 700 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--chalk);
+  background: rgba(10, 10, 12, .86); box-shadow: inset 0 0 0 1px rgba(46, 204, 113, .6); pointer-events: none;
+}
+.game-onl svg { width: 15px; height: 15px; fill: none; stroke: var(--go); stroke-width: 1.8; }
+.hub-games .game-desc { min-height: 0; -webkit-line-clamp: 2; }
+.game-meta.is-bani { color: var(--go); }
+.hub-games .game-meta { text-wrap: balance; }
+
+/* ---------- Banii sus și Acasă (v266) ---------- */
+.brand-bani {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px;
+  font: 700 15px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--chalk); text-decoration: none;
+  background: var(--asphalt-2); border: 1.5px solid var(--line); white-space: nowrap;
+}
+.brand-bani i { width: 9px; height: 9px; background: #f5b82e; transform: rotate(45deg); }
+.brand-bani:active { transform: scale(.97); }
+.brand-bani + .brand-profil.brand-eu { margin-left: 8px; }
+.azi-go { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.azi-go small { font: 700 14px/1 var(--body); letter-spacing: 0; text-transform: none; opacity: .9; }
+.azi-go small:empty { display: none; }
+.azi-cap { display: flex; align-items: baseline; gap: 10px; }
+.azi-nr { margin-left: auto; font: 700 13px/1 var(--body); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.azi-t { text-transform: uppercase; }
+.azi-r { min-height: 56px; }
+.azi-bani { flex: none; font: 700 14px/1 var(--body); color: var(--go); font-variant-numeric: tabular-nums; }
+.azi-r.is-gata .azi-bani { color: var(--muted-2); }
+.azi-r.is-gata .azi-r-t b { text-decoration: line-through; text-decoration-color: rgba(154, 160, 169, .55); }
+.azi-bif { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid #3a3a44; }
+.azi-bif.is-gata { background: var(--go); border-color: var(--go); }
+.azi-bif .azi-ok { width: 16px; height: 16px; stroke: #08240f; stroke-width: 3; }
+.azi-pas { flex: none; width: 28px; height: 28px; display: grid; place-items: center; font: 400 18px/1 var(--display); color: var(--muted); background: var(--asphalt-3); }
+.azi-pas.is-acum { color: #fff; background: var(--signal-deep); }
+.azi-pas.is-gata { background: var(--go); }
+.azi-pas .azi-ok { width: 18px; height: 18px; stroke: #08240f; stroke-width: 3; }
+
+/* ---------- Garajul (v266): banii sus, lada, apoi mașinile pe file ---------- */
+body.col .col-stare { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; max-width: 680px; background: var(--asphalt-2); border: 1.5px solid var(--line); }
+body.col .col-stare .col-bani { grid-column: auto !important; padding: 10px 12px !important; border: 0; border-left: 1px solid var(--line); background: none; }
+body.col .col-stare .col-bani:first-child { border-left: 0; }
+body.col .col-stare .col-bani b, body.col[data-pas=""] .col-stare .col-bani:first-child b { font: 400 26px/1 var(--display) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.col .col-puncte { display: none !important; }
+.col-lada {
+  position: relative; isolation: isolate; display: block; max-width: 680px; height: 172px; margin-top: 12px; overflow: hidden;
+  color: #fff; text-decoration: none; border: 1.5px solid #5a3a12; background: var(--asphalt-2);
+}
+.col-lada:active { transform: scale(.99); }
+.col-lada > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.col-lada::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,10,12,.95) 32%, rgba(10,10,12,.25)); }
+.col-lada-t { position: absolute; inset: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+.col-lada-t b { font: 400 34px/.9 var(--display); text-transform: uppercase; }
+.col-lada-t > span { max-width: 230px; font-size: 13px; line-height: 1.35; color: #d6d8dc; }
+.col-lada-t .btn { min-height: 44px; padding: 0 18px; font-style: normal; display: inline-flex; align-items: center; }
+.col-lada-gratis { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 4px 8px; font: 800 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #08240f; background: var(--go); }
+.col-lada-gratis[hidden] { display: none; }
+.col-file { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 680px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+.col-file button { position: relative; padding: 12px 0; font: 700 14px/1 var(--body); color: var(--muted); background: none; border: 0; cursor: pointer; }
+.col-file button.is-on { color: var(--chalk); }
+.col-file button.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--signal); }
+.col-file em { margin-left: 5px; padding: 1px 6px; font: 700 11px/1.3 var(--body); font-style: normal; color: #fff; background: var(--signal-deep); }
+.col-file em[hidden] { display: none; }
+/* pe prima pagină: secțiunea filei alese, fără titlul ei (fila îl spune) */
+body.col[data-pas=""][data-fila="colectie"] [data-pas="colectie"], body.col[data-pas=""][data-fila="seturi"] [data-pas="seturi"],
+body.col[data-pas=""][data-fila="dubluri"] [data-pas="dubluri"] { display: block; }
+body.col[data-pas=""] .col-sec { margin-top: 12px; }
+body.col[data-pas=""] .col-sec > h2.label:first-child, body.col[data-pas=""] .col-sec > .col-bara:first-child > h2.label { display: none; }
+body.col[data-pas=""] .col-sec > .col-bara:first-child { justify-content: flex-end; }
+body.col:not([data-pas=""]) .col-lada, body.col:not([data-pas=""]) .col-file { display: none; }
+.col-bara-dr { display: flex; align-items: center; gap: 14px; }
+.col-scor { padding: 6px 0; font: 700 13px/1 var(--body); color: var(--chalk); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.col-scor[hidden] { display: none; }
+
+/* ---------- Profil (v266): cine ești, Salvează-ți garajul, prietenii, Recorduri și Setări ---------- */
+#ecran-profil > * { max-width: 680px; }
+#ecran-profil .pf-cap { margin: 4px 0 14px; }
+.pf-cap-t { flex: 1; min-width: 0; }
+.pf-cap .pf-nume { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-av svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.pf-schimba { flex: none; min-height: 44px; padding: 0 4px; font: 700 13px/1 var(--body); color: var(--muted); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#ecran-profil .col-cont { border-left-color: #f5b82e; color: #c9ccd1; }
+.cont-titlu { margin: 0; font: 700 15px/1.3 var(--body); color: var(--chalk); }
+.cont-salvat { margin: 0; }
+#ecran-profil .col-cont:has(> .cont-salvat:first-child) { border-left-color: var(--go); }
+.pf-prieteni { margin-top: 18px; }
+.pf-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; }
+.pf-sec h3 { margin: 0; font: 700 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.pf-sec span { font: 700 14px/1 var(--body); font-variant-numeric: tabular-nums; }
+.pr-cauta { position: relative; display: flex; gap: 8px; margin: 0 0 10px; }
+.pr-cauta-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; background: var(--asphalt); border: 1.5px solid #34343c; }
+.pr-cauta-in:focus-within { border-color: var(--chalk); }
+.pr-cauta-in svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; }
+.pr-cauta-in input { flex: 1; min-width: 0; height: 44px; padding: 0; font: 500 16px/1 var(--body); color: var(--chalk); background: none; border: 0; outline: 0; }
+.pr-cauta-in input::-webkit-search-cancel-button { display: none; }
+.pr-inv-b { flex: none; min-height: 46px; padding: 0 16px; }
+.pr-cauta > .pr-inv-b:only-child { width: 100%; }
+.pr-l { list-style: none; margin: 0; padding: 0; background: var(--asphalt-2); border: 1.5px solid var(--line); }
+.pr-r { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 58px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.pr-r:first-child { border-top: 0; }
+.pr-av { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font: 400 18px/1 var(--display); background: var(--asphalt-3); }
+.pr-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pr-t b { font: 600 15px/1.2 var(--body); color: var(--chalk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-t small { font-size: 12px; color: var(--muted); }
+.pr-r > .btn { min-height: 40px; padding: 0 14px; font-size: 13px; }
+.pr-r > .pr-x { width: 40px; min-width: 40px; padding: 0; font-size: 20px; color: var(--muted); }
+.pr-r .pr-jocuri { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-r .pr-jocuri[hidden] { display: none; }
+.pr-nota { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+#ecran-profil .pf-meniu { margin-top: 18px; }
+#ecran-profil .col-mail { display: flex; gap: 8px; min-width: 0; }
+#ecran-profil .col-mail input { flex: 1; min-width: 0; }
+#ecran-profil .col-mail .btn { flex: none; }
+.pr-jocuri .azi-chip { flex: 0 0 auto; white-space: nowrap; }
+.pr-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Meniurile de joc (v266): poza pe tot eroul, fără etichete-jargon, Clasament sus ---------- */
+.hub-erou .hub-foto .art, .hub-erou .hub-foto picture, .hub-erou .hub-foto img { aspect-ratio: auto !important; width: 100%; height: 100% !important; max-height: none !important; }
+.hub-erou-t small.hub-tag { justify-self: start; padding: 5px 8px; font: 700 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: #fff; background: var(--signal-deep); }
+.hub-go small { margin-left: 10px; font: 700 13px/1 var(--body); letter-spacing: 0; text-transform: none; opacity: .9; }
+.screen:has(.brand-cls-meniu) .hub-r[data-mj="cls"] { display: none; }
+.brand-bar .brand-cls-meniu { margin-left: 8px; min-height: 40px; }
+.screen .brand-bar .brand-cls.brand-cls-meniu:not([hidden]) { display: inline-flex; align-items: center; }
+
+/* camera (Licitația, Mașina perfectă online): pe 320 px grila mizelor ieșea din ecran */
+#k-lobby { grid-template-columns: minmax(0, 1fr); }
+.cam-mize { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.cam-mize .cat { min-width: 0; }
+
+/* ---------- Numele (v266): câmpul cu „liber / luat" și „Cum te cheamă?" ---------- */
+.nm-f { display: flex; gap: 8px; min-width: 0; }
+.nm-f input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; font: 600 16px/1 var(--body); color: var(--chalk); background: var(--asphalt); border: 1.5px solid #34343c; }
+.nm-f input:focus { outline: none; border-color: var(--chalk); }
+.nm-f .btn { flex: none; min-height: 46px; padding: 0 18px; }
+.nm-st { min-height: 20px; margin: 6px 0 0; font: 600 13px/1.4 var(--body); color: var(--muted); }
+.nm-st.is-ok { color: var(--go); }
+.nm-st.is-rau { color: #ff8a93; }
+.nm-sug { padding: 0; font: inherit; color: var(--chalk); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.overlay.nm-ov { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .65); }
+.nm-foaie { width: 100%; max-width: 520px; margin: 0; padding: 20px 16px calc(20px + var(--sa-jos)); display: grid; gap: 10px; background: var(--asphalt-2); border: 0; border-top: 3px solid var(--signal); animation: nm-sus .2s ease-out both; }
+.nm-foaie h2 { margin: 0; font: 400 32px/.95 var(--display); text-transform: uppercase; }
+.nm-foaie > p { margin: 0; font-size: 14px; color: #c9ccd1; }
+.nm-mai-tarziu { justify-self: start; }
+@keyframes nm-sus { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nm-foaie { animation: none; } }
+.col-cont > *, #c-nume-loc { min-width: 0; }
+.overlay.nm-ov { align-items: flex-end !important; padding: 0 !important; }
+.nm-foaie { margin: auto auto 0 !important; text-align: left; }
+@media (min-width: 761px) { .overlay.nm-ov { align-items: center !important; } .nm-foaie { margin: auto !important; } }
+
+/* v266, etapa 10: fără nume, titlul e chiar butonul (o singură invitație); mailul pe telefoane înguste */
+.pf-cap .pf-nume-alege { display: block; max-width: 100%; padding: 0; background: none; border: 0; color: var(--signal); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 359px) {
+  #ecran-profil .col-mail { flex-wrap: wrap; }
+  #ecran-profil .col-mail input { flex: 1 1 100%; }
+  #ecran-profil .col-mail .btn { flex: 1 1 100%; }
+}
+
+/* v266, etapa 11: Geamănul pe telefoane înguste: „1 din 5" întreg, fără „Runda" */
+@media (max-width: 359px) { .gm-hud .gm-r-t { display: none; } .gm-hud .crt-la { letter-spacing: .06em; } }
+
+/* v266, etapa 14: Mașina perfectă pe telefon: nota apare deasupra tablei (peste mașinile de
+   ales, blocate cât se vede nota), nu peste locurile unde tocmai ai pus */
+@media (max-width: 760px) {
+  .grade-flash { top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); animation-name: gf-in-sus; }
+  @keyframes gf-in-sus { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+}
+
+/* v266, etapa 14: „Renunț · o ia celălalt" pe un rând */
+#a-pass { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { #a-pass { letter-spacing: .04em; } }
+
+/* v266, etapa 14: Geamănul pe telefon, cât scrii în căutare: mașina dată și regula se strâng,
+   lista primește locul (criteriul rămâne pe locuri și în căutare) */
+@media (max-width: 760px) {
+  body.gm-cauta .gm-tinta, body.gm-cauta .gm-masa > .gm-trepte, body.gm-cauta .gm-locuri + .gm-trepte { display: none; }
+}
+
+/* v266, etapa 14: Turometrul spune cine se uită și când se dă telefonul */
+.turo-cine { margin: 4px 0 0; max-width: 32ch; color: var(--muted); font-size: 15px; line-height: 1.4; }
+
+/* v266, etapa 14: Duel de cărți în cameră: numele celui care alege, pe un rând, tăiat frumos */
+.crt-cat-cine { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.crt-scor-cam b { display: inline-block; max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+/* v266, etapa 15: după o mașină nouă din ladă */
+.col-rev-act { display: grid; gap: 8px; width: 100%; max-width: 360px; margin: 0 auto; }
+.col-rev-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.col-rev-2 .btn { min-width: 0; padding-inline: 8px; }
+
+/* v266, etapa 15: al câtelea joc din carusel, lângă titlu */
+.j-poz { margin-left: auto; font: 700 13px/1 var(--body); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* v266, etapa 15: Samsar, pașii unei runde */
+.sms-pas { margin: 0 0 4px; font: 700 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--signal); }
+.col-rev-2 .btn { white-space: nowrap; font-size: 12px; letter-spacing: .06em; }
+
+/* v266: sugestiile pentru textul de dinainte se văd stinse și nu se pot atinge până vin cele noi */
+#pr-sug.is-vechi { opacity: .4; pointer-events: none; }

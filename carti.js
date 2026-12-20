@@ -69,7 +69,7 @@
         { id: 'cls', titlu: 'Clasament' },
         { id: 'cum', titlu: 'Cum se joacă' },
       ],
-      erou: { id: 'joaca', eticheta: `Contra botului · ${NIVELE[st.nivel].nume} · ${bani(st.nivel)} mil. victoria`, titlu: 'Duel de cărți', sub: 'Primul la 5 runde', buton: 'Joacă', poza: pozaMare(cap[0]) },
+      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Duel de cărți', sub: 'Primul la 5 runde', buton: 'Joacă', poza: pozaMare(cap[0]) },
       dale: [
         { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine e alt pachet.' : `${bani(2)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · același pachet pentru toți`, insigna: ziFacuta() ? '' : 'Azi', poza: Shared.pozaDin('crt-zi') },
         { id: 'pachet', titlu: 'Pachetul tău', sub: p.carti.length ? `${p.carti.length} din garaj${p.imprumut ? `, ${p.imprumut} împrumutate` : ''} · câte 4 pe raritate` : 'Mașini împrumutate până ai garajul tău', poza: pozaMare(cap[1]) },
@@ -273,8 +273,9 @@
   async function faraProvocare(r) {
     st.faza = null;
     show('screen-setup'); pasul();
-    const text = r && r.eroare === 'deja' ? 'Ai jucat deja Provocarea zilei aici. Mâine e alt pachet.' : 'Provocarea zilei are nevoie de internet. Încearcă din nou.';
-    await Shared.intreaba(text, { titlu: 'Provocarea zilei', da: 'Bine', nu: '', primar: 'da' });
+    if (r && r.eroare === 'deja') { await Shared.intreaba('Ai jucat deja Provocarea zilei aici. Mâine e alt pachet.', { titlu: 'Provocarea zilei', da: 'Bine', nu: '', primar: 'da' }); return; }
+    // fără semnal: un meci obișnuit cu botul, fără clasament
+    if (await Shared.intreaba('Provocarea zilei are nevoie de internet. Poți juca un meci obișnuit, fără clasament.', { titlu: 'Provocarea zilei', da: 'Joacă fără internet', nu: 'Nu acum', primar: 'da' })) porneste();
   }
   async function porneste({ zi = false } = {}) {
     opreste();

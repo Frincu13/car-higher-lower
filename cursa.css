@@ -342,3 +342,15 @@ body.cursa.are-tabbar .cursa-pag{height:calc(100dvh - var(--tabbar-tot, 0px));pa
 .cursa-pag .brand-reg{margin-left:auto;margin-right:8px}
 .cursa-pag .brand-reg + .brand-cls{margin-left:0}
 #ov.meniu-hub .hub-erou::after{background:linear-gradient(180deg,rgba(10,10,12,0) 28%,rgba(10,10,12,.72) 58%,rgba(10,10,12,.97) 100%)}
+/* v266: iconițele de pe pistă au numele dedesubt (ca bara de jos); nitro fără piesă nu se vede */
+#hb,#zb,#gb,#cb{width:50px;height:52px;grid-template-rows:1fr auto;padding:5px 0 5px}
+#hb svg,#zb svg,#gb svg,#cb svg{align-self:center;justify-self:center}
+.ic-t{font:700 10px/1 var(--body,'Archivo',sans-serif);letter-spacing:0;text-transform:uppercase;color:#c9ccd1;font-style:normal}
+#hb.on .ic-t{color:#0a0a0c}
+#nb.gol{visibility:hidden}
+/* v266: pe telefon panoul cu timpul stă la stânga, ca eticheta din dreapta („CALIFICARE", „TUR 2/5") să nu-l acopere */
+@media (max-width:480px){body.solo #pz{left:12px;transform:none}}
+@media (max-width:359px){body.solo #pz{width:184px}body.solo #pz .p{font-size:30px}}
+/* v266: meniul derulează în interior când nu încape (320x568 ascundea „Turul săptămânii” sub bara de jos); pe telefonul întors eroul are înălțimea lui, ca titlul să nu se taie (Codex, review 2) */
+#ov.meniu-hub{overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:520px){#ov.meniu-hub .hub-erou{flex:0 0 auto;min-height:0;height:172px}}

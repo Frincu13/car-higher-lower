@@ -31,6 +31,8 @@
     $('g-theme').textContent = THEMES.find(([k]) => k === state.theme)[1];
     show('screen-play');
     newRound();
+    // cine vine din Garajul meu: aici e doar o discuție, mașinile tale nu pleacă nicăieri
+    setTimeout(() => Shared.indiciu(document.querySelector('#g-cars .gsp-opts'), 'Doar de joacă: garajul tău nu se schimbă.', 'gsp-garaj'), 700);
   });
 
   // ---------- cars ----------

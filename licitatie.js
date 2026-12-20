@@ -357,6 +357,9 @@
     lot.querySelectorAll('[data-pass]').forEach(el => {
       el.disabled = off || (el.dataset.owner != null && +el.dataset.owner !== t);
     });
+    // „Renunț" spune ce urmează: cine ia mașina dacă apeși
+    const urmare = b.solo ? 'nu o iei' : b.holder !== null ? (b.holder === t ? '' : 'o ia celălalt') : b.refused === null ? (forced() ? '' : 'o poate lua celălalt') : forced() ? '' : 'nu o ia nimeni';
+    $('a-pass').textContent = I18n.t(urmare ? `Renunț · ${urmare}` : 'Renunț');
     // în tura botului butoanele sunt ale lui
     if (tura(t)) lot.querySelectorAll('.auc-bid, [data-pass]').forEach(el => { el.disabled = true; });
     turaBotului();
@@ -694,6 +697,7 @@
           <span class="auc-row" data-linie="2"><span>Premii</span><b>${money(state.prizes[p])}</b></span>
           <strong id="a-sum${p}">${money(0)}</strong>
         </div>`).join('')}</div>
+      <p class="auc-note auc-decis" id="a-decis">&nbsp;</p>
       ${window.Sponsori ? Sponsori.final('licitatie') : ''}
       <div class="start-actions"><button class="btn btn-primary" id="a-again" type="button">Revanșă</button><button class="btn btn-ghost" id="a-menu" type="button">Meniu</button></div>
     </div>`);
@@ -710,6 +714,16 @@
       box.classList.remove('is-counting');   // scoate și liniile din ascuns, orice s-a întâmplat
       [0, 1].forEach(p => { const el = $(`a-sum${p}`); if (el) el.textContent = money(tot[p]); });
       if (win >= 0) $(`a-total${win}`).classList.add('is-win');
+      // ce a decis: categoriile câștigate sau banii păstrați
+      const cat = p => { const c = state.prizes[p] / PRIZE; return fmt(c, c % 1 ? 1 : 0); };
+      let decis = 'Aceeași sumă la amândoi.';
+      if (win >= 0) {
+        const l = 1 - win, maiMulteCat = state.prizes[win] > state.prizes[l], maiMultiBani = state.cash[win] > state.cash[l];
+        decis = maiMulteCat && !maiMultiBani ? `Au decis categoriile: ${cat(win)} la ${cat(l)}.`
+          : maiMultiBani && !maiMulteCat ? `Au decis banii păstrați: cu ${money(state.cash[win] - state.cash[l])} mai mult la final.`
+          : `Diferența: ${money(tot[win] - tot[l])}. Categorii ${cat(win)} la ${cat(l)}.`;
+      }
+      const d = $('a-decis'); if (d) d.textContent = I18n.t(decis);
       haptic('success');
       window.Sunete && Sunete.victorie();
     };

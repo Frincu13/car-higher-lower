@@ -96,8 +96,8 @@
       ['Tema', 'Alegi din ce fel de mașini să fie cele trei, sau Amestec.'],
     ],
     colectie: [
-      ['Banii', 'Milioanele vin doar din jocurile online: provocările zilei (10 mil.), misiuni, partide cu cronometru și victorii cu prietenii (cel mult 40 mil. pe zi), seria de zile și premiile săptămânii. Nu se cumpără cu bani reali.'],
-      ['La ce folosesc mașinile', 'Aleargă în Startul online: dueluri, cursa live, Cupa de duminică și Echipa ta.'],
+      ['Banii', 'Milioanele vin doar din jocurile online: provocările zilei (5 mil. fiecare), misiuni, partide cu cronometru, curse și victorii cu prietenii (cel mult 60 mil. pe zi), seria de zile și premiile săptămânii. Nu se cumpără cu bani reali. Toate sursele, cu sumele: Garaj, Lăzi, Cum faci bani.'],
+      ['La ce folosesc mașinile', 'Aleargă cu ele în Cursa (și Cupa de duminică) și în Startul, iar în Duel de cărți intră în pachetul tău.'],
       ['Lăzile', 'O mașină pe ladă, de la 1,5 mil., cu procentele scrise pe ea. Până ai 70% din mașinile unei rarități, nu primești dubluri din ea; după aceea pot veni și dubluri.'],
       ['Lăzile de bonus', 'După plafonul zilei, partidele umplu o bară: la 15 mil. strânși primești Lada de bronz, la încă 30 pe cea de argint, la încă 60 pe cea de aur. Se deschid în Garaj și se reiau în fiecare zi.'],
       ['Dublurile', 'O dublură o vinzi pe bani (uneori pe mai mult decât ladă) sau o păstrezi ca punct de upgrade de raritatea ei. Dacă nu alegi pe loc, o găsești la mașină, în Colecție.'],

@@ -490,7 +490,8 @@
     show('screen-race');
     [0, 1].forEach(p => { randeazaJumatate(p); stare(p, cursa.piloti[p].auto ? 'ready' : 'arm'); });
     // primele curse: cum se pleacă (o bulă de ajutor, de cel mult două ori)
-    setTimeout(() => { if (cursa && cursa.faza === 'arm') Shared.indiciu(document.querySelector('#d-half-0 .drg-btn'), 'Ține apăsat Gata. Cu Gaz ții acul în verde. Când se sting luminile, dă drumul.', 'drg-ambreiaj'); }, 700);
+    // primele curse: comenzile pe rând (Gata, apoi Gaz, apoi plecarea, apoi schimbarea)
+    setTimeout(() => { if (cursa && cursa.faza === 'arm') Shared.indiciu(document.querySelector('#d-half-0 .drg-btn'), 'Ține apăsat Gata.', 'drg-pas1'); }, 700);
     $('d-bon').hidden = true;
     $('d-next').hidden = true;
     document.querySelector('.drg-pads').classList.remove('is-final');
@@ -538,12 +539,17 @@
     // turația se socotește din orele degetului de aici încolo
     cursa.l0 = performance.now();
     cursa.piloti.forEach(c => { if (!c.auto && apasatGaz[c.p]) c.tur.push(0); });
+    const om = !cursa.piloti[0].auto;
+    if (om) setTimeout(() => { if (cursa && cursa.faza === 'lumini') Shared.indiciu(document.querySelector('#d-half-0 .drg-gaz'), 'Cu Gaz ții acul în verde.', 'drg-pas2'); }, 250);
     becuri().forEach((b, i) => cursa.ceasuri.push(setTimeout(() => {
       b.classList.add('on');
       $('d-track').classList.add('is-lit');
       sunet('bip', 520, 0.11);
       haptic();
-      if (i === 4) blocheaza();
+      if (i === 4) {
+        blocheaza();
+        if (om && cursa.faza === 'lumini') Shared.indiciu(document.querySelector('#d-half-0 .drg-btn'), 'Când se sting luminile, ridică degetul.', 'drg-pas3');
+      }
     }, LUMINA_0 + i * LUMINA_PAS)));
     cursa.tr = performance.now();
     bucla();
@@ -1336,6 +1342,8 @@
     try {
       const rez = deTrimis ? await DragCloud.trimiteZi(deTrimis) : null;
       if (rez && DragCloud.ecranPremii) DragCloud.ecranPremii(DragCloud.randuriPremii(rez, 'startul'));
+      // prima cursă a zilei fără nume: „Cum te cheamă?", cât stai pe rezultat
+      if (rez && DragCloud.faraNume && DragCloud.faraNume()) DragCloud.cereNumele($('screen-end'));
       const r = await DragCloud.clasament(data, TOP_ZI);
       if (!$('screen-end').classList.contains('is-active')) return;
       el.innerHTML = randClasament(r, rez);
@@ -1734,7 +1742,7 @@
     try { return await FrqCloud.camera(corp); } catch (e) { const k = await FrqCloud.codEroare(e); const err = new Error(k || 'retea'); err.cod = k; throw err; }
   }
   const ERORI_LIVE = {
-    'cont nelegat': 'Cursele cu miză cer un garaj legat de mail (din Setări).',
+    'cont nelegat': 'Cursele cu miză cer garajul salvat pe mail (în Profil).',
     bani: 'Nu ai destui bani pentru miza asta.', camera: 'Nu există nicio cameră cu codul ăsta.',
     stare: 'Camera a început deja sau s-a închis.', clasa: 'Mașina nu e din clasa camerei.', masina: 'Mașina nu e în garajul tău.',
   };
@@ -1926,7 +1934,7 @@
   const MIZE_RAPID = [5, 10, 25, 50, 100];
   const COMISION = m => Math.floor(2 * m * 0.1);
   const ERORI_DUEL = {
-    'cont nelegat': 'Duelurile cu miză cer un garaj legat de mail.',
+    'cont nelegat': 'Duelurile cu miză cer garajul salvat pe mail.',
     bani: 'Nu ai destui bani pentru miza asta.',
     blocata: 'Mașina e pusă deja în alt duel.',
     raritate: 'Trebuie o mașină de aceeași raritate.',
@@ -2045,8 +2053,8 @@
     show('screen-duel');
     randeazaDuel();
   }
-  const cerLegare = () => `<p class="drg-dl-nota">Duelurile cu miză cer un garaj legat de mail, ca nimeni să nu-și facă conturi noi ca să-și treacă bani sau mașini.</p>
-    <a class="btn btn-primary" href="index.html#profil">Leagă-ți garajul</a>`;
+  const cerLegare = () => `<p class="drg-dl-nota">Duelurile cu miză cer garajul salvat pe mail, ca nimeni să nu-și facă conturi noi ca să-și treacă bani sau mașini.</p>
+    <a class="btn btn-primary" href="index.html#profil">Salvează-ți garajul</a>`;
   // câte curse rapide ale altora așteaptă adversar la clasa și miza asta
   const inCoada = (g, miza) => (g && dl.coada ? dl.coada.filter(x => x.miza === miza && Math.abs(x.scor - scorG(g)) <= E.INTERVAL_DUEL).length : 0);
   function randeazaDuel() {
@@ -2283,7 +2291,7 @@
           <span class="drg-dl-r-n"><b>${esc(c ? modelOf(c.name) || c.name : '')}</b><small>${d.lui ? `vs ${esc(d.lui)}` : d.rapid ? 'rapid' : `cod ${esc(d.cod)}`}</small></span>
           <span class="drg-dl-r-s">${esc(rez)}${d.stare === 'deschis' && d.eu_a ? ` <button type="button" class="drg-dl-mic" data-act="anuleaza" data-id="${esc(d.id)}">Anulează</button>` : ''}${!d.pornit && ((d.stare === 'pregatit' && d.eu_a) || (d.stare === 'acceptat' && !d.eu_a)) ? ` <button type="button" class="drg-dl-mic is-go" data-act="reia" data-id="${esc(d.id)}">Aleargă acum</button>` : ''}</span></li>`;
       };
-      el.innerHTML = `<p class="drg-dl-titlu"><b>Duelurile mele</b></p>${err}${dl.ale && dl.ale.length ? `<ol class="drg-dl-lista">${dl.ale.map(rand).join('')}</ol>` : '<p class="drg-dl-nota">Niciun duel încă.</p>'}
+      el.innerHTML = `<p class="drg-dl-titlu"><b>Duelurile mele</b></p>${err}${dl.ale && dl.ale.length ? `<ol class="drg-dl-lista">${dl.ale.map(rand).join('')}</ol>` : err ? '<button class="drg-dl-mic" type="button" data-act="ale">Încearcă din nou</button>' : '<p class="drg-dl-nota">Niciun duel încă.</p>'}
         <div class="drg-dl-act"><button class="btn btn-primary" type="button" data-act="rapid-iar">Duel rapid</button><button class="btn btn-ghost" type="button" data-act="nou">Cu un prieten</button></div>`;
       return;
     }
@@ -2657,7 +2665,7 @@
     if (!ONLINE) {
       el.innerHTML = Shared.hub({
         bara: [{ id: 'cum', titlu: 'Cum se joacă' }],
-        erou: { id: 'doi', eticheta: 'Pe același telefon', titlu: '2 jucători', sub: 'Unul în stânga, unul în dreapta', buton: 'Joacă', poza: pozaHub('img/hub-drag-640.webp') },
+        erou: { id: 'doi', titlu: '2 jucători', sub: 'Unul în stânga, unul în dreapta', buton: 'Joacă', poza: pozaHub('img/hub-drag-640.webp') },
         dale: [{ id: 'ai', titlu: 'Contra botului', sub: 'Ușor, mediu sau greu', lat: true, poza: pozaMare(masinaZilei(`bot-${azi()}`)) }],
       });
       wirePhotos(el);
@@ -2690,7 +2698,7 @@
         { id: 'ale', titlu: 'Dueluri', insigna: hubInfo.noi ? String(hubInfo.noi) : '', dezactivat: inchis },
       ],
       erou: {
-        id: 'zi', eticheta: `Cursa zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
+        id: 'zi', tag: `Cursa zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
         sub: [brandOf(car.name), rec ? `recordul tău ${fmt(rec.t / 1000, 2)} s` : 'aceeași mașină pentru toți', zi ? `locul ${zi.eu.loc} din ${zi.total}` : '', n > 1 ? `serie de ${n} zile` : ''].filter(Boolean).join(' · '),
         buton: rec ? 'Bate-ți recordul' : 'Aleargă', poza: pozaMare(car),
       },
@@ -2700,6 +2708,7 @@
         { id: 'prieteni', titlu: 'Cu un prieten', sub: doarCu('Live sau cu cod'), dezactivat: inchis, poza: pozaMare(aMea(1, 'prieten')) },
         { id: 'cupa', titlu: 'Cupa de duminică', sub: cs && cs.deschisa ? cupaSub.replace(/^Azi · /, '') : `${pana === 1 ? 'Mâine' : pana > 1 ? `În ${pana} zile` : 'Duminică'} · ${mil(E.CUPA.premii[0])} și mașina`, insigna: cs && cs.deschisa ? 'Azi' : '', poza: carCupa ? pozaMare(carCupa) : '' },
         { id: 'antr', titlu: 'Antrenament', sub: are || !inchis ? 'Fără miză' : 'Cu prima mașină', dezactivat: inchis && !are, poza: pozaMare(aMea(2, 'antr')) },
+        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: '2 jucători sau contra botului', href: 'drag.html' },
       ],
     });
     wirePhotos(el);
@@ -2781,7 +2790,6 @@
     arataMod();
   });
   arataMod();
-  document.querySelectorAll('a.back-btn[href="index.html"]').forEach(a => { a.href = ONLINE ? 'index.html#online' : 'index.html#local'; });
   if (ONLINE) {
     document.querySelector('#screen-setup .eyebrow').textContent = 'Jocuri FRQ · Online';
     document.querySelector('#screen-setup .lede').textContent = 'Cu mașinile din garajul tău: Cursa zilei, dueluri pe bani și Cupa de duminică.';

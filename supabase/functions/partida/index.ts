@@ -73,7 +73,7 @@ Deno.serve(async req => {
   if (eroareCont || !cine?.user) return raspuns({ eroare: 'neautentificat' }, 401);
   const id = cine.user.id;
 
-  let b: { actiune?: string; joc?: string; cat?: string; zi?: string; nume?: string; id?: string; raspunsuri?: unknown[]; timp_ms?: number };
+  let b: { actiune?: string; joc?: string; cat?: string; zi?: string; nume?: string; id?: string; raspunsuri?: unknown[]; timp_ms?: number; alege?: boolean };
   try { b = await req.json(); } catch { return raspuns({ eroare: 'json' }, 400); }
   const acum = Date.now();
 
@@ -206,13 +206,22 @@ Deno.serve(async req => {
     return raspuns({ scor, timp, record, valid: true, bani, misiuni: mis });
   }
 
-  // numele din clasamente, schimbat de pe ecranul de final
+  // Numele (unic, e și ID-ul). `alege`: ales de om (Profil, „Cum te cheamă?"): dacă e luat,
+  // răspunsul spune și propune altul. Fără `alege` (aplicațiile vechi, numele de pe telefon):
+  // se salvează, iar dacă e luat baza îi pune singură o cifră la coadă; răspunsul are numele
+  // așa cum a rămas, ca telefonul să-l ia.
   if (b.actiune === 'nume') {
     const nume = numeCurat(b.nume);
     if (!nume) return raspuns({ eroare: 'nume' }, 422);
-    const { error } = await admin.from('jucatori').upsert({ id, nume, actualizat: new Date(acum).toISOString() });
+    if (b.alege === true) {
+      const { data: r, error } = await admin.rpc('seteaza_nume', { p_jucator: id, p_nume: nume });
+      if (error) return raspuns({ eroare: 'jucator' }, 500);
+      if (!r?.ok) return raspuns({ eroare: r?.eroare ?? 'nume', sugestie: r?.sugestie ?? null }, 409);
+      return raspuns({ nume: r.nume, id_public: r.id_public });
+    }
+    const { data: j, error } = await admin.from('jucatori').upsert({ id, nume, actualizat: new Date(acum).toISOString() }).select('nume, id_public').single();
     if (error) return raspuns({ eroare: 'jucator' }, 500);
-    return raspuns({ nume });
+    return raspuns({ nume: j?.nume ?? nume, id_public: j?.id_public ?? null });
   }
 
   return raspuns({ eroare: 'actiune' }, 422);

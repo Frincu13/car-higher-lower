@@ -43,7 +43,7 @@
   const PUNCT_SG = ['comun', 'rar', 'epic', 'exotic', 'legendar'];
   const puncteText = (n, r) => `${n} ${n === 1 ? `punct ${PUNCT_SG[r]}` : `puncte ${PLURAL_RAR[r].toLowerCase()}`}`;
 
-  const stare = { portofel: null, garaj: new Map(), ex: new Map(), filtru: -1, doar: false, cutie: null, deschise: 0, misiuni: null, set: null, toateSeturile: false };
+  const stare = { grilaNr: 0, portofel: null, garaj: new Map(), ex: new Map(), filtru: -1, doar: false, cutie: null, deschise: 0, misiuni: null, set: null, toateSeturile: false };
   const SETURI = window.Seturi.creeaza(POOL, { rar, cheie: M.cheieMasina, electrica: M.electrica, dublura: E.VALOARE_SET });
 
   // ---------- exemplarele ----------
@@ -80,7 +80,7 @@
     const p = stare.portofel;
     $('c-mil').textContent = p ? E.mil(p.mil) : '–';
     // fără garajul de pe server nu arătăm „0 din 685": ar părea că s-au pierdut mașinile
-    $('c-numar').textContent = stare.faraServer ? '–' : `${stare.garaj.size} din ${POOL.length}`;
+    $('c-numar').textContent = stare.faraServer ? '–' : String(stare.garaj.size);
     $('c-fara-semnal').hidden = !stare.faraServer;
     $('c-serie').textContent = p && p.serie ? (p.serie === 1 ? '1 zi' : `${p.serie} zile`) : '–';
     const pc = (p && p.puncte) || [0, 0, 0, 0, 0];
@@ -320,7 +320,8 @@
       <p class="drg-rev-n"><b>${esc(brandOf(c.name))}</b> ${esc(modelOf(c.name) || c.name)}</p>
       <p class="drg-rev-t">${rez.noua ? pi(c) : 'O aveai deja.'}</p>
       <p class="drg-rev-c">Foto: ${esc(c.credit)}, ${esc(c.license)}</p>
-      ${rez.noua ? '<button class="btn btn-primary" type="button" id="c-rev-ok">Mai departe</button>' : butoaneDublura(c, 'col-dubl-rev')}`;
+      ${rez.noua ? `<div class="col-rev-act"><button class="btn btn-primary" type="button" id="c-rev-cursa">Încearc-o în Cursa</button>
+        <div class="col-rev-2"><button class="btn btn-ghost" type="button" id="c-rev-vezi">Vezi mașina</button><button class="btn btn-ghost" type="button" id="c-rev-ok">Mai departe</button></div></div>` : butoaneDublura(c, 'col-dubl-rev')}`;
     wirePhotos($('c-rev'));
     $('c-rev').hidden = false;
     $('c-sari').hidden = true;
@@ -531,15 +532,18 @@
   // ---------- colecția ----------
   let vazator = null;
   function randeazaFiltre() {
-    const ale = r => [...stare.garaj.values()].filter(g => r < 0 || g.raritate === r).length;
+    // fără server nu știm ce ai: „–", nu 0, ca să nu pară că ai pierdut mașinile
+    const ale = r => (stare.faraServer && !stare.garaj.size ? '–' : [...stare.garaj.values()].filter(g => r < 0 || g.raritate === r).length);
     const tot = r => (r < 0 ? POOL.length : PE_RARITATE[r].length);
     const buton = (r, eticheta) => `<button type="button" role="radio" class="col-f${r >= 0 ? ` rar-${r}` : ''}${stare.filtru === r ? ' is-on' : ''}" aria-checked="${stare.filtru === r}" data-r="${r}"><span>${eticheta}</span><small>${ale(r)}/${tot(r)}</small></button>`;
     $('c-filtre').innerHTML = buton(-1, 'Toate') + PLURAL_RAR.map((n, r) => buton(r, n)).reverse().join('');
   }
+  // o filă a primei pagini (Mașini, Dubluri) se desenează doar când se vede
+  const seVedeFila = f => !document.body.dataset.pas && (document.body.dataset.fila || 'colectie') === f;
   function randeazaColectia() {
     // grila are toate mașinile (~700, aproape 10.000 de elemente): se face doar când se
     // vede; altfel doar se ține minte că trebuie refăcută (pagina se deschidea greu)
-    if (document.body.dataset.pas !== 'colectie') { stare.colVeche = true; return; }
+    if (!seVedeFila('colectie')) { stare.colVeche = true; return; }
     stare.colVeche = false;
     randeazaFiltre();
     const setul = stare.set && SETURI.find(x => x.id === stare.set);
@@ -552,7 +556,7 @@
       .filter(c => !stare.doar || stare.garaj.has(M.cheieMasina(c)))
       // întâi ce ai (după raritate, de la cea mai rapidă), apoi ce-ți lipsește
       .sort((a, b) => stare.garaj.has(M.cheieMasina(b)) - stare.garaj.has(M.cheieMasina(a)) || rar(b) - rar(a) || TIMP.get(a) - TIMP.get(b));
-    $('c-grid').innerHTML = lista.length ? lista.map(c => {
+    const card = c => {
       const g = stare.garaj.get(M.cheieMasina(c));
       const f = g ? poza(c).replace(' src="', ' data-src="') : fara(c);
       const niv = g ? g.nivel || 0 : 0;
@@ -560,17 +564,36 @@
         <span class="col-c-f">${f}${g ? '' : '<i class="col-c-q" aria-hidden="true">?</i>'}${g && g.bucati > 1 ? `<i class="col-c-x">×${g.bucati}</i>` : ''}${niv ? `<i class="col-c-niv">Nv ${M.nivelTotal(niv)}</i>` : ''}</span>
         <b>${esc(modelOf(c.name) || c.name)}</b><small>${esc(brandOf(c.name))}</small><span class="col-c-v">${c.hp ? `${c.hp} CP` : ''}${c.hp && c.accel ? ' · ' : ''}${c.accel ? `${fmt(c.accel, 1)} s` : ''}</span>
       </button>`;
-    }).join('') : '<p class="col-gol">Nicio mașină aici încă. Deschide o ladă.</p>';
+    };
     if (vazator) vazator.disconnect();
     const incarcaImg = img => { img.src = img.dataset.src; img.removeAttribute('data-src'); wirePhotos(img.closest('.col-c-f')); };
-    const imgs = $('c-grid').querySelectorAll('img[data-src]');
-    if (!('IntersectionObserver' in window)) { imgs.forEach(incarcaImg); return; }
-    vazator = new IntersectionObserver(intrari => intrari.forEach(x => {
-      if (!x.isIntersecting) return;
-      vazator.unobserve(x.target);
-      incarcaImg(x.target);
-    }), { rootMargin: '400px 0px' });
-    imgs.forEach(img => vazator.observe(img));
+    const urmareste = el => {
+      const imgs = el.querySelectorAll('img[data-src]');
+      if (!('IntersectionObserver' in window)) { imgs.forEach(incarcaImg); return; }
+      imgs.forEach(img => vazator.observe(img));
+    };
+    if ('IntersectionObserver' in window) {
+      vazator = new IntersectionObserver(intrari => intrari.forEach(x => {
+        if (!x.isIntersecting) return;
+        vazator.unobserve(x.target);
+        incarcaImg(x.target);
+      }), { rootMargin: '400px 0px' });
+    }
+    // Grila are toate mașinile (~700): primele se văd pe loc, restul se adaugă pe
+    // bucăți, între cadre, ca Garajul să se deschidă imediat și pe un telefon lent.
+    const rand = ++stare.grilaNr, PRIMELE = 24, BUCATA = 30;
+    const grila = $('c-grid');
+    grila.innerHTML = lista.length ? lista.slice(0, PRIMELE).map(card).join('') : '<p class="col-gol">Nicio mașină aici încă. Deschide o ladă.</p>';
+    urmareste(grila);
+    let i = PRIMELE;
+    const maiDeparte = () => {
+      if (rand !== stare.grilaNr || i >= lista.length) return;
+      grila.insertAdjacentHTML('beforeend', lista.slice(i, i + BUCATA).map(card).join(''));
+      [...grila.children].slice(i).forEach(urmareste);
+      i += BUCATA;
+      setTimeout(maiDeparte, 16);
+    };
+    setTimeout(maiDeparte, 16);
   }
 
   // ---------- o mașină din garaj: tuning ----------
@@ -769,7 +792,7 @@
       <span class="col-mis-b" aria-hidden="true"><i style="width:${Math.round((100 * m.progres) / m.n)}%"></i></span>
       <span class="col-mis-p">${m.gata ? '&#10003;' : `${m.progres}/${m.n}`}</span>
       <span class="col-mis-r">+${esc(E.mil(m.mil))}</span>
-      ${m.gata ? '' : `<a class="col-mis-l" href="${esc(m.link)}">Joacă</a>`}
+      ${m.gata ? '' : `<a class="col-mis-l" href="${esc(m.link)}">${/lazi/.test(m.link || '') ? 'Deschide' : /cursa\.html/.test(m.link || '') ? 'Aleargă' : 'Joacă'}</a>`}
     </li>`).join('');
   }
 
@@ -906,7 +929,7 @@
     .sort((a, b) => rar(b.c) - rar(a.c) || a.c.name.localeCompare(b.c.name));
   const nrDubluri = () => cuDubluri().reduce((s, x) => s + x.n, 0);
   function randeazaDubluri() {
-    if (document.body.dataset.pas !== 'dubluri') return;
+    if (!seVedeFila('dubluri')) return;
     const l = cuDubluri();
     for (const k of [...alegeri.keys()]) if (!l.some(x => x.g.masina === k)) alegeri.delete(k);
     $('c-dubl').innerHTML = l.length ? l.map(({ g, c, n }) => {
@@ -1033,29 +1056,31 @@
   if (FrqCloud.codDinLink()) Shared.mergi('#cont');
   const randeazaCont = () => cont.randeaza();
 
-  // ---------- meniul garajului ----------
-  // Sus portofelul; dedesubt câte un rând pentru fiecare parte a garajului, cu starea
-  // ei. Fiecare parte are pagina ei (#misiuni, #lazi, #colectie, #seturi, #cont).
-  const PASI = ['misiuni', 'lazi', 'colectie', 'dubluri', 'seturi', 'cont', 'invita', 'bani'];
+  // ---------- prima pagină a garajului ----------
+  // Sus banii, mașinile și seria; apoi lada, cu un singur buton; dedesubt mașinile tale,
+  // pe trei file (Mașini, Seturi, Dubluri). Paginile dinăuntru (#lazi, #misiuni, #bani,
+  // #invita, #cont) rămân, cu „‹ Garajul meu" sus.
+  const PASI = ['misiuni', 'lazi', 'cont', 'invita', 'bani'];
+  const FILE = ['colectie', 'seturi', 'dubluri'];
+  const store = Shared.store;
+  let fila = FILE.includes(store.get('frq_g_fila', 'colectie')) ? store.get('frq_g_fila', 'colectie') : 'colectie';
   let eu = null;
   // scorul garajului, socotit pe loc din exemplare (serverul îl socotește la fel)
   const scorAcum = () => E.scorGaraj(MD, M.cheieMasina, [...stare.ex].flatMap(([masina, l]) => l.map(e => ({ masina, nivel: e.nivel })))).scor;
   function randeazaMeniuG() {
-    const p = stare.portofel, m = stare.misiuni;
-    const facute = m ? m.filter(x => x.gata).length : 0;
-    const complete = window.Seturi.progres(SETURI, k => stare.garaj.has(k)).filter(x => x.ai === x.chei.length).length;
-    const gratis = p ? p.lazi_gratis : 0;
-    $('c-meniu').innerHTML = Shared.randuriMeniu([
-      { id: 'lazi', icon: 'lazi', titlu: 'Lăzi', sub: gratis ? `${gratis} gratis · de la ${E.mil(E.LAZI[0].pret)}` : `De la ${E.mil(E.LAZI[0].pret)}`, primar: gratis > 0 },
-      { id: 'misiuni', icon: 'misiuni', titlu: 'Misiunile zilei', sub: stare.faraServer ? '–' : m && m.length ? `${facute} din ${m.length} făcute` : 'Apar după primul joc online', primar: !gratis && !!m && facute < m.length },
-      { id: 'colectie', icon: 'colectie', titlu: 'Colecția', sub: stare.faraServer ? '–' : `${stare.garaj.size} din ${POOL.length} mașini · tuning și Vitrina` },
-      { id: 'dubluri', icon: 'dubluri', titlu: 'Dubluri', sub: stare.faraServer ? '–' : nrDubluri() ? (nrDubluri() === 1 ? '1 dublură' : `${nrDubluri()} dubluri`) : 'Niciuna acum' },
-      { id: 'seturi', icon: 'seturi', titlu: 'Seturi', sub: stare.faraServer ? '–' : `${complete} din ${SETURI.length} complete` },
-      { id: 'scor', icon: 'cls', titlu: 'Scorul garajului', sub: stare.faraServer ? '–' : `${scorAcum().toLocaleString('ro-RO')} · clasamente` },
-      { id: 'bani', icon: 'bani', titlu: 'Cum faci bani', sub: stare.dinJocuri != null ? `Azi din jocuri: ${stare.dinJocuri} din ${E.mil(E.CASTIG.plafon)}` : 'Ce plătește și când' },
-      { id: 'invita', icon: 'invita', titlu: 'Invită un prieten', sub: `${E.mil(E.INVITATII.premiu)} pentru fiecare prieten care joacă ${E.INVITATII.zile} zile` },
-      { id: 'cont', icon: 'cont', titlu: 'Contul', sub: eu && !eu.anonim ? `Legat de ${eu.mail}` : 'Garajul stă doar pe acest telefon: leagă-l de mail' },
-    ]);
+    const p = stare.portofel, gratis = p ? p.lazi_gratis : 0, nd = stare.faraServer ? 0 : nrDubluri();
+    $('c-lada-gratis').hidden = !gratis;
+    $('c-lada-gratis').textContent = gratis === 1 ? '1 gratis' : `${gratis} gratis`;
+    $('c-lada-pret').textContent = gratis ? 'Deschide gratis' : `De la ${E.mil(E.LAZI[0].pret)}`;
+    $('c-file-dubl').hidden = !nd;
+    $('c-file-dubl').textContent = nd;
+    $('c-scor').hidden = stare.faraServer;
+    $('c-scor').textContent = stare.faraServer ? '' : `Scor ${scorAcum().toLocaleString('ro-RO')}`;
+    document.querySelectorAll('#c-file [data-fila]').forEach(b => {
+      const on = b.dataset.fila === fila;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
   }
   // ---------- cum faci bani ----------
   // Toate sursele, cât dă fiecare și când intră; cifrele vin din economie.js.
@@ -1078,7 +1103,7 @@
         ${rand('Cursa', `${E.CURSA.bani.slice(0, 3).join(' / ')} mil.`, 'Locul 1, 2 sau 3 în cursa de cinci tururi. Locurile 4-10 iau și ele ceva.', 'cursa.html')}
         ${rand('Duel de cărți', '2 / 5 / 8 mil.', 'Când bați botul ușor, mediu sau greu. 1 mil. când pierzi.', 'carti.html')}
         ${rand('Geamănul', '2 / 5 / 8 mil.', 'Când bați botul ușor, mediu sau greu. 1 mil. când pierzi.', 'geaman.html')}
-        ${rand('Victorie cu un prieten', E.mil(C.victorie), 'Camere și cursa live, când câștigi.', 'index.html#online')}
+        ${rand('Victorie cu un prieten', E.mil(C.victorie), 'Camere și cursa live, când câștigi.', 'index.html#jocuri')}
       </ul>
       <p class="label">Mai mari</p>
       <ul class="col-bani-l">
@@ -1120,25 +1145,33 @@
 
   function pasG() {
     const p = location.hash.slice(1);
+    // linkurile vechi spre o filă (#colectie, #seturi, #dubluri): prima pagină, cu fila ei
+    if (FILE.includes(p)) { fila = p; store.set('frq_g_fila', p); Shared.mergi('#'); return; }
     document.body.dataset.pas = PASI.includes(p) ? p : '';
+    document.body.dataset.fila = fila;
     if (p === 'invita') randeazaInvita();
     if (p === 'bani') randeazaBani();
-    if (p === 'colectie' && stare.colVeche) randeazaColectia();
-    if (p === 'dubluri') { alegeri.clear(); randeazaDubluri(); }
+    if (!p) arataFila();
     randeazaMeniuG();
     window.scrollTo(0, 0);
   }
+  function arataFila() {
+    if (fila === 'colectie' && stare.colVeche) randeazaColectia();
+    if (fila === 'dubluri') randeazaDubluri();   // alegerile rămân (cele care nu mai sunt dubluri pleacă singure)
+  }
   window.addEventListener('hashchange', pasG);
   $('c-pas-inapoi').addEventListener('click', () => Shared.inapoi('#'));
-  $('c-meniu').addEventListener('click', e => {
-    const r = e.target.closest('[data-mj]');
-    if (!r) return;
+  $('c-file').addEventListener('click', e => {
+    const b = e.target.closest('[data-fila]');
+    if (!b || b.dataset.fila === fila) return;
     haptic();
-    if (r.dataset.mj === 'profil') { location.replace('index.html#profil'); return; }
-    if (r.dataset.mj === 'cont') { location.href = 'index.html#profil'; return; }
-    if (r.dataset.mj === 'scor') { FrqCloud.arataClasament('garaj'); return; }
-    Shared.mergi('#' + r.dataset.mj);
+    fila = b.dataset.fila;
+    store.set('frq_g_fila', fila);
+    document.body.dataset.fila = fila;
+    arataFila();
+    randeazaMeniuG();
   });
+  $('c-scor').addEventListener('click', () => { haptic(); FrqCloud.arataClasament('garaj'); });
 
   $('c-fara-semnal').addEventListener('click', e => {
     if (!e.target.closest('button')) return;
@@ -1199,6 +1232,26 @@
   $('c-sari').addEventListener('click', arata);
   $('c-rev').addEventListener('click', async e => {
     if (e.target.closest('#c-rev-ok')) { inchide(); return; }
+    // mașina nouă: o vezi în fișă sau o duci direct pe pistă
+    if (e.target.closest('#c-rev-vezi')) {
+      const m = stare.cutie && stare.cutie.r && stare.cutie.r.masina;
+      inchide();
+      if (m && stare.garaj.has(m)) { detaliu = m; detaliuEx = null; randeazaDetaliu(); }
+      return;
+    }
+    const cu = e.target.closest('#c-rev-cursa');
+    if (cu) {
+      const m = stare.cutie && stare.cutie.r && stare.cutie.r.masina;
+      cu.disabled = true;
+      inchide();
+      // garajul de pe telefon trebuie să o aibă, ca pista să o găsească
+      (async () => {
+        try { await FrqCloud.portofel(); } catch { /* pleacă și așa */ }
+        try { if (m) localStorage.setItem('frq_cursa_masina', `${m}#0`); } catch { /* fără stocare */ }
+        location.href = 'cursa.html';
+      })();
+      return;
+    }
     const d = e.target.closest('[data-dubl]');
     if (!d || !stare.cutie || !stare.cutie.r) return;
     if (d.dataset.dubl === 'pastreaza') { inchide(); return; }

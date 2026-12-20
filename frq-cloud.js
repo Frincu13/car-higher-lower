@@ -189,6 +189,7 @@ window.FrqCloud = (() => {
     if (r.error) throw r.error;
     return r.data;
   }
+  const faraNume = () => { const n = numeLocal(); return !n || /^Jucător [0-9A-F]{4}$/.test(n); };
 
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -338,10 +339,10 @@ window.FrqCloud = (() => {
     try { r = await starePrieteni(); } catch { el.innerHTML = ''; return 0; }
     const l = r.prieteni || [];
     if (!l.length) {
-      el.innerHTML = `<p class="pr-gol">${r.legat ? 'Adaugă-ți prietenii și îi provoci direct de aici.' : 'Cu garajul legat de mail îți provoci prietenii direct de aici.'} <a href="${r.legat ? 'index.html#prieteni' : 'index.html#profil'}">${r.legat ? 'Prieteni' : 'Leagă garajul'}</a></p>`;
+      el.innerHTML = '<p class="pr-gol">Adaugă-ți prietenii și îi provoci direct de aici. <a href="index.html#prieteni">Prieteni</a></p>';
       return 0;
     }
-    el.innerHTML = `<p class="label">Provoacă un prieten</p><ul class="pr-mini pr-provoaca">${l.map(x => `<li><span><b>${esc(x.nume)}</b>${x.id_public ? ` <small>@${esc(x.id_public)}</small>` : ''}</span>`
+    el.innerHTML = `<p class="label">Provoacă un prieten</p><ul class="pr-mini pr-provoaca">${l.map(x => `<li><span><b>${esc(x.nume)}</b></span>`
       + `<button class="btn btn-ghost" type="button" data-provoaca="${esc(x.id)}" data-nume="${esc(x.nume)}">Provoacă</button></li>`).join('')}</ul>`;
     el.onclick = e => {
       const b = e.target.closest('[data-provoaca]');
@@ -602,7 +603,9 @@ window.FrqCloud = (() => {
     document.addEventListener('visibilitychange', () => anunta(!document.hidden));
   }
   setTimeout(inAplicatie, 1500);
-  const anuntaMisiuni = lista => (lista || []).filter(m => m.noua).forEach(bannerMisiune);
+  // textul și linkul misiunii din economie.js de pe telefon (mai noi decât ale serverului, la nevoie)
+  const textMisiuni = lista => { (lista || []).forEach(m => { const d = window.Economie && Economie.MISIUNI && Economie.MISIUNI[m.id]; if (d) { m.text = d.text; m.link = d.link; } }); return lista; };
+  const anuntaMisiuni = lista => (textMisiuni(lista) || []).filter(m => m.noua).forEach(bannerMisiune);
 
   // Banii din partidă, sus pe ecranul de final: cât ai luat acum, cât azi din jocuri
   // (cu plafon) și, când e zero, de ce.
@@ -687,7 +690,7 @@ window.FrqCloud = (() => {
     if (m.includes('token') || m.includes('expired') || m.includes('code') || m.includes('flow')) return 'Codul nu e bun sau a expirat. Verifică ultimul mail sau cere altul.';
     if (e && e.status === 429 || m.includes('rate limit')) return 'S-au trimis prea multe mailuri în ultima oră. Încearcă puțin mai târziu.';
     if (m.includes('already') || m.includes('registered') || m.includes('exists')) return 'Mailul ăsta are deja un garaj. Intră cu el mai jos.';
-    if (m.includes('signups not allowed') || m.includes('not found') || m.includes('otp')) return 'Niciun garaj nu e legat de mailul ăsta.';
+    if (m.includes('signups not allowed') || m.includes('not found') || m.includes('otp')) return 'Niciun garaj nu e salvat pe mailul ăsta.';
     if (m.includes('invalid') && m.includes('email')) return 'Mailul nu pare scris corect.';
     return 'Nu s-a putut trimite acum. Încearcă din nou.';
   }
@@ -721,7 +724,20 @@ window.FrqCloud = (() => {
     } catch { return null; }
   }
   const terminaPartida = (id, raspunsuri, timp_ms) => invoca('partida', { actiune: 'gata', id, raspunsuri, timp_ms });
-  const schimbaNume = () => invoca('partida', { actiune: 'nume', nume: numeLocal() });
+  // Numele (unic, e și ID-ul). `alege`: ales acum de om; dacă e luat vine eroarea `ocupat`
+  // cu o propunere (`codEroare` + `sugestie`). Altfel serverul îi pune singur o cifră la
+  // coadă dacă e luat, iar telefonul ia numele așa cum a rămas.
+  async function schimbaNume(nume = numeLocal(), alege = false) {
+    const r = await invoca('partida', { actiune: 'nume', nume, ...(alege ? { alege: true } : {}) });
+    if (r && r.nume) seteazaNume(r.nume);
+    return r;
+  }
+  // numele e liber? -> { liber, eroare: 'ocupat' | 'scurt' | 'rezervat' | 'nume', sugestie }
+  const numeLiber = nume => invoca('prieteni', { actiune: 'liber', nume });
+  // ce a trimis serverul la o eroare (corpul răspunsului), de ex. propunerea de nume
+  async function corpEroare(e) {
+    try { return await e.context.json(); } catch { return null; }
+  }
   async function clasamentGeneral(joc, cat, limita = 20) {
     const c = await incarca();
     const { data: r, error } = await c.rpc('clasament_general', { p_joc: joc, p_cat: cat, p_limita: limita });
@@ -785,12 +801,89 @@ window.FrqCloud = (() => {
         el.innerHTML = `${cap(locText(r))}${nota}${rez ? randBani(rez.bani, joc) : ''}${lista(r, rez && rez.nume, TOP_FINAL())}
           ${rez ? randRecompense(rez.recompense) : ''}
           ${rez ? randMisiuni(rez.misiuni) : ''}
-          <p class="drg-cls-f">Apari ca <b>${esc((rez && rez.nume) || numeLocal() || 'Jucător')}</b> &middot; <a href="index.html#setari">schimbă</a></p>`;
+          <p class="drg-cls-f">Apari ca <b>${esc((rez && rez.nume) || numeLocal() || 'Jucător')}</b> &middot; <a href="index.html#profil">schimbă</a></p>`;
+        // prima partidă fără nume: „Cum te cheamă?" (o dată la câteva zile, dacă amâni)
+        if (rez && (!numeLocal() || /^Jucător [0-9A-F]{4}$/.test(rez.nume || ''))) cereNumele(el);
       } catch {
         el.innerHTML = cap('Indisponibil acum');
       }
     }
     arata();
+  }
+
+  // ---------- numele: un câmp cu „liber / luat" pe loc ----------
+  // Folosit în Profil (cont.js) și în „Cum te cheamă?" de după prima partidă. Rândul de
+  // stare are loc rezervat (nimic nu sare). `laGata(nume)` după ce serverul l-a salvat.
+  const MESAJE_NUME = { scurt: 'Cel puțin 3 litere sau cifre.', rezervat: 'Numele ăsta e rezervat.', nume: 'Numele ăsta nu se poate folosi.' };
+  const idDin = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_.]/g, '');
+  function formularNume(el, { nume = '', buton = 'Gata', laGata = () => {} } = {}) {
+    el.innerHTML = `<form class="nm-f"><input name="nume" required maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="numele tău" aria-label="Numele tău" value="${esc(nume)}"><button class="btn btn-primary" type="submit">${esc(buton)}</button></form>
+      <p class="nm-st" aria-live="polite">&nbsp;</p>`;
+    const f = el.querySelector('form'), i = f.elements.nume, st = el.querySelector('.nm-st');
+    let ceas = 0, n = 0;
+    const stare = (html, cls = '') => { st.className = `nm-st ${cls}`; st.innerHTML = html || '&nbsp;'; };
+    const ocupat = sug => stare(sug ? `Luat. <button type="button" class="nm-sug">${esc(sug)}</button> e liber.` : 'Numele ăsta e luat. Încearcă altul.', 'is-rau');
+    const verifica = () => {
+      clearTimeout(ceas);
+      const v = i.value.trim(), k = ++n;
+      if (!v || v === nume) { stare(''); return; }
+      if (idDin(v).length < 3) { stare(MESAJE_NUME.scurt); return; }
+      ceas = setTimeout(async () => {
+        let r;
+        try { r = await numeLiber(v); } catch { return; }
+        if (k !== n) return;
+        if (r.liber) stare('&#10003; Liber', 'is-ok');
+        else if (r.eroare === 'ocupat') ocupat(r.sugestie);
+        else stare(MESAJE_NUME[r.eroare] || '', 'is-rau');
+      }, 350);
+    };
+    i.addEventListener('input', verifica);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.nm-sug');
+      if (!b) return;
+      i.value = b.textContent; verifica(); i.focus();
+    });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = i.value.trim(), b = f.querySelector('button');
+      if (!v) return;
+      if (v === nume) { laGata(v); return; }
+      b.disabled = true;
+      try {
+        const r = await schimbaNume(v, true);
+        stare('&#10003; Salvat', 'is-ok');
+        laGata(r.nume || v);
+      } catch (x) {
+        const c = await corpEroare(x);
+        if (c && c.eroare === 'ocupat') ocupat(c.sugestie);
+        else stare(c && MESAJE_NUME[c.eroare] ? MESAJE_NUME[c.eroare] : 'Nu s-a putut salva acum. Încearcă din nou.', 'is-rau');
+      }
+      b.disabled = false;
+    });
+    return { input: i };
+  }
+  // „Cum te cheamă?": o foaie jos, după prima partidă cu rezultat. „Mai târziu" o amână 3 zile.
+  // `ancora` e rezultatul de pe ecran: dacă între timp ai plecat de pe el (o rundă nouă),
+  // foaia nu mai apare acum, ci la următorul rezultat.
+  let numeCerut = false;
+  const seVedeEl = e => !!e && e.isConnected && e.getClientRects().length > 0;
+  function cereNumele(ancora = null) {
+    if (numeCerut || !areCont()) return;
+    try { if (Date.now() - Number(localStorage.getItem('frq_nume_amanat') || 0) < 3 * 864e5) return; } catch { /* fără stocare */ }
+    numeCerut = true;
+    const deschide = () => {
+      if (ancora && !seVedeEl(ancora)) { numeCerut = false; return; }
+      // nu peste altă fereastră (premiile de la final): așteaptă să se închidă
+      if (document.querySelector('.overlay:not([hidden]):not(.nm-ov)')) { setTimeout(deschide, 600); return; }
+      const ov = document.createElement('div');
+      ov.className = 'overlay nm-ov';
+      ov.innerHTML = `<div class="modal nm-foaie" role="dialog" aria-modal="true" aria-labelledby="nm-t"><h2 id="nm-t">Cum te cheamă?</h2><p>Așa apari în clasament și așa te găsesc prietenii.</p><div class="nm-loc"></div><button class="col-link nm-mai-tarziu" type="button">Mai târziu</button></div>`;
+      document.body.appendChild(ov);
+      const inchide = () => ov.remove();
+      formularNume(ov.querySelector('.nm-loc'), { laGata: () => setTimeout(inchide, 600) });
+      ov.querySelector('.nm-mai-tarziu').addEventListener('click', () => { try { localStorage.setItem('frq_nume_amanat', String(Date.now())); } catch { /* */ } inchide(); });
+    };
+    setTimeout(deschide, 1200);
   }
 
   // Provocarea zilei (Sus sau jos, În ordine).
@@ -965,7 +1058,7 @@ window.FrqCloud = (() => {
 
   return {
     areCont, numeLocal, seteazaNume, numeDeLaServer, trimiteZi, trimiteScor, clasament, clasamentJoc, stergeCont, afiseazaZi,
-    pornestePartida, clasamentGeneral, afiseazaGeneral, arataClasament, cumpara, cupa, cursa, clasamentCupa, echipa, schimbaNume,
+    pornestePartida, clasamentGeneral, afiseazaGeneral, arataClasament, cumpara, cupa, cursa, clasamentCupa, echipa, schimbaNume, numeLiber, corpEroare, formularNume, cereNumele, faraNume,
     camera, ascultaCamera, canalLive, notificari, recorduri, recordMasina, pregateste, profil,
     randuriClasament, scheletLista, portofel, portofelSalvat, deschideLada, deschidePachet, dublura, dubluri, duel, tuneaza, vinde, bonus, garajPublic, codEroare, randRecompense, randuriPremii, ecranPremii, premiiNoi, arataPremiiNoi, randBani, anuntaMisiuni, carti, geaman, cineSunt, leagaMail, intraCuMail, intraSauCont, codAsteptat, asteaptaCod, confirmaCod, codDinLink, linkTrimisAplicatiei, invita, linkInvitatie, prieteni, numeRand, panouProvoaca, prietenDinLink, tinePrietenDinLink, panouPrieteni, iesi, eroareCont, poateFaceCont, contNou,
   };

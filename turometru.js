@@ -131,7 +131,9 @@
     state.rerolled = false;
     state.kinds = shuffle(CATS.map(c => c[0]));
     state.car = null;
-    state.target = 50;
+    // acul roșu pornește departe de mijloc (unde pornește și ghicitul): „Gata" apăsat de doi
+    // jucători fără să miște nimic nu mai dă punctaj maxim
+    state.target = Math.random() < .5 ? 10 + Math.round(Math.random() * 25) : 65 + Math.round(Math.random() * 25);
     state.guess = 50;
     state.cars = drawCars();
     render();
@@ -391,6 +393,7 @@
           <span class="skew-bar" aria-hidden="true"></span>
           <p class="eyebrow">Runda ${state.round + 1}</p>
           <h2 class="turo-big">Telefonul la <em>${g}</em></h2>
+          <p class="turo-cine">Doar ${g} se uită: alege mașina și pune acul. Ceilalți nu văd.</p>
           <button class="btn btn-primary" data-act="to-pick">Start</button>
         </div>`;
         break;
@@ -417,6 +420,7 @@
           <span class="skew-bar" aria-hidden="true"></span>
           <p class="eyebrow">Runda ${state.round + 1}</p>
           <h2 class="turo-big">Telefonul la <em>echipă</em></h2>
+          <p class="turo-cine">Acul lui ${g} e ascuns. Ghiciți împreună unde l-a pus.</p>
           <button class="btn btn-primary" data-act="to-guess">Start</button>
         </div>`;
         break;

@@ -133,7 +133,8 @@
     // Provocarea zilei nu se joacă fără server: mașinile ei sunt aceleași pentru toți,
     // deci o partidă neînregistrată ar fi doar o repetiție cu răspunsurile aflate.
     if (daily && !(partida && partida.id)) {
-      await Shared.intreaba(I18n.t('Fără semnal. Provocarea zilei are nevoie de internet, ca să intre în clasament. Mai încearcă puțin mai târziu.'), { da: 'Bine', nu: '', titlu: 'Provocarea zilei' });
+      // fără semnal: o partidă obișnuită, fără clasament, chiar de aici
+      if (await Shared.intreaba(I18n.t('Fără semnal. Provocarea zilei are nevoie de internet. Poți juca o partidă obișnuită, fără clasament.'), { da: 'Joacă fără internet', nu: 'Nu acum', titlu: 'Provocarea zilei', primar: 'da' })) startGame(false);
       return;
     }
     state.partida = partida && partida.id ? { id: partida.id, seed: partida.seed, cat: state.choice } : null;
@@ -180,7 +181,13 @@
 
   function renderRound(animateIn) {
     // primele două runde din viața jucătorului: ce are de făcut, deasupra butoanelor
-    setTimeout(() => { if ($('screen-game').classList.contains('is-active') && !state.locked) Shared.indiciu(document.querySelector('#screen-game .hud'), CATEGORIES[state.cat] && CATEGORIES[state.cat].bunJos ? 'Mai rapidă sau mai lentă decât mașina de sus?' : 'Mai mult sau mai puțin decât mașina de sus?', 'ssj'); }, 500);
+    setTimeout(() => {
+      if (!$('screen-game').classList.contains('is-active') || state.locked) return;
+      // pe ecran lat (telefon întors, tabletă) mașinile stau una lângă alta: prima e în stânga
+      const s = document.getElementById('card-left'), d = document.getElementById('card-right');
+      const unde = s && d && d.getBoundingClientRect().top < s.getBoundingClientRect().bottom - 20 ? 'din stânga' : 'de sus';
+      Shared.indiciu(document.querySelector('#screen-game .hud'), CATEGORIES[state.cat] && CATEGORIES[state.cat].bunJos ? `Mai rapidă sau mai lentă decât mașina ${unde}?` : `Mai mult sau mai puțin decât mașina ${unde}?`, 'ssj');
+    }, 500);
     const cat = CATEGORIES[state.cat];
     // Reset first: the name element is recreated every round and would replay the flash.
     $('hud-cat').classList.remove('is-new');
@@ -375,7 +382,7 @@
         + `<span class="over-time">${Scores.time(state.run.timeMs)}</span>`
         + (lipsa != null && lipsa <= 3 && best.score > 0
           ? `<span class="over-aproape">${lipsa === 0 ? 'Ai egalat recordul' : `Încă ${lipsa + 1} și băteai recordul (${best.score})`}</span>`
-          : `<span>record ${best ? best.score : state.score}</span>`);
+          : (best ? best.score : state.score) > 0 ? `<span>record ${best ? best.score : state.score}</span>` : '');
     if (record && state.score > 0) setTimeout(() => window.Sunete && Sunete.record(), 350);
     $('over-sp').innerHTML = window.Sponsori ? Sponsori.final('sus-sau-jos', { record: record && state.score > 0 }) : '';
     $('over-reveal').innerHTML = `
@@ -486,7 +493,7 @@
   function randeazaMeniu() {
     const best = bestOf(state.choice, ONLINE || state.timed);
     const joaca = {
-      id: 'joaca', eticheta: ONLINE ? 'Pe bani · 1 mil. la 2 corecte, +5 de la 10' : `Singur · ${state.timed ? '10 secunde pe mașină' : 'fără cronometru'}`,
+      id: 'joaca', bani: ONLINE ? '1 mil. la 2 corecte' : '',
       titlu: numeCat(state.choice), sub: best && best.score ? `Recordul tău: ${best.score}` : 'Care e mai mare? Sus sau jos.', buton: 'Joacă', poza: Shared.pozaDin('ssj'),
     };
     Shared.monteazaHub($('hl-meniu'), ONLINE ? {
@@ -495,6 +502,7 @@
       dale: [
         { id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil. · aceleași mașini pentru toți', insigna: 'Azi', poza: Shared.pozaDin('ssj-zi') },
         { id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil. dacă câștigi', poza: Shared.pozaDin('ssj-prieten') },
+        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Contra botului sau 1 la 1', href: 'sus-sau-jos.html' },
       ],
     } : {
       bara: [{ id: 'cat', titlu: 'Categoria', val: numeCat(state.choice) }, { id: 'ceas', titlu: 'Cronometru', val: state.timed ? '10 s' : 'Oprit' }],
@@ -560,7 +568,6 @@
   $('hl-timer').previousElementSibling.hidden = true;
 
   // ce se vede pe ecranul de start, după mod; Înapoi duce la meniul de jocuri potrivit
-  document.querySelectorAll('a.back-btn[href="index.html"]').forEach(a => { a.href = ONLINE ? 'index.html#online' : 'index.html#local'; });
   if (ONLINE) {
     $('hl-timer').hidden = true;
     $('hl-timer').previousElementSibling.hidden = true;

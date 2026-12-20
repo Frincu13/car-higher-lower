@@ -14,8 +14,8 @@
   <meta name="theme-color" content="#0a0a0c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <script src="ecran.js?v=265"></script>
-  <link rel="stylesheet" href="styles.css?v=265">
+  <script src="ecran.js?v=266"></script>
+  <link rel="stylesheet" href="styles.css?v=266">
 </head>
 <body class="drg col">
   <main class="ecrane">
@@ -33,7 +33,7 @@
         <h1 id="c-title" class="logo">Garajul<span>meu</span></h1>
         <div class="col-stare" id="c-stare" aria-live="polite">
           <div class="col-bani"><small>Portofel</small><b id="c-mil">…</b></div>
-          <div class="col-bani"><small>Colecție</small><b id="c-numar">…</b></div>
+          <div class="col-bani"><small>Mașini</small><b id="c-numar">…</b></div>
           <div class="col-bani"><small>Serie</small><b id="c-serie">…</b></div>
         </div>
         <p class="col-puncte" id="c-puncte" hidden></p>
@@ -41,7 +41,17 @@
         <p class="col-rost">Mașinile tale aleargă în <a href="cursa.html">Cursă</a> și în <a href="drag.html?online">Startul</a>.</p>
       </header>
 
-      <nav class="mj col-meniu" id="c-meniu" aria-label="Garajul meu"></nav>
+      <!-- Lada: un buton și la ce folosește mașina; dedesubt mașinile tale, pe file -->
+      <a class="col-lada" href="#lazi" id="c-lada">
+        <img src="img/hub-garaj-640.webp" alt="" decoding="async">
+        <span class="col-lada-gratis" id="c-lada-gratis" hidden></span>
+        <span class="col-lada-t"><b>Deschide<br>o ladă</b><span>O mașină reală. Aleargă cu ea în Cursa și joac-o în Duel de cărți.</span><i class="btn btn-primary" id="c-lada-pret">De la 1,5 mil.</i></span>
+      </a>
+      <div class="col-file" role="tablist" aria-label="Garajul meu" id="c-file">
+        <button type="button" role="tab" data-fila="colectie">Mașini</button>
+        <button type="button" role="tab" data-fila="seturi">Seturi</button>
+        <button type="button" role="tab" data-fila="dubluri">Dubluri<em id="c-file-dubl" hidden></em></button>
+      </div>
       <button class="mj-inapoi col-pas-inapoi" type="button" id="c-pas-inapoi">&larr; Garajul meu</button>
 
       <section class="col-sec" data-pas="bani" aria-labelledby="c-bani-t">
@@ -73,13 +83,13 @@
         <div class="drg-pachete col-pachete pk-lista" id="c-pachete-mari"></div>
         <h2 class="label col-teme-t">Lăzi cu temă</h2>
         <div class="drg-pachete col-pachete col-teme" id="c-teme"></div>
-        <p class="col-nota">Fără dubluri până ai 70% din raritatea care iese. Milioanele vin din provocările zilei, misiuni, partidele cu cronometru, victoriile cu prietenii, seturi, premiile săptămânii și Cupa de duminică.</p>
+        <p class="col-nota">Fără dubluri până ai 70% din raritatea care iese. <a href="#bani">Cum faci bani</a></p>
       </section>
 
       <section class="col-sec" data-pas="colectie" aria-labelledby="c-col-t">
         <div class="col-bara">
           <h2 class="label" id="c-col-t">Colecția</h2>
-          <label class="col-doar"><input type="checkbox" id="c-doar"> Doar ce am</label>
+          <span class="col-bara-dr"><button type="button" class="col-scor" id="c-scor"></button><label class="col-doar"><input type="checkbox" id="c-doar"> Doar ce am</label></span>
         </div>
         <div class="col-filtre" id="c-filtre" role="radiogroup" aria-label="Raritate"></div>
         <p class="col-set-activ" id="c-set-activ" hidden></p>
@@ -128,20 +138,20 @@
     <div class="pk-act" id="c-pk-act"></div>
   </div>
 
-  <script src="i18n.js?v=265"></script>
-  <script src="data/cars.js?v=265"></script>
-  <script src="data/cursa-scoruri.js?v=265"></script>
-  <script src="cursa-model.js?v=265"></script>
-  <script src="shared.js?v=265"></script>
-  <script src="sponsori.js?v=265"></script>
-  <script src="reguli.js?v=265"></script>
-  <script src="sunete.js?v=265"></script>
-  <script src="drag-model.js?v=265"></script>
-  <script src="carti-model.js?v=265"></script>
-  <script src="economie.js?v=265"></script>
-  <script src="seturi.js?v=265"></script>
-  <script src="frq-cloud.js?v=265"></script>
-  <script src="cont.js?v=265"></script>
-  <script src="colectie.js?v=265"></script>
+  <script src="i18n.js?v=266"></script>
+  <script src="data/cars.js?v=266"></script>
+  <script src="data/cursa-scoruri.js?v=266"></script>
+  <script src="cursa-model.js?v=266"></script>
+  <script src="shared.js?v=266"></script>
+  <script src="sponsori.js?v=266"></script>
+  <script src="reguli.js?v=266"></script>
+  <script src="sunete.js?v=266"></script>
+  <script src="drag-model.js?v=266"></script>
+  <script src="carti-model.js?v=266"></script>
+  <script src="economie.js?v=266"></script>
+  <script src="seturi.js?v=266"></script>
+  <script src="frq-cloud.js?v=266"></script>
+  <script src="cont.js?v=266"></script>
+  <script src="colectie.js?v=266"></script>
 </body>
 </html>

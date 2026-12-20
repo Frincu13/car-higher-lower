@@ -599,7 +599,7 @@ function hud(dt, o) {
   if (eu.tine && (eu.fin !== null || eu.nitro <= 0 || eu.pit > 0)) nitroPe(false);
   pune(nb, '.apasat', !!eu.tine); pune(nb, '.act', eu.nOn && eu.fin === null && eu.pit <= 0); pune(nb, '.off', eu.nitro < .05 || !nitroAcum); pune(nb, '.gol', !N.celule);
   pune(nb, '.puls', activ && dr && eu.nitro >= 1 && !eu.nOn && (gap < 28 || gs < 14));
-  // fără piesa Nitro: butonul stinge și trimite la Garaj (o celulă pe nivel cumpărat)
+  // fără piesa Nitro, butonul nu se vede (în cursă nu duce nicăieri); locul lui rămâne gol, ca nimic să nu se mute
   const bt = HE.bt || (HE.bt = nb.querySelector('.bt'));
   if (bt.dataset.n !== String(N.celule)) { bt.innerHTML = N.celule ? '<i></i>'.repeat(N.celule) : '<b>Garaj</b>'; bt.dataset.n = N.celule; }
   for (let i = 0; i < bt.children.length; i++) pune(bt.children[i], '--f', Math.max(0, Math.min(1, eu.nitro - i)).toFixed(2));
@@ -1445,7 +1445,7 @@ function ecranStart() {
   const c = PR.cupa, carCupa = c && c.masina && DUPA_CHEIE.get(c.masina);
   const subCupa = !c ? 'Duminica, fără intrare' : !c.deschisa ? `Duminică · ${E.CUPA.premii[0]} mil. și mașina` : c.eu && c.eu.timp != null ? `Azi · locul ${c.eu.loc} · ${fT(c.eu.timp / 1000)}` : `Azi · ${c.incercari - (c.eu ? c.eu.folosite : 0)} încercări`;
   $('ov').innerHTML = Shared.hub({
-    erou: { id: 'weekend', eticheta: `Clasa ${sc.clasa} · ${sc.v} · Serpentine`, titlu: 'Cursa', sub: `${aleasa.c.name} · calificare și ${ture} tururi`, buton: 'Aleargă', poza: fotoMare(aleasa.c) },
+    erou: { id: 'weekend', bani: E ? `până la ${E.CURSA.bani[0]} mil.` : '', titlu: 'Cursa', sub: `${aleasa.c.name} · calificare și ${ture} tururi`, buton: 'Aleargă', poza: fotoMare(aleasa.c) },
     // trei grupuri: ce mai poți juca, cu ce și contra cui, și ce e online
     grupuri: [
       { titlu: 'Joacă', randuri: [
@@ -1683,6 +1683,8 @@ async function inchidePartida(loc) {
     if (r.valid) { html = C0.randBani(r.bani, 'cursa'); C0.anuntaMisiuni(r.misiuni); }
   } catch { html = '<span class="sub">Banii cursei nu s-au putut trimite.</span>'; }
   const el = $('fbani'); if (el) el.innerHTML = html;
+  // prima cursă fără nume: „Cum te cheamă?", cât stai pe rezultat
+  if (html && el && C0.faraNume && C0.faraNume() && !html.includes('nu s-au putut')) C0.cereNumele(el);
 }
 if (E) { incarcaPremii(); }
 $('b-aj').onclick = () => { if (!pornit) ecranAjutor(); };

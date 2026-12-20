@@ -27,76 +27,133 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FRQ">
-  <script src="ecran.js?v=265"></script>
-  <link rel="stylesheet" href="styles.css?v=265">
+  <script src="ecran.js?v=266"></script>
+  <link rel="stylesheet" href="styles.css?v=266">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Jocuri FRQ", "url": "https://frincu13.github.io/car-higher-lower/", "inLanguage": "ro", "publisher": {"@type": "Organization", "name": "FRQ", "url": "https://frincu13.github.io/car-higher-lower/"}}, {"@type": "ItemList", "name": "Jocurile FRQ", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://frincu13.github.io/car-higher-lower/sus-sau-jos.html", "name": "Sus sau jos"}, {"@type": "ListItem", "position": 2, "url": "https://frincu13.github.io/car-higher-lower/ordine.html", "name": "În ordine"}, {"@type": "ListItem", "position": 3, "url": "https://frincu13.github.io/car-higher-lower/drag.html", "name": "Startul"}, {"@type": "ListItem", "position": 4, "url": "https://frincu13.github.io/car-higher-lower/carti.html", "name": "Duel de cărți"}, {"@type": "ListItem", "position": 5, "url": "https://frincu13.github.io/car-higher-lower/licitatie.html", "name": "Licitația"}, {"@type": "ListItem", "position": 6, "url": "https://frincu13.github.io/car-higher-lower/draft.html", "name": "Mașina perfectă"}, {"@type": "ListItem", "position": 7, "url": "https://frincu13.github.io/car-higher-lower/turometru.html", "name": "Turometrul"}, {"@type": "ListItem", "position": 8, "url": "https://frincu13.github.io/car-higher-lower/garaj.html", "name": "Garaj sau presă"}, {"@type": "ListItem", "position": 9, "url": "https://frincu13.github.io/car-higher-lower/geaman.html", "name": "Geamănul"}]}]}</script>
 </head>
 <body class="hub">
   <header class="brand-bar">
       <a class="brand-logo" href="index.html" aria-label="FRQ, meniul principal"><img src="img/frq-logo.png" alt="FRQ" width="115" height="28"></a>
+      <a class="brand-bani" href="colectie.html" id="brand-bani" aria-label="Portofelul tău, în Garaj"><i aria-hidden="true"></i><span id="brand-bani-n">0 mil.</span></a>
       <a class="brand-profil brand-eu" href="#profil" aria-label="Profilul tău"><b id="brand-av"></b><i class="pr-bula" id="pr-bula" hidden></i></a>
     </header>
   <main class="hub-wrap">
     <!-- Meniul principal: unde joci -->
     <section class="mp" id="ecran-meniu" aria-labelledby="mp-t">
       <h1 class="sr-only" id="mp-t">Jocuri FRQ cu mașini</h1>
-      <!-- Azi: ce să joci acum, mare, și dedesubt ce te mai așteaptă astăzi -->
+      <!-- Acasă: un singur lucru mare de făcut; dedesubt primii pași (jucător nou) sau lista Azi -->
       <section class="azi" id="azi" aria-labelledby="azi-t">
         <a class="azi-erou" id="azi-joaca" href="sus-sau-jos.html?online&amp;provocare">
           <img class="azi-foto" id="azi-foto" src="img/hub-sus-sau-jos-640.webp" srcset="img/hub-sus-sau-jos-640.webp 640w, img/hub-sus-sau-jos.webp 1280w" sizes="(min-width: 1000px) 55vw, 100vw" alt="" decoding="async">
           <span class="azi-erou-t"><small id="azi-joaca-k">Provocarea zilei</small><b id="azi-joaca-t">Sus sau jos</b><span id="azi-joaca-s">Aceleași mașini pentru toți</span></span>
-          <span class="azi-go">Joacă</span>
+          <span class="azi-go"><span id="azi-go-t">Joacă</span><small id="azi-go-b"></small></span>
         </a>
-        <aside class="bun-venit" id="bun-venit" hidden>
-          <button class="bun-x" type="button" id="bun-x" aria-label="Închide">&times;</button>
-          <p class="bun-t">Bun venit în FRQ</p>
-          <ol class="bun-pasi">
-            <li><b>Joacă</b><span>Provocările zilei și jocurile online îți aduc milioane.</span></li>
-            <li><b>Deschide lăzi</b><span>Cu milioanele iei mașini reale în garajul tău.</span></li>
-            <li><b>Întrece-te</b><span>Mașinile tale aleargă în Cursa și intră în pachetul de cărți.</span></li>
-          </ol>
-          <a class="btn btn-primary bun-cont" href="#profil">Fă-ți cont cu mailul</a>
-        </aside>
-        <div class="azi-cap"><h2 class="azi-t" id="azi-t">Azi</h2><span class="azi-data" id="azi-data"></span><span class="azi-serie" id="azi-serie" hidden></span></div>
+        <div class="azi-cap"><h2 class="azi-t" id="azi-t">Azi</h2><span class="azi-serie" id="azi-serie" hidden></span><span class="azi-nr" id="azi-nr"></span></div>
         <ul class="azi-lista" id="azi-lista"></ul>
       </section>
     </section>
 
-    <!-- Jocurile: Online sau Local -->
+    <!-- Jocurile: toate într-un slide -->
     <section id="ecran-jocuri" hidden>
     <header class="hub-head">
       <span class="skew-bar" aria-hidden="true"></span>
       <div class="hub-titlu">
         <h2 class="logo titlu-tab" id="j-t">Jocuri</h2>
-        <div class="hub-tip" role="radiogroup" aria-label="Unde joci"><button type="button" role="radio" data-tip="online">Online</button><button type="button" role="radio" data-tip="local">Local</button></div>
+        <span class="j-poz" id="j-poz" aria-hidden="true">1 / 10</span>
       </div>
     </header>
 
-    <nav class="mj hub-lista" id="j-lista" aria-label="Jocuri"></nav>
     <div class="hub-rail">
     <div class="hub-games">
-      <article class="game-card" data-tip="online" id="card-cursa">
-        <figure class="game-art art-fig">
+      <article class="game-card" id="card-cursa" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
           <picture>
             <source srcset="img/hub-cursa-640.jpg 640w, img/hub-cursa.jpg 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/jpeg">
             <img class="game-photo" style="object-position: 50% 50%" src="img/hub-cursa.jpg" alt="Jetoanele mașinilor pe un circuit noaptea, văzut de sus" width="1280" height="720" loading="lazy" decoding="async">
           </picture>
         </figure>
         <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Bani și clasament</span>
-          </div>
           <h2 class="game-title">Cursa</h2>
-          <p class="game-desc">Cu mașina din garajul tău: calificare, start cu lumini și cinci tururi. Cupa de duminică și Turul săptămânii, cu premii.</p>
+          <p class="game-desc">Mașina ta din garaj, pe pistă.</p>
           <div class="game-foot">
-            <p class="game-meta">Cupa, Turul săptămânii, curse</p>
+            <p class="game-meta is-bani">Până la 10&nbsp;mil.</p>
             <a class="btn btn-primary game-cta" href="cursa.html">Joacă</a>
           </div>
         </div>
       </article>
 
-      <article class="game-card" data-tip="online" id="card-drag-online">
-        <figure class="game-art art-fig">
+      <article class="game-card" id="card-sus-sau-jos" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
+          <picture>
+            <source srcset="img/hub-sus-sau-jos-640.webp 640w, img/hub-sus-sau-jos.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
+            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-sus-sau-jos.jpg" alt="Porsche 911 GT3 RS într-un studio întunecat" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
+        </figure>
+        <div class="game-body">
+          <h2 class="game-title">Sus sau jos</h2>
+          <p class="game-desc">Care mașină e mai mare? O greșeală și gata.</p>
+          <div class="game-foot">
+            <p class="game-meta is-bani">Provocarea zilei · 5&nbsp;mil.</p>
+            <a class="btn btn-primary game-cta" href="sus-sau-jos.html?online">Joacă</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="game-card" id="card-ordine" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
+          <picture>
+            <source srcset="img/hub-ordine-640.webp 640w, img/hub-ordine.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
+            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-ordine.jpg" alt="Mașini parcate în șir, noaptea" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
+        </figure>
+        <div class="game-body">
+          <h2 class="game-title">În ordine</h2>
+          <p class="game-desc">Pune fiecare mașină la locul ei. Trei vieți.</p>
+          <div class="game-foot">
+            <p class="game-meta is-bani">Provocarea zilei · 5&nbsp;mil.</p>
+            <a class="btn btn-primary game-cta" href="ordine.html?online">Joacă</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="game-card" id="card-carti" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
+          <picture>
+            <source srcset="img/hub-carti-640.webp 640w, img/hub-carti.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
+            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-carti.jpg" alt="Două cărți cu mașini pe masă și mâna jucătorului dedesubt" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <div class="game-body">
+          <h2 class="game-title">Duel de cărți</h2>
+          <p class="game-desc">Mașinile tale, carte contra carte.</p>
+          <div class="game-foot">
+            <p class="game-meta is-bani">Provocarea zilei · 5&nbsp;mil.</p>
+            <a class="btn btn-primary game-cta" href="carti.html">Joacă</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="game-card" id="card-geaman" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
+          <picture>
+            <source srcset="img/hub-ordine-640.webp 640w, img/hub-ordine.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
+            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-ordine.jpg" alt="Mașini parcate în șir, noaptea" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <div class="game-body">
+          <h2 class="game-title">Geamănul</h2>
+          <p class="game-desc">Găsește mașina cea mai apropiată.</p>
+          <div class="game-foot">
+            <p class="game-meta is-bani">Provocarea zilei · 5&nbsp;mil.</p>
+            <a class="btn btn-primary game-cta" href="geaman.html">Joacă</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="game-card" id="card-startul" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
           <picture>
             <source srcset="img/hub-drag-640.webp 640w, img/hub-drag.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
             <img class="game-photo" style="object-position: 50% 50%" src="img/hub-drag.jpg" alt="Un Dodge Challenger albastru face burnout în fum, pe o pistă de drag" width="1280" height="720" loading="lazy" decoding="async">
@@ -104,62 +161,17 @@
           <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
         </figure>
         <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Drag race</span>
-          </div>
           <h2 class="game-title">Startul</h2>
-          <p class="game-desc">Drag race pe sfert de milă, cu mașinile din garaj: Cursa zilei și dueluri pe bani.</p>
+          <p class="game-desc">Drag race pe sfert de milă.</p>
           <div class="game-foot">
-            <p class="game-meta">Dueluri, Cursa zilei</p>
+            <p class="game-meta is-bani">Cursa zilei · 5&nbsp;mil.</p>
             <a class="btn btn-primary game-cta" href="drag.html?online">Joacă</a>
           </div>
         </div>
       </article>
 
-      <article class="game-card" data-tip="online" id="card-higher-online">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-sus-sau-jos-640.webp 640w, img/hub-sus-sau-jos.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-sus-sau-jos.jpg" alt="Porsche 911 GT3 RS într-un studio întunecat" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Clasament</span>
-          </div>
-          <h2 class="game-title">Sus sau jos</h2>
-          <p class="game-desc">10 secunde pe mașină, o greșeală și s-a terminat. Fiecare partidă intră în clasament, iar săptămânal se dau premii.</p>
-          <div class="game-foot">
-            <p class="game-meta">Provocarea zilei și clasamentul săptămânii</p>
-            <a class="btn btn-primary game-cta" href="sus-sau-jos.html?online">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="online" id="card-ordine-online">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-ordine-640.webp 640w, img/hub-ordine.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-ordine.jpg" alt="Mașini parcate în șir, noaptea" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Clasament</span>
-          </div>
-          <h2 class="game-title">În ordine</h2>
-          <p class="game-desc">Fiecare mașină nouă intră la locul ei, în 10 secunde, cu trei vieți. Fiecare partidă intră în clasament, iar săptămânal se dau premii.</p>
-          <div class="game-foot">
-            <p class="game-meta">Provocarea zilei și clasamentul săptămânii</p>
-            <a class="btn btn-primary game-cta" href="ordine.html?online">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="online" id="card-licitatie-online">
-        <figure class="game-art art-fig">
+      <article class="game-card" id="card-licitatie" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
           <picture>
             <source srcset="img/hub-licitatie-640.webp 640w, img/hub-licitatie.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
             <img class="game-photo" style="object-position: 50% 50%" src="img/hub-licitatie.jpg" alt="Un Ferrari F40 pe scena unei licitații" width="1280" height="720" loading="lazy" decoding="async">
@@ -167,165 +179,17 @@
           <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
         </figure>
         <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Cu un prieten</span>
-          </div>
           <h2 class="game-title">Licitația</h2>
-          <p class="game-desc">Faci o cameră, îi trimiți codul unui prieten și licitați fiecare de pe telefonul lui. Cu miză în mil. sau doar de plăcere.</p>
+          <p class="game-desc">12 mașini, 10 mil. fiecare. Licitați.</p>
           <div class="game-foot">
-            <p class="game-meta">Cameră privată, 1 la 1</p>
-            <a class="btn btn-primary game-cta" href="camera.html?joc=licitatie">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="online" id="card-draft-online">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-masina-perfecta-640.webp 640w, img/hub-masina-perfecta.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-masina-perfecta.jpg" alt="Silueta unui supercar ieșind din întuneric" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag game-tag-zi">Cu un prieten</span>
-          </div>
-          <h2 class="game-title">Mașina perfectă</h2>
-          <p class="game-desc">Faci o cameră, îi trimiți codul unui prieten și alegeți pe rând mașini pentru cele 8 sloturi, fiecare de pe telefonul lui.</p>
-          <div class="game-foot">
-            <p class="game-meta">Cameră privată, 1 la 1</p>
-            <a class="btn btn-primary game-cta" href="camera.html?joc=draft">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="online" id="card-carti">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-carti-640.webp 640w, img/hub-carti.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-carti.jpg" alt="Două cărți cu mașini pe masă și mâna jucătorului dedesubt" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag">Nou</span>
-            <span class="game-tag game-tag-zi">Contra botului</span>
-          </div>
-          <h2 class="game-title">Duel de cărți</h2>
-          <p class="game-desc">Pachetul tău de 20 de mașini din garaj, 5 în mână. Pe fiecare categorie pui o carte; cine pierde runda alege categoria următoare.</p>
-          <div class="game-foot">
-            <p class="game-meta">Primul la 5 runde</p>
-            <a class="btn btn-primary game-cta" href="carti.html">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="online" id="card-geaman">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-ordine-640.webp 640w, img/hub-ordine.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-ordine.jpg" alt="Mașini parcate în șir, noaptea" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag">Nou</span>
-            <span class="game-tag game-tag-zi">1 la 1</span>
-          </div>
-          <h2 class="game-title">Geamănul</h2>
-          <p class="game-desc">Primești o mașină și alegi din toată lista, în afară de marca ei, câte una cât mai apropiată la cai putere, greutate și 0-100.</p>
-          <div class="game-foot">
-            <p class="game-meta">5 runde · contra botului sau online</p>
-            <a class="btn btn-primary game-cta" href="geaman.html">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="local" id="card-drag">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-drag-640.webp 640w, img/hub-drag.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-drag.jpg" alt="Un Dodge Challenger albastru face burnout în fum, pe o pistă de drag" width="1280" height="720" fetchpriority="high" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag">1-2 jucători</span>
-          </div>
-          <h2 class="game-title">Startul</h2>
-          <p class="game-desc">Deschideți pachete, vă așezați mașinile pe ascuns și vă întreceți pe sfert de milă. Pe același telefon sau contra botului.</p>
-          <div class="game-foot">
-            <p class="game-meta">1-5 runde</p>
-            <a class="btn btn-primary game-cta" href="drag.html">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="local" id="card-higher">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-sus-sau-jos-640.webp 640w, img/hub-sus-sau-jos.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-sus-sau-jos.jpg" alt="Porsche 911 GT3 RS într-un studio întunecat" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag">Singur sau 1 la 1</span>
-          </div>
-          <h2 class="game-title">Sus sau jos</h2>
-          <p class="game-desc">Mai mulți cai sau mai puțini? Mai grea sau mai ușoară? O greșeală și s-a terminat.</p>
-          <div class="game-foot">
-            <p class="game-meta" id="higher-best"></p>
-            <a class="btn btn-primary game-cta" href="sus-sau-jos.html">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="local" id="card-ordine">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-ordine-640.webp 640w, img/hub-ordine.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-ordine.jpg" alt="Mașini parcate în șir, noaptea" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <div class="game-tags">
-            <span class="game-tag">Singur sau 1 la 1</span>
-          </div>
-          <h2 class="game-title">În ordine</h2>
-          <p class="game-desc">Fiecare mașină nouă intră la locul ei în clasament. Cu cât crește lista, cu atât e mai strâns. Ai trei vieți.</p>
-          <div class="game-foot">
-            <p class="game-meta" id="ordine-best">Cai putere, greutate, 0-100</p>
-            <a class="btn btn-primary game-cta" href="ordine.html">Joacă</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="game-card" data-tip="local" id="card-licitatie">
-        <figure class="game-art art-fig">
-          <picture>
-            <source srcset="img/hub-licitatie-640.webp 640w, img/hub-licitatie.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
-            <img class="game-photo" style="object-position: 50% 50%" src="img/hub-licitatie.jpg" alt="Un Ferrari F40 pe scena unei licitații" width="1280" height="720" loading="lazy" decoding="async">
-          </picture>
-          <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
-        </figure>
-        <div class="game-body">
-          <span class="game-tag">1 la 1, același telefon</span>
-          <h2 class="game-title">Licitația</h2>
-          <p class="game-desc">10 milioane fiecare, 12 mașini pe masă. Licitați pe rând, apoi mașinile voastre se bat pe categorii.</p>
-          <div class="game-foot">
-            <p class="game-meta">12 mașini, 4 categorii</p>
+            <p class="game-meta">1 la 1</p>
             <a class="btn btn-primary game-cta" href="licitatie.html">Joacă</a>
           </div>
         </div>
       </article>
 
-      <article class="game-card" data-tip="local" id="card-draft">
-        <figure class="game-art art-fig">
+      <article class="game-card" id="card-draft" data-online>
+        <figure class="game-art art-fig"><span class="game-onl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Online</span>
           <picture>
             <source srcset="img/hub-masina-perfecta-640.webp 640w, img/hub-masina-perfecta.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
             <img class="game-photo" style="object-position: 50% 50%" src="img/hub-masina-perfecta.jpg" alt="Silueta unui supercar ieșind din întuneric" width="1280" height="720" decoding="async">
@@ -333,17 +197,16 @@
           <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
         </figure>
         <div class="game-body">
-          <span class="game-tag game-tag-2">2 jucători, același ecran</span>
           <h2 class="game-title">Mașina perfectă</h2>
-          <p class="game-desc">Două mașini pe rundă, opt sloturi de umplut. Cea mai bună combinație câștigă.</p>
+          <p class="game-desc">Opt sloturi, alegeți pe rând.</p>
           <div class="game-foot">
-            <p class="game-meta">8 runde, notă din 10</p>
+            <p class="game-meta">2 jucători</p>
             <a class="btn btn-primary game-cta" href="draft.html">Joacă</a>
           </div>
         </div>
       </article>
 
-      <article class="game-card" data-tip="local" id="card-turometru">
+      <article class="game-card" id="card-turometru">
         <figure class="game-art art-fig">
           <picture>
             <source srcset="img/hub-turometru-640.webp 640w, img/hub-turometru.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
@@ -352,17 +215,16 @@
           <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
         </figure>
         <div class="game-body">
-          <span class="game-tag game-tag-3">2+ jucători, echipă</span>
           <h2 class="game-title">Turometrul</h2>
-          <p class="game-desc">Unul pune o mașină pe turometru, restul ghicesc unde. Cu cât mai aproape, cu atât mai bine.</p>
+          <p class="game-desc">Ghiciți unde e acul turometrului.</p>
           <div class="game-foot">
-            <p class="game-meta">Pentru grup, 6-12 runde</p>
+            <p class="game-meta">2+ jucători</p>
             <a class="btn btn-primary game-cta" href="turometru.html">Joacă</a>
           </div>
         </div>
       </article>
 
-      <article class="game-card" data-tip="local" id="card-garaj">
+      <article class="game-card" id="card-garaj">
         <figure class="game-art art-fig">
           <picture>
             <source srcset="img/hub-garaj-640.webp 640w, img/hub-garaj.webp 1280w" sizes="(min-width: 1100px) 33vw, (min-width: 761px) 50vw, 92vw" type="image/webp">
@@ -371,11 +233,10 @@
           <figcaption class="art-credit"><a href="https://unsplash.com/license" target="_blank" rel="noopener">Foto: Unsplash</a></figcaption>
         </figure>
         <div class="game-body">
-          <span class="game-tag game-tag-2">Pentru orice discuție</span>
           <h2 class="game-title">Garaj sau presă</h2>
-          <p class="game-desc">Trei mașini: una în garaj, una la vânzare, una la presă. Fără răspuns corect, doar alegeri grele.</p>
+          <p class="game-desc">Una păstrezi, una vinzi, una la presă.</p>
           <div class="game-foot">
-            <p class="game-meta">9 teme</p>
+            <p class="game-meta">Singur sau cu prietenii</p>
             <a class="btn btn-primary game-cta" href="garaj.html">Joacă</a>
           </div>
         </div>
@@ -391,9 +252,14 @@
     <!-- Profilul tău: cine ești, ce ai făcut, ce urmează -->
     <section class="st pf" id="ecran-profil" hidden aria-labelledby="pf-t">
       <span class="skew-bar" aria-hidden="true"></span>
-      <h2 class="logo titlu-tab" id="pf-t">Profil</h2>
+      <h2 class="sr-only" id="pf-t">Profil</h2>
+      <!-- cine ești; „Salvează-ți garajul” (mailul, un singur loc); prietenii, cu căutarea prima; Recorduri și Setări -->
       <div id="pf-in" aria-live="polite"></div>
       <section class="col-cont pf-cont" id="c-cont" aria-live="polite"></section>
+      <section class="pf-prieteni" id="pf-prieteni" aria-labelledby="pr-t">
+        <div class="pf-sec"><h3 id="pr-t">Prieteni</h3><span id="pr-nr"></span></div>
+        <div id="pr-in" aria-live="polite"></div>
+      </section>
       <nav class="mj pf-meniu" id="pf-meniu" aria-label="Profil"></nav>
     </section>
 
@@ -401,12 +267,6 @@
       <a class="mp-inapoi" href="#profil" data-inapoi>Profil</a>
       <h2 class="logo titlu-tab" id="rec-t">Recorduri</h2>
       <div id="rec-in" aria-live="polite"></div>
-    </section>
-
-    <section class="st pr" id="ecran-prieteni" hidden aria-labelledby="pr-t">
-      <a class="mp-inapoi" href="#profil" data-inapoi>Profil</a>
-      <h2 class="logo titlu-tab" id="pr-t">Prieteni</h2>
-      <div id="pr-in" aria-live="polite"></div>
     </section>
 
     <section class="st" id="ecran-setari" hidden aria-labelledby="st-t">
@@ -463,13 +323,14 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=265"></script>
-  <script src="shared.js?v=265"></script>
-  <script src="sponsori.js?v=265"></script>
-  <script src="frq-cloud.js?v=265"></script>
-  <script src="cont.js?v=265"></script>
-  <script src="notificari.js?v=265"></script>
-  <script src="sunete.js?v=265"></script>
-  <script src="meniu.js?v=265"></script>
+  <script src="i18n.js?v=266"></script>
+  <script src="shared.js?v=266"></script>
+  <script src="sponsori.js?v=266"></script>
+  <script src="frq-cloud.js?v=266"></script>
+  <script src="cont.js?v=266"></script>
+  <script src="notificari.js?v=266"></script>
+  <script src="sunete.js?v=266"></script>
+  <script src="economie.js?v=266"></script>
+  <script src="meniu.js?v=266"></script>
 </body>
 </html>

@@ -225,10 +225,10 @@
     // cheile au rămas de dinainte de vieți; pragurile au crescut odată cu ele
     ord5: { text: 'Pune 8 mașini la locul lor în În ordine, cu cronometru', tip: 'ord', n: 8, mil: 8, link: 'ordine.html?online' },
     ord8: { text: 'Pune 12 mașini la locul lor în În ordine, cu cronometru', tip: 'ord', n: 12, mil: 12, link: 'ordine.html?online' },
-    partide3: { text: 'Joacă 3 partide cu cronometru', tip: 'partide', n: 3, mil: 6, link: 'sus-sau-jos.html?online' },
-    partide5: { text: 'Joacă 5 partide cu cronometru', tip: 'partide', n: 5, mil: 10, link: 'ordine.html?online' },
+    partide3: { text: 'Joacă 3 partide online în Sus sau jos sau În ordine', tip: 'partide', n: 3, mil: 6, link: 'sus-sau-jos.html?online' },
+    partide5: { text: 'Joacă 5 partide online în Sus sau jos sau În ordine', tip: 'partide', n: 5, mil: 10, link: 'ordine.html?online' },
     lada: { text: 'Deschide 3 lăzi', tip: 'lazi', n: 3, mil: 5, link: 'colectie.html#lazi' },
-    cursa: { text: 'Termină Cursa zilei', tip: 'cursa', n: 1, mil: 8, link: 'drag.html?online' },
+    cursa: { text: 'Termină Cursa zilei în Startul', tip: 'cursa', n: 1, mil: 8, link: 'drag.html?online' },
     rapid: { text: 'Aleargă un duel rapid', tip: 'rapid', n: 1, mil: 10, link: 'drag.html?online' },
     castig: { text: 'Câștigă un duel rapid', tip: 'castig', n: 1, mil: 15, link: 'drag.html?online' },
     carti3: { text: 'Joacă 3 meciuri în Duel de cărți', tip: 'carti', n: 3, mil: 6, link: 'carti.html' },

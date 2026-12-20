@@ -38,7 +38,7 @@
         { id: 'runde', titlu: 'Runde', val: String(st.runde) },
         { id: 'cum', titlu: 'Cum se joacă' },
       ],
-      erou: { id: 'joaca', eticheta: `Contra botului · ${NIVELE[st.nivel].nume} · ${bani(st.nivel)} mil. victoria`, titlu: 'Geamănul', sub: `${st.runde} mașini, câte trei gemeni`, buton: 'Joacă', poza: poza() },
+      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Geamănul', sub: `${st.runde} mașini, câte trei gemeni`, buton: 'Joacă', poza: poza() },
       dale: [
         { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine alte mașini.' : `${bani(1, GM.RUNDE)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · aceleași ${GM.RUNDE} mașini pentru toți`, insigna: ziFacuta() ? '' : 'Azi', poza: poza() },
         { id: 'online', titlu: 'Contra unui jucător', sub: 'Cineva online, aceleași mașini', poza: poza() },
@@ -108,7 +108,9 @@
     if (zi && !(r && r.id && G.dupaId.get(r.tinta))) {
       st.joc = null;
       show('screen-setup'); pasul();
-      await Shared.intreaba(r && r.eroare === 'deja' ? 'Ai jucat deja Provocarea zilei aici. Mâine alte mașini.' : 'Provocarea zilei are nevoie de internet. Încearcă din nou.', { titlu: 'Provocarea zilei', da: 'Bine', nu: '', primar: 'da' });
+      if (r && r.eroare === 'deja') { await Shared.intreaba('Ai jucat deja Provocarea zilei aici. Mâine alte mașini.', { titlu: 'Provocarea zilei', da: 'Bine', nu: '', primar: 'da' }); return; }
+      // fără semnal: un meci obișnuit cu botul, fără clasament
+      if (await Shared.intreaba('Provocarea zilei are nevoie de internet. Poți juca un meci obișnuit, fără clasament.', { titlu: 'Provocarea zilei', da: 'Joacă fără internet', nu: 'Nu acum', primar: 'da' })) porneste();
       return;
     }
     if (r && r.id && G.dupaId.get(r.tinta)) {
@@ -127,7 +129,7 @@
   const scor = () => {
     const j = st.joc;
     $('g-scor').innerHTML = `<span class="p0"><b>Tu</b>${j.scor[0]}</span><i>–</i><span class="p1">${j.scor[1]}<b>Botul</b></span>`;
-    $('g-runda').textContent = `Runda ${Math.min(j.runda + 1, j.din)} din ${j.din}`;
+    $('g-runda').innerHTML = `<span class="gm-r-t">Runda </span>${Math.min(j.runda + 1, j.din)} din ${j.din}`;
   };
   function ceas() {
     cancelAnimationFrame(st.ceas);

@@ -616,25 +616,27 @@ window.Shared = (() => {
 
   // ---------- Înapoi: mereu în același loc ----------
   // Fiecare pagină are un părinte fix, nu „pagina de dinainte" ca în browser: jocurile
-  // online duc la lista Online, cele de pe un telefon la Local, Garajul la meniu.
+  // duc la Jocuri, Garajul la meniu. Varianta „pe același telefon" a unui joc (Sus sau
+  // jos fără ?online, camera online a Licitației) duce la meniul jocului, de unde a venit.
   // Ecranele din interiorul unei pagini (#bot, #pachet, #lazi, #online...) duc la meniul
   // paginii. Trecerea de la o pagină la alta înlocuiește pagina în istoric (nu se adună
   // pași), iar butonul Înapoi al telefonului face același lucru ca săgeata din pagină;
   // din meniul principal iese din aplicație.
   const PAGINA = location.pathname.split('/').pop() || 'index.html';
-  const LISTA = new URLSearchParams(location.search).has('online') ? 'index.html#online' : 'index.html#local';
+  const JOCURI = 'index.html#jocuri';
+  const ONL = new URLSearchParams(location.search).has('online');
   const PARINTI = {
     'index.html': null, 'colectie.html': 'index.html', 'confidentialitate.html': 'index.html#setari', 'termeni.html': 'index.html#setari',
-    'carti.html': 'index.html#online',
-    // camerele de la Duel de cărți (cu un prieten, ?joc=carti, sau cu un necunoscut, ?cauta)
-    // vin din pagina jocului și se întorc acolo
-    'camera.html': { carti: 'carti.html', geaman: 'geaman.html' }[new URLSearchParams(location.search).get('joc')] || 'index.html#online',
-    'geaman.html': 'index.html#online', 'cursa.html': 'index.html#online',
-    'drag.html': LISTA, 'sus-sau-jos.html': LISTA, 'ordine.html': LISTA,
-    'draft.html': 'index.html#local', 'licitatie.html': 'index.html#local', 'turometru.html': 'index.html#local',
-    'garaj.html': 'index.html#local', 'samsar.html': 'index.html#local',
+    'carti.html': JOCURI,
+    // camerele (cu un prieten, ?joc=carti, sau cu un necunoscut, ?cauta) vin din pagina
+    // jocului și se întorc acolo
+    'camera.html': { carti: 'carti.html', geaman: 'geaman.html', licitatie: 'licitatie.html', draft: 'draft.html' }[new URLSearchParams(location.search).get('joc')] || JOCURI,
+    'geaman.html': JOCURI, 'cursa.html': JOCURI,
+    'drag.html': ONL ? JOCURI : 'drag.html?online', 'sus-sau-jos.html': ONL ? JOCURI : 'sus-sau-jos.html?online', 'ordine.html': ONL ? JOCURI : 'ordine.html?online',
+    'draft.html': JOCURI, 'licitatie.html': JOCURI, 'turometru.html': JOCURI,
+    'garaj.html': JOCURI, 'samsar.html': JOCURI,
   };
-  const NUME_TINTA = { 'index.html': 'Acasă', 'index.html#online': 'Jocuri', 'index.html#local': 'Jocuri', 'index.html#setari': 'Setări', 'carti.html': 'Duel de cărți', 'geaman.html': 'Geamănul' };
+  const NUME_TINTA = { 'index.html': 'Acasă', [JOCURI]: 'Jocuri', 'index.html#setari': 'Setări', 'carti.html': 'Duel de cărți', 'geaman.html': 'Geamănul', 'drag.html?online': 'Startul', 'sus-sau-jos.html?online': 'Sus sau jos', 'ordine.html?online': 'În ordine', 'licitatie.html': 'Licitația', 'draft.html': 'Mașina perfectă' };
   // ecranele din pagină care nu stau direct sub meniul ei: Setările, Prietenii și
   // Recordurile sunt în Profil
   const PARINTI_ECRAN = { 'index.html': { setari: '#profil', prieteni: '#profil', recorduri: '#profil' } };
@@ -703,7 +705,7 @@ window.Shared = (() => {
   // partide (acolo ecranul e al jocului). Locul de acum e cel aprins.
   const TABURI = [
     ['acasa', 'Acasă', () => 'index.html', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'],
-    ['jocuri', 'Jocuri', () => `index.html#${store.get('frq_tip', 'online') === 'local' ? 'local' : 'online'}`, '<rect x="2.5" y="7" width="19" height="11" rx="3"/><path d="M7 10.5v4M5 12.5h4"/><path d="M15.5 11h.01M17.5 14h.01"/>'],
+    ['jocuri', 'Jocuri', () => 'index.html#jocuri', '<rect x="2.5" y="7" width="19" height="11" rx="3"/><path d="M7 10.5v4M5 12.5h4"/><path d="M15.5 11h.01M17.5 14h.01"/>'],
     ['garaj', 'Garaj', () => 'colectie.html', '<path d="M3 20V9l9-5 9 5v11"/><path d="M7 20v-6h10v6M7 17h10"/>'],
     ['profil', 'Profil', () => 'index.html#profil', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'],
   ];
@@ -711,7 +713,7 @@ window.Shared = (() => {
   function tabActiv() {
     const h = location.hash.slice(1);
     if (PAGINA === 'colectie.html') return 'garaj';
-    if (PAGINA === 'index.html') return ['online', 'local'].includes(h) ? 'jocuri' : ['profil', 'setari', 'prieteni', 'recorduri'].includes(h) ? 'profil' : 'acasa';
+    if (PAGINA === 'index.html') return ['jocuri', 'online', 'local'].includes(h) ? 'jocuri' : ['profil', 'setari', 'prieteni', 'recorduri'].includes(h) ? 'profil' : 'acasa';
     return 'jocuri';
   }
   function wireTabbar() {
@@ -873,11 +875,14 @@ window.Shared = (() => {
   const vieti = (n, din) => `<span class="vieti" role="img" aria-label="${n} ${n === 1 ? 'viață' : 'vieți'}">${Array.from({ length: din }, (_, i) => `<svg viewBox="0 0 24 24" aria-hidden="true"${i < n ? '' : ' class="is-pierduta"'}>${INIMA}</svg>`).join('')}</span>`;
   // numele jocului din titlul paginii („Duel de cărți: pachetul tău... | FRQ")
   const numeJoc = () => document.title.split(/[:|]/)[0].trim();
+  // Meniul unui joc (v266, același model peste tot): sus poza jocului, numele, un rând și
+  // Joacă, cu ce câștigi pe buton (`erou.bani`); fără etichete cu setări deasupra titlului
+  // (setările se văd în rânduri), doar un `tag` pentru o zi anume („Cursa zilei").
   // Meniul unui joc: sus poza jocului cu numele lui și Joacă (`erou`), dedesubt
   // setările ca rânduri (`bara`: Botul · Ușor) și celelalte moduri ca rânduri cu o
   // poză mică (`dale`). Toate au `data-mj`, ca înainte. Cu `grupuri` ([{titlu, randuri}]) rândurile
   // stau în grupuri cu un titlu mic deasupra, în loc de bara și dale.
-  const rand = (r, poza) => `<button type="button" class="hub-r${r.accent ? ' is-accent' : ''}" data-mj="${esc(r.id)}"${r.dezactivat ? ' disabled' : ''}>
+  const rand = (r, poza) => `<button type="button" class="hub-r${r.accent ? ' is-accent' : ''}" data-mj="${esc(r.id)}"${r.href ? ` data-href="${esc(r.href)}"` : ''}${r.dezactivat ? ' disabled' : ''}>
       <span class="hub-r-i">${poza ? marimi(poza, '64px', true) : icon(r.icon || r.id)}</span>
       <span class="hub-r-t"><b>${r.dezactivat ? lacatHub : ''}${esc(r.titlu)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
       ${r.val != null ? `<span class="hub-r-v">${esc(r.val)}</span>` : ''}${r.insigna ? `<i class="hub-ins">${esc(r.insigna)}</i>` : ''}
@@ -889,8 +894,8 @@ window.Shared = (() => {
     return `
     ${erou ? `<button type="button" class="hub-erou" data-mj="${esc(erou.id)}">
       <span class="hub-foto">${marimi(erou.poza, MARIME_LAT)}</span>
-      <span class="hub-erou-t">${erou.eticheta ? `<small>${esc(erou.eticheta)}</small>` : ''}<b>${esc(nume || erou.titlu)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
-      <span class="hub-go">${esc(erou.buton || 'Joacă')}</span>
+      <span class="hub-erou-t">${erou.tag ? `<small class="hub-tag">${esc(erou.tag)}</small>` : ''}<b>${esc(nume || erou.titlu)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
+      <span class="hub-go">${esc(erou.buton || 'Joacă')}${erou.bani ? `<small>${esc(erou.bani)}</small>` : ''}</span>
     </button>` : ''}
     ${grupuri ? grupuri.filter(g => g.randuri.length).map(g => `<p class="hub-gt">${esc(g.titlu)}</p><div class="hub-grup">${g.randuri.map(r => rand(r, r.poza)).join('')}</div>`).join('') : `${bara.length ? `<div class="hub-grup">${bara.map(b => rand(b)).join('')}</div>` : ''}
     ${dale.length ? `<div class="hub-grup">${dale.map(d => rand(d, d.poza)).join('')}</div>` : ''}`}`;
@@ -903,6 +908,15 @@ window.Shared = (() => {
     const c = L[hashStr(`${cheie}-${new Date().toISOString().slice(0, 10)}`) % L.length];
     return thumbHTML({ ...c, image: String(c.image).replace(/\/\d+px-/, '/960px-') });
   }
+  // Un rând cu `href` duce la celălalt mod al jocului (alt fișier): pagina se
+  // înlocuiește, ca Înapoi să rămână cel fix. Prins aici, înaintea meniului jocului.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.hub-r[data-href]');
+    if (!b || b.disabled) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    haptic();
+    mergi(b.dataset.href);
+  }, true);
   // Pune meniul-hub în `el` (și pagina pe lat, cât se vede meniul).
   function monteazaHub(el, date) {
     // „Cum se joacă" stă ca „?" sus în dreapta (ca la celelalte jocuri), nu ca rând în meniu
@@ -915,6 +929,19 @@ window.Shared = (() => {
         bar.appendChild(b);
       }
       date = { ...date, bara: date.bara.filter(b => b.id !== 'cum') };
+    }
+    // Clasamentul: sus, lângă „?", nu ca rând în meniu. Butonul apasă rândul (ascuns), ca
+    // fiecare joc să-și deschidă clasamentul cum știe.
+    // (Unde pagina are deja butonul ei de clasament sus, rămâne acela.)
+    if (bar && (date.bara || []).some(b => b.id === 'cls')) {
+      const vechi = bar.querySelector('.brand-cls');
+      if (vechi) vechi.classList.add('brand-cls-meniu');
+      else {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'brand-cls brand-cls-meniu'; b.textContent = window.I18n ? I18n.t('Clasament') : 'Clasament';
+        b.addEventListener('click', () => { const r = el.querySelector('.hub-r[data-mj="cls"]'); if (r) r.click(); });
+        bar.appendChild(b);
+      }
     }
     el.classList.add('hub');
     document.body.classList.add('are-hub');
@@ -1089,7 +1116,14 @@ window.Shared = (() => {
     if (P) {
       document.addEventListener('click', ev => {
         const t = ev.target.closest && ev.target.closest(P.clic);
-        if (t) opreste(ev, t, () => t.click());
+        // meniul se poate redesena cât stă ecranul de încărcare: apasă atunci butonul de acum, la fel
+        if (t) {
+          const mj = t.dataset.mj, id = t.id;
+          opreste(ev, t, () => {
+            const n = t.isConnected ? t : (id && document.getElementById(id)) || (mj && [...document.querySelectorAll(P.clic)].find(x => x.dataset.mj === mj));
+            if (n) n.click();
+          });
+        }
       }, true);
       if (P.form) document.addEventListener('submit', ev => {
         const f = ev.target;

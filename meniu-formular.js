@@ -9,6 +9,7 @@
   const PAGINI = {
     'licitatie.html': {
       poza: 'img/hub-licitatie-640.webp', eticheta: 'Pe același telefon · 1 la 1', sub: '12 mașini la licitație, 10 mil. fiecare',
+      online: 'camera.html?joc=licitatie',
       porneste: () => document.getElementById('a-form').requestSubmit(),
       randuri: [
         { id: 'adversar', icon: 'bot', titlu: 'Adversar', pas: ['#a-adv'], val: () => ales('#a-adv') },
@@ -17,6 +18,7 @@
     },
     'draft.html': {
       poza: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/1987-11-15_Fiorano_Ferrari_F40_espo.jpg/960px-1987-11-15_Fiorano_Ferrari_F40_espo.jpg', eticheta: 'Pe același telefon · 2 jucători', sub: 'Opt sloturi, o singură mașină perfectă',
+      online: 'camera.html?joc=draft',
       porneste: () => document.getElementById('setup-form').requestSubmit(),
       randuri: [
         { id: 'adversar', icon: 'bot', titlu: 'Adversar', pas: ['#d-adv'], val: () => ales('#d-adv') },
@@ -82,9 +84,13 @@
   function randeaza() {
     const continua = $('[data-continua]:not([hidden])');
     Shared.monteazaHub(meniu, {
-      erou: { id: 'joaca', eticheta: cfg.eticheta, titlu: '', sub: cfg.sub, buton: 'Joacă', poza: `<img src="${cfg.poza}" alt="" decoding="async">` },
+      erou: { id: 'joaca', titlu: '', sub: cfg.sub, buton: 'Joacă', poza: `<img src="${cfg.poza}" alt="" decoding="async">` },
       bara: cfg.randuri.map(r => ({ id: r.id, icon: r.icon, titlu: r.titlu, val: r.val() || null })),
-      dale: continua ? [{ id: 'continua', titlu: 'Continuă partida', sub: (continua.querySelector('small') || {}).textContent || '', poza: `<img src="${cfg.poza}" alt="">` }] : [],
+      dale: [
+        ...(continua ? [{ id: 'continua', titlu: 'Continuă partida', sub: (continua.querySelector('small') || {}).textContent || '', poza: `<img src="${cfg.poza}" alt="">` }] : []),
+        // celălalt mod: camera online, fiecare de pe telefonul lui
+        ...(cfg.online ? [{ id: 'online', icon: 'live', titlu: 'Cu un prieten, online', sub: 'Fiecare de pe telefonul lui, cu cod', href: cfg.online }] : []),
+      ],
     });
   }
   function pas() {

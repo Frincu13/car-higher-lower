@@ -125,6 +125,7 @@
   const butoaneStart = () => [$('ord-form').querySelector('[type=submit]'), $('o-again')];
   async function start(daily = false) {
     if (state.pornind) return;
+    state.arataLoc = false;
     daily = ONLINE && daily;
     let partida = null;
     if (ONLINE && window.FrqCloud) {
@@ -139,7 +140,8 @@
     // Provocarea zilei nu se joacă fără server: mașinile ei sunt aceleași pentru toți,
     // deci o partidă neînregistrată ar fi doar o repetiție cu răspunsurile aflate.
     if (daily && !(partida && partida.id)) {
-      await Shared.intreaba(I18n.t('Fără semnal. Provocarea zilei are nevoie de internet, ca să intre în clasament. Mai încearcă puțin mai târziu.'), { da: 'Bine', nu: '', titlu: 'Provocarea zilei' });
+      // fără semnal: o partidă obișnuită, fără clasament, chiar de aici
+      if (await Shared.intreaba(I18n.t('Fără semnal. Provocarea zilei are nevoie de internet. Poți juca o partidă obișnuită, fără clasament.'), { da: 'Joacă fără internet', nu: 'Nu acum', titlu: 'Provocarea zilei', primar: 'da' })) start(false);
       return;
     }
     state.partida = partida && partida.id ? { id: partida.id, seed: partida.seed } : null;
@@ -261,7 +263,7 @@
   function renderCard(entering) {
     const c = state.next;
     $('o-new').className = `ord-new${entering ? ' is-entering' : ''}${state.mode === 'duo' ? ` p${state.turn}` : ''}`;
-    setTimeout(() => Shared.indiciu($('o-place'), 'Derulează lista până când linia roșie e la locul mașinii, apoi apasă Aici.', 'ord'), 600);
+    setTimeout(() => Shared.indiciu($('o-place'), 'Derulează lista până când linia roșie e la locul mașinii.', 'ord'), 600);
     $('o-new').innerHTML = `
       ${artHTML(c)}
       <div class="ord-new-text">
@@ -325,6 +327,8 @@
     gaps().forEach((g, k) => g.classList.toggle('is-aim', k === state.gap));
     const pos = $('o-aim-pos');
     if (pos) pos.textContent = state.gap + 1;
+    // butonul spune ce face: „Pune pe locul 3"
+    if (!state.arataLoc) $('o-place').textContent = I18n.t('Pune pe locul {n}', { n: state.gap + 1 });
   }
   // Every notch the list passes under the aim line ticks, like a picker wheel.
   $('o-ladder').addEventListener('scroll', () => {
@@ -386,6 +390,8 @@
       centerGap(correct);
       gaps()[correct]?.classList.add('is-correct');
       gaps()[k]?.classList.add('is-miss');
+      state.arataLoc = true;
+      $('o-place').textContent = I18n.t('Locul corect: {n}', { n: correct + 1 });
       card.querySelectorAll('.vieti svg')[state.vieti[p]]?.classList.add('is-pierduta');
     }, 700);
     // fără vieți, partida s-a terminat chiar acum: fără „Continuă" la aceeași mașină
@@ -400,6 +406,7 @@
     setTimeout(() => {
       if (!$('screen-play').classList.contains('is-active')) return;
       renderLadder(correct);
+      state.arataLoc = false;
       state.gap = correct + 1; centerGap(correct + 1, false);
       renderHud();
       card.classList.add('is-leaving');
@@ -427,7 +434,7 @@
           + `<span class="over-time">${Scores.time(state.run.timeMs)}</span>`
           + (lipsa != null && lipsa <= 3 && best.score > 0
             ? `<span class="over-aproape">${lipsa === 0 ? 'Ai egalat recordul' : `Încă ${lipsa + 1} și băteai recordul (${best.score})`}</span>`
-            : `<span>record ${best ? best.score : state.placed}</span>`);
+            : (best ? best.score : state.placed) > 0 ? `<span>record ${best ? best.score : state.placed}</span>` : '');
       if (record && state.placed) setTimeout(() => window.Sunete && Sunete.record(), 350);
     } else {
       const winner = 1 - state.turn, tu = state.bot != null;
@@ -486,7 +493,7 @@
     const cont = document.querySelector('#ord-form [data-continua]');
     const continua = cont && !cont.hidden;
     const joaca = {
-      id: 'joaca', eticheta: ONLINE ? 'Pe bani · 1 mil. pe mașină, +5 de la 10' : `Singur · ${state.timed ? `${TIMER_SECS} secunde pe mașină` : 'fără cronometru'}`,
+      id: 'joaca', bani: ONLINE ? '1 mil. pe mașină' : '',
       titlu: CATS[state.cat].label, sub: best && best.score ? `Recordul tău: ${best.score}` : 'Trei vieți. Cât de lung îl faci?', buton: 'Joacă', poza: Shared.pozaDin('ord'),
     };
     const dale = [];
@@ -495,6 +502,7 @@
     if (ONLINE) {
       dale.push({ id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil. · aceleași mașini pentru toți', insigna: 'Azi', poza: Shared.pozaDin('ord-zi') });
       dale.push({ id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil. dacă câștigi', poza: Shared.pozaDin('ord-prieten') });
+      dale.push({ id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Contra botului sau 1 la 1', href: 'ordine.html' });
     } else {
       dale.push({ id: 'bot', titlu: 'Contra botului', sub: `Pe rând, cu ${BOT}`, poza: Shared.pozaDin('ord-zi') });
       dale.push({ id: 'duo', titlu: '1 la 1', sub: 'Pe rând, pe același telefon', poza: Shared.pozaDin('ord-duo') });
@@ -504,7 +512,7 @@
         { id: 'cat', titlu: 'Clasament după', val: CATS[state.cat].label },
         ONLINE ? { id: 'cls', titlu: 'Clasament' } : { id: 'ceas', titlu: 'Cronometru', val: state.timed ? `${TIMER_SECS} s` : 'Oprit' },
       ],
-      erou: continua ? { id: 'continua', eticheta: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', poza: joaca.poza } : joaca,
+      erou: continua ? { id: 'continua', tag: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', poza: joaca.poza } : joaca,
       dale,
     });
   }
@@ -551,7 +559,6 @@
   $('o-daily').hidden = true;
 
   // ce se vede pe ecranul de start, după mod; Înapoi duce la meniul de jocuri potrivit
-  document.querySelectorAll('a.back-btn[href="index.html"]').forEach(a => { a.href = ONLINE ? 'index.html#online' : 'index.html#local'; });
   if (ONLINE) {
     ['ord-modes', 'ord-timer'].forEach(id => { $(id).hidden = true; $(id).previousElementSibling.hidden = true; });
     document.querySelector('#screen-setup .eyebrow').textContent = 'Jocuri FRQ · Online';

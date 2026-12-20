@@ -35,6 +35,29 @@ window.CartiMana = (() => {
     // înălțimea rândului: cât o carte, ca restul paginii să nu se miște
     if (car && carti[fata]) el.style.height = `${carti[fata].offsetHeight + 4}px`;
     else el.style.height = '';
+    // primele dăți: mâna se mișcă puțin singură și spune că se glisează. Mișcarea se oprește
+    // la orice atingere sau tastă și nu mută niciodată cartea pe care ai ales-o între timp.
+    if (car && !lin && carti.length > 1 && !el.dataset.glisa && window.Shared && Shared.indiciu) {
+      el.dataset.glisa = '1';
+      let atins = false;
+      const opreste = () => { atins = true; };
+      document.addEventListener('pointerdown', opreste, { capture: true, once: true });
+      document.addEventListener('keydown', opreste, { capture: true, once: true });
+      const fataAcum = () => cartile(el).findIndex(c => c.classList.contains('is-fata'));
+      setTimeout(() => {
+        if (atins || !el.isConnected || !el.getClientRects().length || el.classList.contains('is-trage')) return;
+        let n = 0; try { n = +localStorage.getItem('frq_ind_crt-glisa') || 0; } catch { /* */ }
+        if (n >= 2) return;
+        const acum = Math.max(0, fataAcum()), tot = cartile(el).length;
+        aseaza(el, acum < tot - 1 ? acum + 0.45 : acum - 0.45);
+        setTimeout(() => {
+          // înapoi doar dacă nimeni n-a ales între timp altă carte (altfel rămâne alegerea lui)
+          if (el.classList.contains('is-trage') || fataAcum() !== acum) return;
+          aseaza(el, acum);
+        }, 380);
+        Shared.indiciu(el, 'Glisează ca să vezi toate cărțile.', 'crt-glisa');
+      }, 900);
+    }
   }
 
   // `root`: elementul care rămâne (mâna se poate redesena înăuntru); `sel`: mâna.

@@ -76,7 +76,7 @@
   const MIZE = [[0, 'Fără miză'], [10, '10 mil.'], [25, '25 mil.'], [50, '50 mil.']];
   const ERORI = {
     'revansa': 'Revanșa nu a mers acum.',
-    'cont nelegat': 'Camerele cu miză cer un garaj legat de mail (din Setări).',
+    'cont nelegat': 'Camerele cu miză cer garajul salvat pe mail (în Profil).',
     bani: 'Nu ai destui bani pentru miza asta.',
     camera: 'Nu există nicio cameră cu codul ăsta.',
     stare: 'Camera a început deja sau s-a închis.',
@@ -340,7 +340,7 @@
         <div class="nt-loc" id="k-anunta"></div>
       </div>
       <div class="start-actions">
-        <a class="btn btn-primary" href="${PAGINA_JOC[JOC] || 'index.html#online'}" id="k-bot-in-loc">Joacă cu botul</a>
+        <a class="btn btn-primary" href="${PAGINA_JOC[JOC] || 'index.html#jocuri'}" id="k-bot-in-loc">Joacă cu botul</a>
         <button class="btn btn-ghost" type="button" id="k-anuleaza">Nu mai caut</button>
       </div>
       <p class="cam-err" role="alert" hidden></p>`;
@@ -406,7 +406,7 @@
       st.cauta = false; clearTimeout(st.cautaCeas);
       try { await cere({ actiune: 'anuleaza', id: st.camera.id }); } catch { /* era deja închisă */ }
       amintește(null);
-      location.replace(PAGINA_JOC[JOC] || 'index.html#online');
+      location.replace(PAGINA_JOC[JOC] || 'index.html#jocuri');
     }
   });
   $('k-lobby').addEventListener('submit', async e => {
@@ -448,7 +448,7 @@
     else rev = `<button class="btn btn-primary" id="k-revansa" type="button">Revanșă</button>`;
     // sponsorul jocului, o afișare pe partidă (finalul se redesenează cât aștepți revanșa)
     const sp = window.Sponsori ? Sponsori.final(JOC, { cheie: `cam:${st.camera && st.camera.cod}:${st.partidaNr || 0}` }) : '';
-    return `${sp}<div class="cam-final-act">${rev}<div class="start-actions"><button class="btn btn-ghost" id="k-noua" type="button">Cameră nouă</button><a class="btn btn-ghost" href="index.html#online" data-iesi>Meniu</a></div></div>`;
+    return `${sp}<div class="cam-final-act">${rev}<div class="start-actions"><button class="btn btn-ghost" id="k-noua" type="button">Cameră nouă</button><a class="btn btn-ghost" href="index.html#jocuri" data-iesi>Meniu</a></div></div>`;
   }
 
   // ---------- jocul ----------
@@ -999,7 +999,8 @@
       etapa(`Runda ${s.runda + 1}`, 'Categoria');
       cat = s.alege === eu
         ? `<p class="crt-cat-k">Runda ${s.runda + 1}</p><p class="crt-cat-n">Alege categoria</p><p class="crt-cat-r">Ai pierdut runda, alegi tu</p>`
-        : `<p class="crt-cat-k">Runda ${s.runda + 1}</p><p class="crt-cat-n crt-gand">${esc(nume(el))} alege</p><p class="crt-cat-r">&nbsp;</p>`;
+        // numele (poate fi lung) stă în rândul mic, nu în titlul mare
+        : `<p class="crt-cat-k">Runda ${s.runda + 1}</p><p class="crt-cat-n crt-gand">Categoria</p><p class="crt-cat-r crt-cat-cine">Alege ${esc(nume(el))}</p>`;
       loc = s.alege === eu
         ? `<div class="crt-cat-opt">${KM.CHEI.map(q => {
           const best = mana.reduce((b, x) => (KM.bate(q, x, b) > 0 ? x : b), mana[0]);

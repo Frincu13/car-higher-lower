@@ -1,9 +1,9 @@
 // Prietenii: lista, cererile de prietenie (cu codul de 6 litere, același ca la
 // invitații) și invitațiile la joc trimise direct în aplicație.
 //   { actiune: 'stare' }                    -> { cod, legat, prieteni, primite, trimise, invitatii }
-// Prietenii, cererile și invitațiile la joc sunt doar între conturi legate de mail
-// (un cont anonim se poate pierde). Codul tău rămâne pentru oricine: linkul de
-// invitație dă bonusul și fără cont, iar prietenia vine când amândoi au cont legat.
+// Din 20.12.2026 prietenii merg și fără garaj salvat pe mail (aproape toți jucătorii sunt
+// fără mail): numele e unic și e și ID-ul, deci oricine poate fi găsit după nume.
+// `legat` spune doar dacă garajul e salvat pe mail (pentru cardul din Profil).
 //   { actiune: 'cere', cod }                -> { cerere | prieteni, nume }
 //   { actiune: 'cine', cod }                -> { nume, id_public, propriu, deja, legat }
 //   { actiune: 'link', cod }                -> { prieteni, nume } | { eroare, nume }  (din linkul cuiva: prieteni pe loc)
@@ -12,10 +12,11 @@
 //   { actiune: 'invita', catre, camera }    -> { ok }   (camera ta, care așteaptă)
 //   { actiune: 'refuza', id }               -> { ok }   (o invitație la joc primită)
 //   { actiune: 'profil' }                   -> { eu: { nume, id_public }, legat }
-//   { actiune: 'liber', id_public }         -> { liber }  (ID-ul e liber?)
+//   { actiune: 'liber', nume }              -> { liber, eroare?, sugestie? }  (numele e liber?)
+//   { actiune: 'liber', id_public }         -> { liber }  (vechi: ID-ul e liber?)
 //   { actiune: 'seteaza', id_public, nume } -> { ok, id_public }  (doar cont legat de mail)
 //   { actiune: 'raporteaza', nume }         -> { ok, ascuns }  (un nume nepotrivit dintr-un clasament)
-//   { actiune: 'cauta', q }                 -> { rezultate: [{ nume, id_public }] }  (cel mult 5, ID-ul începe cu q)
+//   { actiune: 'cauta', q }                 -> { rezultate: [{ nume, id_public, masini }] }  (cel mult 5, numele începe cu q)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { inFundal, trimite as notifica } from '../_shared/push.ts';
 import { permis } from '../_shared/limita.ts';
@@ -78,14 +79,11 @@ Deno.serve(async req => {
       else if (error && String(error.code) !== '23505') return raspuns({ eroare: 'cod' }, 500);
       else ({ data: c } = await admin.from('invitatii_coduri').select('cod').eq('jucator', id).maybeSingle());
     }
-    if (cine.user.is_anonymous) return raspuns({ cod: c?.cod ?? null, legat: false, prieteni: [], primite: [], trimise: [], invitatii: [] });
     await admin.rpc('prieteni_din_invitatii', { p_jucator: id });
     const { data: l, error } = await admin.rpc('prietenii_mei', { p_jucator: id });
     if (error) return raspuns({ eroare: 'lista' }, 500);
-    return raspuns({ cod: c?.cod ?? null, legat: true, ...l });
+    return raspuns({ cod: c?.cod ?? null, legat: !cine.user.is_anonymous, ...l });
   }
-
-  if (cine.user.is_anonymous && ['cere', 'raspunde', 'invita'].includes(b.actiune)) return raspuns({ eroare: 'cont nelegat' }, 403);
 
   if (b.actiune === 'cere') {
     if (typeof b.cod !== 'string' || !ID_PUBLIC.test(b.cod.trim())) return raspuns({ eroare: 'cod' }, 422);
@@ -137,13 +135,13 @@ Deno.serve(async req => {
   }
 
   // Cine e în link, înainte de „Adaugi pe X?" (și dacă poți: cont legat, nu ești tu)
-  // Căutarea: doar după începutul ID-ului (cel puțin 3 caractere), cel mult 5, nu după nume:
-  // nimeni nu poate lista toți jucătorii. ID-urile există doar la conturile legate de mail.
+  // Căutarea: după începutul numelui (fără diacritice și spații, ca ID-ul), de la 3 litere,
+  // cel mult 5: nimeni nu poate lista toți jucătorii.
   if (b.actiune === 'cauta') {
-    const q = String(b.q ?? '').trim().replace(/^@/, '').toLowerCase();
-    if (cine.user.is_anonymous || !/^[a-z0-9_.]{3,16}$/.test(q)) return raspuns({ rezultate: [] });
-    const { data: l } = await admin.from('jucatori').select('nume, id_public').like('id_public', `${q.replace(/[\\%_]/g, '\\$&')}%`).neq('id', id).order('id_public').limit(5);
-    return raspuns({ rezultate: (l ?? []).map(j => ({ nume: j.nume, id_public: j.id_public })) });
+    const q = String(b.q ?? '').trim().replace(/^@/, '').slice(0, 32);
+    const { data: l, error } = await admin.rpc('cauta_jucatori', { p_jucator: id, p_q: q });
+    if (error) return raspuns({ eroare: 'cauta' }, 500);
+    return raspuns({ rezultate: l ?? [] });
   }
 
   if (b.actiune === 'cine') {
@@ -152,7 +150,7 @@ Deno.serve(async req => {
     if (!el) return raspuns({ eroare: 'cod' });
     const { data: j } = await admin.from('jucatori').select('nume, id_public').eq('id', el).maybeSingle();
     const { data: p } = await admin.from('prieteni').select('stare').or(`and(de.eq.${id},catre.eq.${el}),and(de.eq.${el},catre.eq.${id})`).eq('stare', 'prieteni').maybeSingle();
-    return raspuns({ nume: j?.nume ?? 'Un prieten', id_public: j?.id_public ?? null, propriu: el === id, deja: !!p, legat: !cine.user.is_anonymous });
+    return raspuns({ nume: j?.nume ?? 'Un prieten', id_public: j?.id_public ?? null, propriu: el === id, deja: !!p, legat: true });
   }
 
   // Linkul cuiva (`?inv=frincu`): cine l-a trimis a spus deja da, deci prieteni pe loc.
@@ -186,6 +184,12 @@ Deno.serve(async req => {
   if (b.actiune === 'profil') {
     const { data: j } = await admin.from('jucatori').select('nume, id_public').eq('id', id).maybeSingle();
     return raspuns({ eu: j ?? null, legat: !cine.user.is_anonymous });
+  }
+
+  if (b.actiune === 'liber' && typeof b.nume === 'string') {
+    const { data: r, error } = await admin.rpc('nume_liber', { p_jucator: id, p_nume: b.nume.slice(0, 32) });
+    if (error) return raspuns({ eroare: 'liber' }, 500);
+    return raspuns(r);
   }
 
   if (b.actiune === 'liber') {

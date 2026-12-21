@@ -4416,6 +4416,7 @@ body:not([data-pas=""]) .col-rost { display: none; }
 .indiciu { position: fixed; z-index: 60; max-width: min(320px, calc(calc(100vw / var(--z, 1)) - 24px)); padding: 10px 14px; font: 600 14px/1.35 var(--body); color: #0a0a0c; background: #f5b82e; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); pointer-events: none; animation: ind-in .25s ease both; }
 .indiciu::after { content: ""; position: absolute; left: calc(var(--x, 50%) - 7px); top: 100%; border: 7px solid transparent; border-top-color: #f5b82e; }
 .indiciu.is-jos::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #f5b82e; }
+.indiciu.fara-sageata::after { display: none; }
 @keyframes ind-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .indiciu { animation: none; } }
 
@@ -5616,6 +5617,7 @@ button.drg-cls-n.is-raportat { opacity: .4; cursor: default; }
 .gm-nr { font-size: 11px; color: var(--muted); }
 .gm-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 4px; border: 1px solid var(--line); padding: 4px; background: #0d0d10; }
 .gm-r { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; padding: 4px; background: #141418; border: 1px solid transparent; color: inherit; font: inherit; cursor: pointer; }
+.gm-r:focus-visible { outline-offset: -2px; }   /* lista derulează: conturul stă înăuntru, nu se taie */
 .gm-r[hidden], .gm-gol[hidden] { display: none; }
 .gm-r.is-on { border-color: var(--go); background: color-mix(in srgb, var(--go) 14%, #141418); }
 .gm-r-f { width: 64px; height: 44px; overflow: hidden; background: var(--asphalt); }
@@ -6962,3 +6964,10 @@ body.col:not([data-pas=""]) .col-lada, body.col:not([data-pas=""]) .col-file { d
 
 /* v266: sugestiile pentru textul de dinainte se văd stinse și nu se pot atinge până vin cele noi */
 #pr-sug.is-vechi { opacity: .4; pointer-events: none; }
+
+/* v268: pe telefoanele înguste, numele prietenului are întâietate: butonul se strânge, nu numele */
+@media (max-width: 359px) {
+  .pr-r { gap: 8px; padding: 8px 10px; }
+  .pr-r > .btn { padding: 0 8px; font-size: 11.5px; letter-spacing: .02em; }
+  .pr-r > .pr-x { padding: 0; font-size: 20px; }
+}

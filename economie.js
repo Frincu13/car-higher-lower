@@ -202,7 +202,9 @@
     ],
   };
   const JOCURI_ZI = ['startul', 'sus-sau-jos', 'ordine', 'carti', 'geaman'];
-  const mil = n => `${String(rotunjeste(+n || 0)).replace('.', ',')} mil.`;
+  // virgulă în română, punct în engleză (pe server nu există window: rămâne virgula)
+  const VIRG = typeof window !== 'undefined' && window.I18n && window.I18n.lang === 'en' ? '.' : ',';
+  const mil = n => `${String(rotunjeste(+n || 0)).replace('.', VIRG)} mil.`;
 
   // ---------- ziua și săptămâna, pe ora României (la fel pe telefon și pe server) ----------
   const FORMAT_ZI = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' });

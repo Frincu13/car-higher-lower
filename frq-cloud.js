@@ -438,7 +438,7 @@ window.FrqCloud = (() => {
   }
 
   // banii au o zecimală: 0,5 mil. (și sumele de pe ecran se rotunjesc la ea)
-  const bani = n => String(Math.round((+n || 0) * 10) / 10).replace('.', ',');
+  const bani = n => String(Math.round((+n || 0) * 10) / 10).replace('.', window.I18n && I18n.lang === 'en' ? '.' : ',');
   // Ce ai primit pentru o provocare a zilei, într-un rând (gol dacă nimic).
   function textRecompense(r) {
     if (!r) return '';
@@ -476,7 +476,7 @@ window.FrqCloud = (() => {
     const rows = [], b = rez.bani;
     if (b && b.castig > 0) {
       const bonus = Math.min(b.bonus || 0, b.castig), baza = b.castig - bonus;
-      const ce = joc === 'ordine' ? `${rez.scor} ${rez.scor === 1 ? 'mașină pusă' : 'mașini puse'} corect` : `${rez.scor} răspunsuri corecte`;
+      const ce = joc === 'ordine' ? `${rez.scor} ${rez.scor === 1 ? 'mașină pusă' : 'mașini puse'} corect` : `${rez.scor} ${rez.scor === 1 ? 'răspuns corect' : 'răspunsuri corecte'}`;
       if (baza > 0) rows.push({ text: 'Partida', sub: ce, mil: baza });
       if (bonus > 0) rows.push({ text: 'Bonus pentru scor mare', mil: bonus, accent: true });
       if (b.castig < b.ar_fi) rows.push({ text: 'Plafonul zilei atins', sub: `${b.plafon} mil. din jocuri. Mâine se reia.`, mil: 0 });
@@ -755,7 +755,7 @@ window.FrqCloud = (() => {
   }
   // Un rând: scor și timp (Sus sau jos, În ordine), câștigul din dueluri sau doar
   // timpul (Startul).
-  const nrRo = n => Number(n).toLocaleString('ro-RO');
+  const nrRo = n => Number(n).toLocaleString(window.I18n && I18n.lang === 'en' ? 'en-GB' : 'ro-RO');
   const valoare = x => (x.garaj != null ? `${nrRo(x.garaj)} <small>${x.masini} mașini</small>`
     : x.crestere != null ? `+${nrRo(x.crestere)} <small>${x.masini} mașini</small>`
     : x.victorii != null ? `${x.victorii} <small>${x.meciuri === 1 ? '1 meci' : `${x.meciuri} meciuri`}</small>`

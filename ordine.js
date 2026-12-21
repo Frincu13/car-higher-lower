@@ -430,7 +430,7 @@
       const lipsa = best && !record ? best.score - state.placed : null;
       $('o-over-sub').innerHTML = record && state.placed
         ? `<span>Record nou!</span><span class="over-time">${Scores.time(state.run.timeMs)}</span>`
-        : `<span>${state.placed === 1 ? 'mașină pusă' : 'mașini puse'} la locul lor</span>`
+        : `<span>${state.placed === 1 ? 'mașină pusă la locul ei' : 'mașini puse la locul lor'}</span>`
           + `<span class="over-time">${Scores.time(state.run.timeMs)}</span>`
           + (lipsa != null && lipsa <= 3 && best.score > 0
             ? `<span class="over-aproape">${lipsa === 0 ? 'Ai egalat recordul' : `Încă ${lipsa + 1} și băteai recordul (${best.score})`}</span>`

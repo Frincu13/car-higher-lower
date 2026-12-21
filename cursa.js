@@ -3,6 +3,7 @@
 // Depășirile ies din ritm, mașină, anvelope, aspirație și nitro. Nu atinge garajul sau tuningul.
 (() => {
 const $ = i => document.getElementById(i);
+const VIRG = window.I18n && window.I18n.lang === 'en' ? '.' : ',';   // virgula zecimală, după limbă
 // Pozele mașinilor (Wikimedia Commons), micșorate și puse aici ca jetoanele să se deseneze și fără semnal.
 // ---------- circuitul (același ca în modelul Cursei, cu care se calculează scorurile) ----------
 const CM = window.CursaModel;
@@ -486,7 +487,7 @@ let hudT = 0;
 // „Virajul X" dacă încape deasupra butonului, altfel doar numele
 function numeViraj(G) {
   const sp = SP_VIRAJ.get(G); if (!sp) return G.eticheta;
-  const t = 'Virajul ' + sp.nume, x = spC[0].getContext('2d'); x.font = '900 16px "Big Shoulders Display", Impact, sans-serif';
+  const t = (window.I18n ? I18n.t('Virajul') : 'Virajul') + ' ' + sp.nume, x = spC[0].getContext('2d'); x.font = '900 16px "Big Shoulders Display", Impact, sans-serif';
   if (window.Sponsori) window.Sponsori.vazut(sp.id, 'cursa-viraj');
   return x.measureText(t.toUpperCase()).width * 1.12 <= W - 150 ? t : sp.nume;
 }
@@ -571,8 +572,8 @@ function hudSolo() {
   pune(el('pb'), 'html', v.loc && eu.t0 !== null ? `<b class="vzl">P${v.loc}</b>${tinta ? `<i style="background:${tinta.col}"></i>${tinta.n} <span style="color:#cfd3da">${tinta.timp}</span>` : ''}` : F ? `<i style="background:${F.d.col}"></i>${F.d.n} <span style="color:#cfd3da">${fT(F.timp)}</span>` : '');
   pune(el('turn'), 'text', LIVE && LIVE.faza === 'calif' ? numeEtapa(LIVE.k) : PREMIU ? { cupa: 'Cupa', sapt: 'Săptămâna', camera: 'Camera' }[PREMIU.tip] : WK ? WK.etape[WK.k][0] : 'Antren.');
 }
-const f1 = x => (+x || 0).toFixed(1).replace('.', ',');
-const f3 = x => x.toFixed(3).replace('.', ',');
+const f1 = x => (+x || 0).toFixed(1).replace('.', VIRG);
+const f3 = x => x.toFixed(3).replace('.', VIRG);
 let popT = 0;
 function hud(dt, o) {
   const k = o.indexOf(eu), din = k > 0 ? o[k - 1] : null, spate = o[k + 1], gap = din ? din.s - eu.s : 1e9, gs = spate ? eu.s - spate.s : 1e9;
@@ -641,7 +642,7 @@ function hud(dt, o) {
   if (!START || START.msgT <= 0) {
     // sub buton: Perfect, altfel cât de devreme sau de târziu ai apăsat (ca să știi încotro să corectezi)
     const nsv = SV.rez && ceas < SV.rezT ? SV.rez : '';
-    pune(fq, 'text', nsv || (rz ? (rz.sc >= .9 ? rz.txt : `${mom.e < 0 ? 'Devreme' : 'Târziu'} ${Math.abs(mom.e).toFixed(2).replace('.', ',')} s`) : ''));
+    pune(fq, 'text', nsv || (rz ? (rz.sc >= .9 ? rz.txt : `${mom.e < 0 ? 'Devreme' : 'Târziu'} ${Math.abs(mom.e).toFixed(2).replace('.', VIRG)} s`) : ''));
     pune(fq, 'color', nsv === 'Perfect' || (!nsv && rz && rz.sc >= .9) ? '#ffe27a' : '');
   }
   // liniile: pe Atac spre mașina din față, pe Apără spre cea din spate (elementele există; doar se mută)
@@ -670,7 +671,7 @@ function hud(dt, o) {
     pune(el('sch'), '.on', merge || areRez || !!(B && B.faza === 'in' && !B.parcheaza));
     pune(el('schp'), '@transform', `rotate(${(f * 360).toFixed(1)} 48 48)`);
     pune(el('sch'), '.zona', merge && Math.abs(f - SCH.mij) <= SCH.lat * .45);
-    pune(el('schg'), 'text', areRez ? SV.timp.toFixed(1).replace('.', ',') : ''); pune(el('schi'), '@opacity', areRez ? '0' : '1');
+    pune(el('schg'), 'text', areRez ? SV.timp.toFixed(1).replace('.', VIRG) : ''); pune(el('schi'), '@opacity', areRez ? '0' : '1');
   }
   pune(el('pxx'), 'hidden', !eu.cere); pune(el('pxs'), 'hidden', !(eu.cere || eu.pit > 0) || alegPneu);
   pune(el('pxs'), 'text', eu.box ? (eu.box.faza === 'stop' ? 'Roți noi' : `${Math.round(BOX.v * 3.6)} km/h`) : `${PNEU[eu.cmpNou || eu.cmp || 'M'].n} în ${Math.ceil((((L - BOX.intrare - eu.s) % L) + L) % L / 40 / VIT)} s`);
@@ -1355,8 +1356,8 @@ const bara = (d, col) => `<div class="br"><i style="left:50%;width:${Math.min(50
 const pict = (sel, w, h) => document.querySelector(sel + ' svg').outerHTML.replace(/width="\d+" height="\d+"/, `width="${w}" height="${h}"`);
 let alegLista = false;
 // timpii sunt ai mașinii (un tur durează cât în realitate), nu ai ecranului, care merge accelerat
-const fT = x => { if (x == null || !isFinite(x)) return '–'; const s = x, m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(3).padStart(6, '0').replace('.', ',')}`; };
-const fD = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(3).replace('.', ',');
+const fT = x => { if (x == null || !isFinite(x)) return '–'; const s = x, m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(3).padStart(6, '0').replace('.', VIRG)}`; };
+const fD = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(3).replace('.', VIRG);
 const titluOv = txt => `<p class="et">${txt}</p>`;
 const pozaMare = c => c.image.replace(/\/\d+px-/, '/500px-');
 const clsBadge = v => { const k = CM.clasa(v); return `<span class="cls cls-${k}">${k} ${v}</span>`; };
@@ -1585,7 +1586,7 @@ async function ecranCupa() {
     $('lcl').innerHTML = l.top && l.top.length ? l.top.map(x => randL(x, fT(x.timp / 1000))).join('') : listaGoala(c.deschisa ? 'Niciun tur încă. Fii primul.' : 'Se deschide duminică.');
   } catch { if ($('ov').dataset.ecran === 'cupa') $('lcl').innerHTML = listaGoala('Clasamentul nu se poate încărca acum.'); }
 }
-const zi = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' });
+const zi = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(VIRG === '.' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' });
 let clasaSapt = null;
 async function ecranSapt() {
   const k = clasaSapt || clasaMea(), C0 = Cloud(), cont = !!(C0 && C0.areCont());
@@ -2211,13 +2212,13 @@ function final() {
   const bare = [['Start', eu.st.start - ref.st.start + (eu.penal - ref.penal)], ['Drepte', eu.st.dr - ref.st.dr - uzDr], ['Viraje', eu.st.vir - ref.st.vir - (uzT - uzDr)], ['Boxe', eu.st.pit - ref.st.pit], ['Pneuri', uzT]];
   const vMax = Math.max(1, ...bare.map(x => Math.abs(x[1]))), rau = bare.reduce((m, x) => (x[1] > m[1] ? x : m)), bun = bare.reduce((m, x) => (x[1] < m[1] ? x : m));
   const concl = rau[1] > .3 ? `Ai pierdut cel mai mult: ${rau[0].toLowerCase()}` : bun[1] < -.3 ? `Ai câștigat cel mai mult: ${bun[0].toLowerCase()}` : 'Egal peste tot';
-  const bara = ([n, x]) => { const k = x > .05 ? 'r' : x < -.05 ? 'v' : ''; return `<div class="gb"><span>${n}</span><div class="gb-z"><i class="${k}" style="width:${(Math.abs(x) / vMax * 50).toFixed(1)}%"></i></div><b class="${k}">${k === 'r' ? '−' : k === 'v' ? '+' : ''}${Math.abs(x).toFixed(1).replace('.', ',')} s</b></div>`; };
+  const bara = ([n, x]) => { const k = x > .05 ? 'r' : x < -.05 ? 'v' : ''; return `<div class="gb"><span>${n}</span><div class="gb-z"><i class="${k}" style="width:${(Math.abs(x) / vMax * 50).toFixed(1)}%"></i></div><b class="${k}">${k === 'r' ? '−' : k === 'v' ? '+' : ''}${Math.abs(x).toFixed(1).replace('.', VIRG)} s</b></div>`; };
   // clasamentul complet: locul, mașina, pneurile puse (în ordine) și diferența față de primul
   const pn = c => (c.strat || [c.cmp || 'M']).map(k => `<i style="--c:${PNEU[k].col}">${k}</i>`).join('');
   const dif = (c, i) => (i === 0 ? fT(c.fin) : c.fin != null && o[0].fin != null ? fD(c.fin - o[0].fin) : '–');
   const clas = o.map((c, i) => `<div class="qr${c.eu ? ' eu' : ''}"><span>${i + 1}</span>${tok(c)}<span class="nm"><b>${c.eu ? 'Tu' : c.n}</b></span><span class="strat">${pn(c)}</span><b>${dif(c, i)}</b></div>`).join('');
   const medie = eu.st.franari ? Math.round(eu.st.scor / eu.st.franari * 100) : 0;
-  const stat = `Frânări ${medie}%${eu.penal ? ' · start fals' : START && START.reactie != null ? ` · reacție ${START.reactie.toFixed(3).replace('.', ',')} s` : ''}`;
+  const stat = `Frânări ${medie}%${eu.penal ? ' · start fals' : START && START.reactie != null ? ` · reacție ${START.reactie.toFixed(3).replace('.', VIRG)} s` : ''}`;
   $('ov').innerHTML = `<div class="fin-cap"><div class="fin-st">${titluOv(SP_PRINCIPAL ? `Marele Premiu ${Sponsori.esc(SP_PRINCIPAL.nume)}` : 'Cursa · final')}
       <p class="d fin-loc">P${p + 1}<small>${p === 0 ? `cu ${fD(o[1].fin - eu.fin).slice(1)} s avans` : `la ${fD(eu.fin - o[0].fin).slice(1)} s`}</small></p>
       <p class="fin-stat">${stat}</p></div>
@@ -2237,7 +2238,7 @@ function pleaca() {
   if (!START || !pornit || eu.lansat || START.t0 === null || ceas < START.t0) return;
   if (START.out === null || ceas < START.out) { START.penal = 3; eu.penal = 3; START.msg = 'Start fals · +3 s'; START.msgT = 2; START.apasat = ceas; window.Shared && Shared.haptic('error'); return; }
   START.reactie = ceas - START.out; eu.lansat = true;
-  START.msg = `Reacție ${START.reactie.toFixed(3).replace('.', ',')} s`; START.msgT = 1.6;
+  START.msg = `Reacție ${START.reactie.toFixed(3).replace('.', VIRG)} s`; START.msgT = 1.6;
   window.Shared && Shared.haptic(START.reactie < .3 ? 'success' : 'tick');
 }
 $('sb').addEventListener('pointerdown', e => { e.preventDefault(); pleaca(); });

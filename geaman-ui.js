@@ -44,7 +44,7 @@
         <small>${v.n} <b>${v.f(t)}</b></small><span>Alege</span></button>`).join('')}</div>
       <p class="gm-trepte">Fiecare: <b>100</b> minus diferența în procente, <b>+${GM.BONUS}</b> la valoare exactă</p>
       <div class="gm-cauta"><input type="search" placeholder="Caută o mașină" aria-label="Caută o mașină" autocomplete="off" spellcheck="false"><small class="gm-nr">${cand.length} mașini · fără ${esc(brandOf(t.name))}</small></div>
-      <div class="gm-lista" role="listbox" aria-label="Mașinile">${cand.map(c => `<button type="button" class="gm-r" role="option" data-id="${c.id}" data-c="${esc(fara(`${c.name} ${c.years}`))}">
+      <div class="gm-lista" role="listbox" aria-label="Mașinile">${cand.map(c => `<button type="button" class="gm-r" role="option" tabindex="-1" data-id="${c.id}" data-c="${esc(fara(`${c.name} ${c.years}`))}">
         <span class="gm-r-f">${poza(c, 330, true)}</span><span class="gm-r-t"><b>${esc(scurt(c))}</b><small>${esc(brandOf(c.name))} · ${esc(c.years)}</small></span><i class="gm-r-in" aria-hidden="true"></i></button>`).join('')}
         <p class="gm-gol" hidden>Nicio mașină cu numele ăsta.</p></div>
       <div class="gm-act"><button class="btn btn-primary" type="button" data-gm-trimite disabled>${esc(buton)}</button></div>`;
@@ -62,6 +62,7 @@
       rows.forEach(r => {
         const id = +r.dataset.id, unde = VAL.filter((v, i) => ales[i] && ales[i].id === id).map(v => v.n);
         r.classList.toggle('is-on', unde.length > 0);
+        r.setAttribute('aria-selected', unde.length > 0);
         r.querySelector('.gm-r-in').textContent = unde.join(' · ');
       });
       // criteriul locului activ stă și în căutare (rămâne la vedere cu tastatura deschisă)
@@ -79,19 +80,51 @@
     inp.addEventListener('blur', () => setTimeout(() => {
       if (document.activeElement !== inp && Date.now() - inLista > 600) document.body.classList.remove('gm-cauta');
     }, 120));
+    // Tastatura: lista e o singură oprire Tab (altfel erau sute, câte una pe mașină).
+    // În listă te miști cu săgețile, alegi cu Enter sau Spațiu; Tab trece mai departe.
+    const vizibile = () => rows.filter(x => !x.hidden);
+    let curent = null;
+    const faCurent = r => {
+      if (curent && curent !== r) curent.tabIndex = -1;
+      curent = r || null;
+      if (curent) curent.tabIndex = 0;
+    };
+    faCurent(rows[0]);
     inp.addEventListener('input', () => {
       const cuv = fara(inp.value).split(/\s+/).filter(Boolean);
       let n = 0;
       for (const r of rows) { const ok = cuv.every(w => r.dataset.c.includes(w)); r.hidden = !ok; if (ok) n++; }
       gol.hidden = n > 0;
+      faCurent(vizibile()[0]);
     });
-    // Enter în căutare: prima mașină găsită intră în locul activ (pe calculator, fără mouse)
+    // Enter în căutare: prima mașină găsită intră în locul activ (pe calculator, fără mouse);
+    // săgeata în jos intră în listă
     inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') {
+        const r = vizibile()[0];
+        if (r) { e.preventDefault(); faCurent(r); r.focus(); }
+        return;
+      }
       if (e.key !== 'Enter') return;
       e.preventDefault();
       const r = rows.find(x => !x.hidden);
       if (r) { r.click(); inp.select(); }
     });
+    el.querySelector('.gm-lista').addEventListener('keydown', e => {
+      const r = e.target.closest('.gm-r');
+      if (!r) return;
+      const v = vizibile(), i = v.indexOf(r);
+      // din primul rând, săgeata în sus te duce înapoi în căutare
+      if (e.key === 'ArrowUp' && i === 0) { e.preventDefault(); inp.focus(); return; }
+      const pas = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[e.key];
+      const tinta = pas ? v[Math.max(0, Math.min(v.length - 1, i + pas))] : e.key === 'Home' ? v[0] : e.key === 'End' ? v[v.length - 1] : null;
+      if (!tinta) return;
+      e.preventDefault();
+      faCurent(tinta);
+      tinta.focus();
+      tinta.scrollIntoView({ block: 'nearest' });
+    });
+    el.querySelector('.gm-lista').addEventListener('focusin', e => { const r = e.target.closest('.gm-r'); if (r) faCurent(r); });
     el.querySelector('.gm-locuri').addEventListener('click', e => {
       const x = e.target.closest('.gm-loc');
       if (!x || oprit) return;

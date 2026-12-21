@@ -9,6 +9,7 @@
   const MD = M.creeaza(window.CARS || []);
   const { POOL, TIMP, rar, PE_RARITATE } = MD;
   const $ = id => document.getElementById(id);
+  const VIRG = window.I18n && window.I18n.lang === 'en' ? '.' : ',';   // virgula zecimală, după limbă
   // Duel de cărți: la ce domină fiecare mașină și dacă e în pachetul tău
   const K = window.CartiModel, KM = K ? K.creeaza(M, MD) : null;
   const domina = k => {
@@ -620,12 +621,12 @@
     return { kmh: p.vmax * 3.6, t100: t, viraje: Math.min(10, Math.max(0, (p.alat - 10.5) / .85)), frana: Math.min(10, Math.max(0, (p.abr - 8) / .7)) };
   }
   function blocCursa(c, niv) {
-    const a = cifreCursa(c, niv), s = niv ? cifreCursa(c, 0) : a, f1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
+    const a = cifreCursa(c, niv), s = niv ? cifreCursa(c, 0) : a, f1 = x => String(Math.round(x * 10) / 10).replace('.', VIRG);
     const prc = x => Math.max(4, Math.min(100, x * 100));
     const bara = (et, val, x, x0) => `<div class="col-st"><span>${et}</span><i><u style="width:${prc(x0)}%"></u>${x > x0 + .005 ? `<s style="left:${prc(x0)}%;width:${prc(x) - prc(x0)}%"></s>` : ''}</i><b>${val}</b></div>`;
     const tur = turul(c, niv), m = Math.floor(tur / 60);
     return `<div class="col-cursa">
-      <p class="col-cursa-h"><span>În Cursă</span>${pi(c, niv)}<small>${m}:${(tur - m * 60).toFixed(2).padStart(5, '0').replace('.', ',')} pe tur</small></p>
+      <p class="col-cursa-h"><span>În Cursă</span>${pi(c, niv)}<small>${m}:${(tur - m * 60).toFixed(2).padStart(5, '0').replace('.', VIRG)} pe tur</small></p>
       ${bara('Viteză', `${Math.round(a.kmh)} km/h`, (a.kmh - 140) / 300, (s.kmh - 140) / 300)}
       ${bara('0-100', `${f1(a.t100)} s`, (12 - a.t100) / 10, (12 - s.t100) / 10)}
       ${bara('Viraje', f1(a.viraje), a.viraje / 10, s.viraje / 10)}
@@ -653,7 +654,7 @@
       const nx = i === 4 && CMod.nitro(Math.min(max, n + 1));
       const cel = k => (k === 1 ? '1 celulă' : `${k} celule`);
       const castig = urm != null && i !== 4 ? turul(c, niv) - turul(c, urm) : 0;
-      const efect = n >= max ? (i === 4 ? cel(CMod.nitro(n).celule) : 'Maxim') : i === 4 ? (n ? `${CMod.nitro(n).celule} &rarr; ${cel(nx.celule)}` : `Fără &rarr; ${cel(nx.celule)}`) : `&rarr; ${pi(c, urm)} <em>−${castig.toFixed(2).replace('.', ',')} s</em>`;
+      const efect = n >= max ? (i === 4 ? cel(CMod.nitro(n).celule) : 'Maxim') : i === 4 ? (n ? `${CMod.nitro(n).celule} &rarr; ${cel(nx.celule)}` : `Fără &rarr; ${cel(nx.celule)}`) : `&rarr; ${pi(c, urm)} <em>−${castig.toFixed(2).replace('.', VIRG)} s</em>`;
       const poate = n < max && !ex.blocat && (bani ? ((stare.portofel && stare.portofel.mil) || 0) : ai) >= cost;
       return `<li class="col-piesa">
         <span class="col-piesa-t"><b>${CMod.PIESE[i]}</b><small>${ce}</small></span>
@@ -1014,7 +1015,7 @@
     try { r = await FrqCloud.garajPublic(cine); } catch { r = undefined; }
     if (!r) { ov.querySelector('.gp-grid').innerHTML = '<p class="cls-gol">Garajul nu se poate vedea acum.</p>'; return; }
     ov.querySelector('#gp-t').textContent = r.nume;
-    const nr = n => Number(n || 0).toLocaleString('ro-RO');
+    const nr = n => Number(n || 0).toLocaleString(VIRG === '.' ? 'en-GB' : 'ro-RO');
     ov.querySelectorAll('.gp-stare b').forEach((b, i) => { b.textContent = [nr(r.scor), nr(r.masini), nr(r.legendare), nr(r.seturi)][i]; });
     // cel mai tunat exemplar al fiecărei mașini (lista vine cu cele mai tunate întâi)
     const niv = new Map();
@@ -1075,7 +1076,7 @@
     $('c-file-dubl').hidden = !nd;
     $('c-file-dubl').textContent = nd;
     $('c-scor').hidden = stare.faraServer;
-    $('c-scor').textContent = stare.faraServer ? '' : `Scor ${scorAcum().toLocaleString('ro-RO')}`;
+    $('c-scor').textContent = stare.faraServer ? '' : `Scor ${scorAcum().toLocaleString(VIRG === '.' ? 'en-GB' : 'ro-RO')}`;
     document.querySelectorAll('#c-file [data-fila]').forEach(b => {
       const on = b.dataset.fila === fila;
       b.classList.toggle('is-on', on);

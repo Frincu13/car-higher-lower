@@ -954,6 +954,49 @@ window.Shared = (() => {
   // Un indiciu scurt pentru cine joacă prima dată: o bulă deasupra unui element, de
   // cel mult `ori` ori pe joc (de două ori, ca omul să facă gestul de două ori), care
   // dispare la prima atingere sau după câteva secunde. Fără ecrane de tutorial.
+  // Bula nu are voie să acopere ce trebuie citit (antetul cu runda, valoarea de pe
+  // carte, sloturile). Nu ținem o zonă rezervată pe ecranele de joc, care sunt fixe:
+  // bula își caută singură locul unde acoperă cel mai puțin text (peste o poză sau
+  // spațiu gol e în regulă), cât mai aproape de elementul la care se referă.
+  // `text` poate fi o funcție: se recalculează când se rotește telefonul.
+  function liniiText(fara, z) {
+    const out = [], H = innerHeight / z, W = innerWidth / z;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: t => (t.nodeValue.trim() && !fara.contains(t) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const rg = document.createRange();
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      const el = t.parentElement;
+      if (!el || (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) continue;
+      // locțiitorul de sub poză (role=img) și creditul foto nu sunt de citit în joc
+      if (el.closest('[role="img"], [aria-hidden="true"], .art-credit')) continue;
+      rg.selectNodeContents(t);
+      for (const q of rg.getClientRects()) {
+        const r = { l: q.left / z, t: q.top / z, r: q.right / z, b: q.bottom / z, g: 3 };
+        if (r.r - r.l < 2 || r.b <= 0 || r.t >= H || r.r <= 0 || r.l >= W) continue;
+        // textul ascuns sub o poză sau sub altă carte nu se vede, deci nu contează
+        const sus = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+        if (!sus || !(sus === el || el.contains(sus) || sus.contains(el))) continue;
+        out.push(r);
+      }
+    }
+    // butoanele se acoperă greu: sunt ce apasă omul acum
+    document.querySelectorAll('button:not(:disabled), a[href], input, select, [role="button"]').forEach(e => {
+      if (fara.contains(e) || !e.getClientRects().length || e.closest('.art-credit')) return;
+      const q = e.getBoundingClientRect();
+      // cărțile și mașinile pe care apeși sunt butoane mari: acolo contează doar textul lor
+      if (q.width < 8 || q.height < 8 || q.height > 72 * z || q.bottom <= 0 || q.top >= innerHeight) return;
+      const sus = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+      if (!sus || !(sus === e || e.contains(sus))) return;
+      out.push({ l: q.left / z, t: q.top / z, r: q.right / z, b: q.bottom / z, g: 1.5 });
+    });
+    // bara de sus a jocului (runda, scorul, al cui e rândul) rămâne întreagă
+    document.querySelectorAll('header.hud, header.crt-hud').forEach(e => {
+      if (!e.getClientRects().length) return;
+      const q = e.getBoundingClientRect();
+      out.push({ l: q.left / z, t: q.top / z, r: q.right / z, b: q.bottom / z, g: 3 });
+    });
+    return out;
+  }
+
   function indiciu(tinta, text, cheie, ori = 2) {
     if (!tinta || !tinta.getClientRects().length) return;
     if (intrebare && !intrebare.hidden) return;   // nu peste o întrebare deschisă
@@ -964,18 +1007,53 @@ window.Shared = (() => {
     const b = document.createElement('div');
     b.className = 'indiciu';
     b.setAttribute('role', 'status');
-    b.textContent = window.I18n ? I18n.t(text) : text;
+    const scrie = () => { const s = typeof text === 'function' ? text() : text; b.textContent = window.I18n ? I18n.t(s) : s; };
+    scrie();
     document.body.appendChild(b);
-    // pe ecranele mari pagina e mărită (ecran.js): dreptunghiul vine în pixeli de ecran, stilul în pixeli de pagină
-    const z = window.FRQ_Z || 1, d = tinta.getBoundingClientRect();
-    const r = { left: d.left / z, top: d.top / z, width: d.width / z, bottom: d.bottom / z };
-    const sus = r.top - b.offsetHeight - 12;
-    b.style.left = `${Math.max(12, Math.min(innerWidth / z - b.offsetWidth - 12, r.left + r.width / 2 - b.offsetWidth / 2))}px`;
-    b.style.top = `${sus > 8 ? sus : r.bottom + 12}px`;
-    b.classList.toggle('is-jos', sus <= 8);
-    b.style.setProperty('--x', `${Math.round(r.left + r.width / 2 - parseFloat(b.style.left))}px`);
+    const aseaza = () => {
+      if (!tinta.isConnected || !tinta.getClientRects().length) { gata(); return; }
+      // pe ecranele mari pagina e mărită (ecran.js): dreptunghiul vine în pixeli de ecran, stilul în pixeli de pagină
+      const z = window.FRQ_Z || 1, d = tinta.getBoundingClientRect();
+      const r = { left: d.left / z, top: d.top / z, width: d.width / z, bottom: d.bottom / z };
+      // se măsoară din colț: lăsată unde era (după o rotire) s-ar strânge lângă margine
+      b.style.left = '0px'; b.style.top = '0px';
+      const W = innerWidth / z, H = innerHeight / z, bw = b.offsetWidth, bh = b.offsetHeight;
+      const x = Math.max(12, Math.min(W - bw - 12, r.left + r.width / 2 - bw / 2));
+      const linii = liniiText(b, z);
+      // cât text acoperă bula pusă la înălțimea y; un rând scurt de text acoperit costă
+      // cât o mutare de câteva sute de pixeli, deci bula pleacă de lângă element doar
+      // ca să nu ascundă ceva
+      const peste = (q, y) => Math.max(0, Math.min(q.r, x + bw) - Math.max(q.l, x)) * Math.max(0, Math.min(q.b, y + bh) - Math.max(q.t, y));
+      const acopera = y => linii.reduce((s, q) => s + peste(q, y) * q.g, 0);
+      const departe = y => Math.max(0, (y + bh < r.top ? r.top - (y + bh) : y > r.bottom ? y - r.bottom : 0) - 12);
+      // peste elementul însuși merge doar dacă acolo e o poză, și puțin mai greu decât lângă el
+      const tq = { l: r.left, r: r.left + r.width, t: r.top, b: r.bottom };
+      const sus = r.top - bh - 12, jos = r.bottom + 12;
+      const loc = [sus, jos];
+      for (let y = 8; y <= H - bh - 8; y += 4) loc.push(y);
+      let best = null;
+      for (const y of loc) {
+        if (y < 8 || y > H - bh - 8) continue;
+        const cost = acopera(y) + departe(y) * 10 + peste(tq, y) * 0.05 + (y === sus ? 0 : y === jos ? 40 : 120);
+        if (!best || cost < best.cost) best = { y, cost };
+      }
+      const y = best ? best.y : Math.max(8, Math.min(H - bh - 8, sus));
+      b.style.left = `${x}px`;
+      b.style.top = `${y}px`;
+      // săgeata arată spre element doar când bula stă lipită de el
+      b.classList.toggle('is-jos', y === jos);
+      b.classList.toggle('fara-sageata', y !== sus && y !== jos);
+      b.style.setProperty('--x', `${Math.round(r.left + r.width / 2 - x)}px`);
+    };
+    const laRotire = () => { scrie(); aseaza(); };
     // dispare la prima atingere sau tastă (pe calculator jocurile merg și din tastatură)
-    const gata = () => { b.remove(); document.removeEventListener('pointerdown', gata, true); document.removeEventListener('keydown', gata, true); };
+    const gata = () => {
+      b.remove();
+      document.removeEventListener('pointerdown', gata, true); document.removeEventListener('keydown', gata, true);
+      removeEventListener('resize', laRotire);
+    };
+    aseaza();
+    addEventListener('resize', laRotire);
     setTimeout(() => { document.addEventListener('pointerdown', gata, true); document.addEventListener('keydown', gata, true); }, 60);
     setTimeout(gata, 7000);
   }

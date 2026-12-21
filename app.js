@@ -184,9 +184,13 @@
     setTimeout(() => {
       if (!$('screen-game').classList.contains('is-active') || state.locked) return;
       // pe ecran lat (telefon întors, tabletă) mașinile stau una lângă alta: prima e în stânga
-      const s = document.getElementById('card-left'), d = document.getElementById('card-right');
-      const unde = s && d && d.getBoundingClientRect().top < s.getBoundingClientRect().bottom - 20 ? 'din stânga' : 'de sus';
-      Shared.indiciu(document.querySelector('#screen-game .hud'), CATEGORIES[state.cat] && CATEGORIES[state.cat].bunJos ? `Mai rapidă sau mai lentă decât mașina ${unde}?` : `Mai mult sau mai puțin decât mașina ${unde}?`, 'ssj');
+      // textul se recalculează și dacă omul rotește telefonul cât e bula pe ecran
+      const text = () => {
+        const s = document.getElementById('card-left'), d = document.getElementById('card-right');
+        const unde = s && d && d.getBoundingClientRect().top < s.getBoundingClientRect().bottom - 20 ? 'din stânga' : 'de sus';
+        return CATEGORIES[state.cat] && CATEGORIES[state.cat].bunJos ? `Mai rapidă sau mai lentă decât mașina ${unde}?` : `Mai mult sau mai puțin decât mașina ${unde}?`;
+      };
+      Shared.indiciu(document.querySelector('#screen-game .hud'), text, 'ssj');
     }, 500);
     const cat = CATEGORIES[state.cat];
     // Reset first: the name element is recreated every round and would replay the flash.

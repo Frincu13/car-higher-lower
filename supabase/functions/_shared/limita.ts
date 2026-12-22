@@ -15,5 +15,7 @@ export async function permis(admin: Admin, cheie: string, [max, secunde]: [numbe
   } catch { return true; }
 }
 
-// adresa celui care cere (pentru funcțiile fără cont)
-export const adresa = (req: Request) => (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'necunoscuta';
+// adresa celui care cere (pentru funcțiile fără cont). cf-connecting-ip o pune Cloudflare;
+// începutul lui x-forwarded-for îl poate scrie oricine, deci rămâne doar de rezervă
+export const adresa = (req: Request) => (req.headers.get('cf-connecting-ip') ?? '').trim()
+  || (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'necunoscuta';

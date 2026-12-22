@@ -636,10 +636,12 @@ window.Shared = (() => {
     'draft.html': JOCURI, 'licitatie.html': JOCURI, 'turometru.html': JOCURI,
     'garaj.html': JOCURI, 'samsar.html': JOCURI,
   };
-  const NUME_TINTA = { 'index.html': 'Acasă', [JOCURI]: 'Jocuri', 'index.html#setari': 'Setări', 'carti.html': 'Duel de cărți', 'geaman.html': 'Geamănul', 'drag.html?online': 'Startul', 'sus-sau-jos.html?online': 'Sus sau jos', 'ordine.html?online': 'În ordine', 'licitatie.html': 'Licitația', 'draft.html': 'Mașina perfectă' };
+  // un joc deschis ca Provocarea zilei ține de lista de provocări (tot după adresă, ca ?online)
+  if (new URLSearchParams(location.search).has('provocare') && PAGINA !== 'index.html') PARINTI[PAGINA] = 'index.html#provocari';
+  const NUME_TINTA = { 'index.html': 'Acasă', 'index.html#provocari': 'Provocări', [JOCURI]: 'Jocuri', 'index.html#setari': 'Setări', 'carti.html': 'Duel de cărți', 'geaman.html': 'Geamănul', 'drag.html?online': 'Startul', 'sus-sau-jos.html?online': 'Sus sau jos', 'ordine.html?online': 'În ordine', 'licitatie.html': 'Licitația', 'draft.html': 'Mașina perfectă' };
   // ecranele din pagină care nu stau direct sub meniul ei: Setările, Prietenii și
   // Recordurile sunt în Profil
-  const PARINTI_ECRAN = { 'index.html': { setari: '#profil', prieteni: '#profil', recorduri: '#profil' } };
+  const PARINTI_ECRAN = { 'index.html': { setari: '#profil', prieteni: '#profil', recorduri: '#profil', feedback: '#setari' } };
   const parinteEcran = hash => (PARINTI_ECRAN[PAGINA] || {})[hash.slice(1)] || '#';
   const parintePagina = () => (PAGINA in PARINTI ? PARINTI[PAGINA] : 'index.html');
   const laRadacina = () => PAGINA === 'index.html' && location.hash.length <= 1;
@@ -713,7 +715,7 @@ window.Shared = (() => {
   function tabActiv() {
     const h = location.hash.slice(1);
     if (PAGINA === 'colectie.html') return 'garaj';
-    if (PAGINA === 'index.html') return ['jocuri', 'online', 'local'].includes(h) ? 'jocuri' : ['profil', 'setari', 'prieteni', 'recorduri'].includes(h) ? 'profil' : 'acasa';
+    if (PAGINA === 'index.html') return ['jocuri', 'online', 'local'].includes(h) ? 'jocuri' : ['profil', 'setari', 'prieteni', 'recorduri', 'feedback'].includes(h) ? 'profil' : 'acasa';
     return 'jocuri';
   }
   function wireTabbar() {

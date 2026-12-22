@@ -27,8 +27,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FRQ">
-  <script src="ecran.js?v=268"></script>
-  <link rel="stylesheet" href="styles.css?v=268">
+  <script src="ecran.js?v=269"></script>
+  <link rel="stylesheet" href="styles.css?v=269">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Jocuri FRQ", "url": "https://frincu13.github.io/car-higher-lower/", "inLanguage": "ro", "publisher": {"@type": "Organization", "name": "FRQ", "url": "https://frincu13.github.io/car-higher-lower/"}}, {"@type": "ItemList", "name": "Jocurile FRQ", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://frincu13.github.io/car-higher-lower/sus-sau-jos.html", "name": "Sus sau jos"}, {"@type": "ListItem", "position": 2, "url": "https://frincu13.github.io/car-higher-lower/ordine.html", "name": "În ordine"}, {"@type": "ListItem", "position": 3, "url": "https://frincu13.github.io/car-higher-lower/drag.html", "name": "Startul"}, {"@type": "ListItem", "position": 4, "url": "https://frincu13.github.io/car-higher-lower/carti.html", "name": "Duel de cărți"}, {"@type": "ListItem", "position": 5, "url": "https://frincu13.github.io/car-higher-lower/licitatie.html", "name": "Licitația"}, {"@type": "ListItem", "position": 6, "url": "https://frincu13.github.io/car-higher-lower/draft.html", "name": "Mașina perfectă"}, {"@type": "ListItem", "position": 7, "url": "https://frincu13.github.io/car-higher-lower/turometru.html", "name": "Turometrul"}, {"@type": "ListItem", "position": 8, "url": "https://frincu13.github.io/car-higher-lower/garaj.html", "name": "Garaj sau presă"}, {"@type": "ListItem", "position": 9, "url": "https://frincu13.github.io/car-higher-lower/geaman.html", "name": "Geamănul"}]}]}</script>
 </head>
 <body class="hub">
@@ -53,6 +53,18 @@
       </section>
     </section>
 
+    <section class="st" id="ecran-provocari" hidden aria-labelledby="prov-t">
+      <a class="mp-inapoi" href="#" data-inapoi>Acasă</a>
+      <h2 class="logo titlu-tab" id="prov-t" tabindex="-1">Provocările zilei</h2>
+      <div class="prov-cap">
+        <b id="prov-scor"></b>
+        <span id="prov-stare" role="status">Aceleași mașini pentru toți</span>
+      </div>
+      <progress id="prov-progres" aria-labelledby="prov-t"></progress>
+      <ul class="azi-lista" id="prov-lista"></ul>
+      <a class="prov-local" href="sus-sau-jos.html">Antrenament fără miză în Sus sau jos</a>
+    </section>
+
     <!-- Jocurile: toate într-un slide -->
     <section id="ecran-jocuri" hidden>
     <header class="hub-head">
@@ -60,9 +72,14 @@
       <div class="hub-titlu">
         <h2 class="logo titlu-tab" id="j-t">Jocuri</h2>
         <span class="j-poz" id="j-poz" aria-hidden="true">1 / 10</span>
+        <button id="j-vedere" type="button" aria-controls="j-grila" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg>
+          <span>Grilă</span>
+        </button>
       </div>
     </header>
 
+    <nav id="j-grila" aria-labelledby="j-t" hidden></nav>
     <div class="hub-rail">
     <div class="hub-games">
       <article class="game-card" id="card-cursa" data-online>
@@ -290,6 +307,7 @@
       <div class="st-grup">
         <h2 class="label">Altele</h2>
         <button class="btn btn-ghost brand-install st-instal" type="button" data-install hidden>Pune-l pe telefon</button>
+        <a class="st-link beta-link" href="#feedback"><b>Feedback beta</b><span id="fb-versiune"></span></a>
         <a class="st-link" href="parteneri.html">Partenerii FRQ</a>
         <a class="st-link" href="confidentialitate.html">Confidențialitate și ștergerea datelor</a>
         <a class="st-link" href="termeni.html">Termeni și condiții</a>
@@ -298,6 +316,24 @@
     </section>
 
 
+    <section class="st" id="ecran-feedback" hidden aria-labelledby="fb-t">
+      <a class="mp-inapoi" href="#setari" data-inapoi>Setări</a>
+      <h2 class="logo titlu-tab" id="fb-t" tabindex="-1">Feedback beta</h2>
+      <p class="beta-nota">Descrie ce ai încercat și ce s-a întâmplat. Nu include date personale sau coduri de acces.</p>
+      <form id="fb-form">
+        <label for="fb-joc">Unde ai întâmpinat problema?</label>
+        <select id="fb-joc"><option>Meniul principal</option><option>Garajul meu</option><option>Profil</option><option>Cameră online</option></select>
+        <label for="fb-text">Ce ai vrea să îmbunătățim?</label>
+        <textarea id="fb-text" rows="4" maxlength="1200" required></textarea>
+        <label for="fb-preview">Previzualizare</label>
+        <textarea rows="5" id="fb-preview" readonly></textarea>
+        <p class="beta-nota" id="fb-stare" role="status">Raportul rămâne pe dispozitiv până alegi cui îl trimiți.</p>
+        <div class="fb-act">
+          <button type="submit" class="btn btn-primary" id="fb-copy">Copiază raportul</button>
+          <button type="button" class="btn btn-ghost" id="fb-share" hidden>Distribuie</button>
+        </div>
+      </form>
+    </section>
   </main>
 
   <!-- Instalarea, peste orice ecran -->
@@ -323,14 +359,14 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=268"></script>
-  <script src="shared.js?v=268"></script>
-  <script src="sponsori.js?v=268"></script>
-  <script src="frq-cloud.js?v=268"></script>
-  <script src="cont.js?v=268"></script>
-  <script src="notificari.js?v=268"></script>
-  <script src="sunete.js?v=268"></script>
-  <script src="economie.js?v=268"></script>
-  <script src="meniu.js?v=268"></script>
+  <script src="i18n.js?v=269"></script>
+  <script src="shared.js?v=269"></script>
+  <script src="sponsori.js?v=269"></script>
+  <script src="frq-cloud.js?v=269"></script>
+  <script src="cont.js?v=269"></script>
+  <script src="notificari.js?v=269"></script>
+  <script src="sunete.js?v=269"></script>
+  <script src="economie.js?v=269"></script>
+  <script src="meniu.js?v=269"></script>
 </body>
 </html>

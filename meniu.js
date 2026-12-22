@@ -10,6 +10,54 @@
   const dotsBox = document.getElementById('hub-dots');
   dotsBox.innerHTML = cards.map(() => '<span></span>').join('');
   const dots = [...dotsBox.children];
+  // Folosim aceleași imagini, nume și destinații în ambele vederi.
+  const grila = document.getElementById('j-grila');
+  const vedere = document.getElementById('j-vedere');
+  function arataGrila(da) {
+    if (da && !grila.childElementCount) {
+      cards.forEach((card, i) => {
+        const a = document.createElement('a');
+        a.href = card.querySelector('.game-cta').href;
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = card.querySelector('source').srcset.split(' ')[0];
+        const titlu = document.createElement('b');
+        titlu.textContent = card.querySelector('.game-title').textContent;
+        const nr = document.createElement('small');
+        nr.textContent = String(i + 1).padStart(2, '0');
+        nr.setAttribute('aria-hidden', 'true');
+        a.dataset.joc = card.id;
+        a.append(img, nr, titlu);
+        // același semn ca în carusel: jocul se poate juca online
+        const glob = card.querySelector('.game-onl svg');
+        if (glob) {
+          const onl = glob.cloneNode(true);
+          onl.removeAttribute('aria-hidden');
+          onl.setAttribute('role', 'img');
+          onl.setAttribute('aria-label', 'Online');
+          onl.setAttribute('class', 'j-onl');
+          a.append(onl);
+        }
+        a.addEventListener('click', () => store.set('frq_joc_slide', i));
+        grila.append(a);
+      });
+    }
+    grila.hidden = !da;
+    row.closest('.hub-rail').hidden = da;
+    dotsBox.hidden = da;
+    document.getElementById('j-poz').hidden = da;
+    vedere.setAttribute('aria-expanded', String(da));
+    vedere.querySelector('span').textContent = I18n.t(da ? 'Carusel' : 'Grilă');
+    vedere.querySelector('path').setAttribute('d', da
+      ? 'M0 3h3v10H0zm5-2h6v14H5zm8 2h3v10h-3z'
+      : 'M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z');
+  }
+  vedere.addEventListener('click', () => {
+    arataGrila(grila.hidden);
+    store.set('frq_grila', !grila.hidden);
+    if (grila.hidden) laLocul();
+  });
+  arataGrila(store.get('frq_grila', false) === true);
   let last = -1;
   const step = () => cards[0].offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
   const sync = () => {
@@ -41,7 +89,7 @@
   document.querySelector('.hub-next').addEventListener('click', () => row.scrollBy({ left: step(), behavior: 'smooth' }));
   // ---------- meniul principal, jocurile, Profilul, după # ----------
   // Fiecare ecran are adresa lui, deci butonul Înapoi al telefonului urcă un nivel.
-  const ECRANE = { meniu: 'ecran-meniu', jocuri: 'ecran-jocuri', setari: 'ecran-setari', profil: 'ecran-profil', recorduri: 'ecran-recorduri' };
+  const ECRANE = { provocari: 'ecran-provocari', feedback: 'ecran-feedback', meniu: 'ecran-meniu', jocuri: 'ecran-jocuri', setari: 'ecran-setari', profil: 'ecran-profil', recorduri: 'ecran-recorduri' };
   let laPrieteni = false;
   function ecran() {
     const h = location.hash.slice(1);
@@ -53,6 +101,14 @@
     if (e === 'jocuri') {
       if (h !== 'jocuri') Shared.mergi('#jocuri');
       requestAnimationFrame(laLocul);
+    }
+    if (e === 'provocari') {
+      arataProvocari();
+      document.getElementById('prov-t').focus();
+    }
+    if (e === 'feedback') {
+      previzualizare();
+      document.getElementById('fb-t').focus();
     }
     if (e === 'setari') randeazaSetari();
     if (e === 'profil') randeazaProfil();
@@ -84,6 +140,46 @@
   ];
   const POZA_JOC = { 'sus-sau-jos': 'img/hub-sus-sau-jos-640.webp', ordine: 'img/hub-ordine-640.webp', drag: 'img/hub-drag-640.webp', colectie: 'img/hub-garaj-640.webp', carti: 'img/hub-carti-640.webp', geaman: 'img/hub-samsar-640.webp', cursa: 'img/hub-cursa-640.jpg' };
   const BIFA = '<svg class="azi-ok" viewBox="0 0 24 24" aria-label="Gata"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // Datele din portofel sunt sursa unică pentru progres și recompense.
+  async function arataProvocari() {
+    const stare = document.getElementById('prov-stare');
+    const lista = document.getElementById('prov-lista');
+    const progres = document.getElementById('prov-progres');
+    const contActiv = window.FrqCloud && FrqCloud.areCont();
+    const salvat = contActiv ? FrqCloud.portofelSalvat() : null;
+    // starea stă în locul notei din dreapta scorului, ca lista să nu se miște
+    const spune = t => { stare.textContent = I18n.t(t); };
+    const deseneaza = r => {
+      const facute = r?.azi?.provocari || {};
+      const n = PROVOCARI.filter(([k]) => facute[k]).length;
+      progres.max = PROVOCARI.length;
+      progres.value = n;
+      document.getElementById('prov-scor').textContent = n + ' / ' + PROVOCARI.length;
+      const randuri = PROVOCARI.map(([k, nume, href]) => randAzi({
+        semn: '<img class="prov-poza" src="' + pozaPentru(href) + '" alt="">',
+        href, text: nume, gata: !!facute[k],
+        bani: facute[k] ? '✓ ' + I18n.t('Gata') : '+' + milT(PROV_MIL)
+      })).join('');
+      // Nu pierde focusul când sosește răspunsul de la server.
+      const ales = [...lista.querySelectorAll('a')].indexOf(document.activeElement);
+      lista.innerHTML = randuri;
+      if (ales !== -1) lista.querySelectorAll('a')[ales].focus({ preventScroll: true });
+    };
+    deseneaza(salvat);
+    spune('Aceleași mașini pentru toți');
+    if (!navigator.onLine) { spune('Ești offline. Revino online pentru recompense.'); return; }
+    if (!contActiv) return;
+    if (!salvat || !salvat.azi) spune('Verificăm progresul…');
+    try {
+      const r = await FrqCloud.portofel();
+      if (location.hash !== '#provocari') return;
+      deseneaza(r);
+      puneBani(r);
+      spune('Aceleași mașini pentru toți');
+    } catch {
+      spune('Progresul nu a putut fi actualizat.');
+    }
+  }
   const SAG = '<svg class="azi-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   // un rând: căsuța (bifată când e gata) sau numărul pasului, ce e, ce câștigi
   const randAzi = ({ semn, gata, href, text, sub = '', bani = '' }) => `<li><a class="azi-r${gata ? ' is-gata' : ''}" href="${href}">${semn}<span class="azi-r-t"><b>${text}</b>${sub ? `<small>${sub}</small>` : ''}</span>${bani ? `<span class="azi-bani">${bani}</span>` : ''}${gata ? '' : SAG}</a></li>`;
@@ -135,7 +231,7 @@
       ul.innerHTML = pasi.map((x, j) => {
         const [t, sb] = PASI_TEXT[x.id] || [x.text, ''];
         return randAzi({ semn: `<span class="azi-pas${x.gata ? ' is-gata' : j === i ? ' is-acum' : ''}">${x.gata ? BIFA : j + 1}</span>`, gata: x.gata, href: (PAS[x.id] || x).href || x.link, text: t, sub: sb });
-      }).join('') + randAzi({ semn: `<span class="azi-i">${Shared.icon('zi')}</span>`, href: (PROVOCARI.find(([k]) => !ziFacuta(k)) || PROVOCARI[0])[2], text: 'Provocările zilei', sub: provFacute < PROVOCARI.length ? `Următoarea: ${(PROVOCARI.find(([k]) => !ziFacuta(k)) || PROVOCARI[0])[1]}` : 'Toate gata azi', bani: `${provFacute} din ${PROVOCARI.length}` });
+      }).join('') + randAzi({ semn: `<span class="azi-i">${Shared.icon('zi')}</span>`, href: '#provocari', text: 'Provocările zilei', sub: provFacute < PROVOCARI.length ? `Următoarea: ${(PROVOCARI.find(([k]) => !ziFacuta(k)) || PROVOCARI[0])[1]}` : 'Toate gata azi', bani: `${provFacute} din ${PROVOCARI.length}` });
       return;
     }
     // ziua obișnuită: întâi prima provocare nefăcută (pornind în fiecare zi de la alt joc),
@@ -151,14 +247,13 @@
             : { id: 'rec', k: 'Ai făcut tot azi', titlu: 'Sus sau jos', sub: 'Bate-ți recordul', href: 'sus-sau-jos.html?online' };
     puneErou({ ...erou, poza: pozaPentru(erou.href) });
     document.getElementById('azi-t').textContent = 'Azi';
-    document.getElementById('azi-nr').textContent = `${provFacute} din ${PROVOCARI.length}`;
+    document.getElementById('azi-nr').textContent = '';
     const deFacut = [], facute = [];
     if (gratis && erou.id !== 'lada') deFacut.push(randAzi({ semn: `<span class="azi-i">${Shared.icon('lada')}</span>`, href: 'colectie.html#lazi', text: gratis === 1 ? 'O ladă gratis' : `${gratis} lăzi gratis`, sub: 'Te așteaptă în Garaj' }));
     if (cupa && erou.id !== 'cupa') deFacut.push(randAzi({ semn: `<span class="azi-i">${Shared.icon('cupa')}</span>`, href: 'cursa.html#cupa', text: 'Cupa de duminică', sub: 'E deschisă azi' }));
-    for (const [k, n, h] of PROVOCARI) {
-      if (erou.id === `p:${k}`) continue;
-      (ziFacuta(k) ? facute : deFacut).push(randAzi({ semn: casuta(ziFacuta(k)), gata: ziFacuta(k), href: h, text: n, bani: `+${milT(PROV_MIL)}` }));
-    }
+    // cele cinci provocări au ecranul lor; aici un singur rând, cu câte ai făcut
+    const toate = provFacute === PROVOCARI.length;
+    (toate ? facute : deFacut).push(randAzi({ semn: toate ? casuta(true) : `<span class="azi-i">${Shared.icon('zi')}</span>`, gata: toate, href: '#provocari', text: 'Provocările zilei', sub: toate ? '' : `+${milT(PROV_MIL)} fiecare`, bani: `${provFacute} din ${PROVOCARI.length}` }));
     for (const m of misiuni) {
       if (erou.id === `m:${m.text}`) continue;
       (m.gata ? facute : deFacut).push(randAzi({ semn: casuta(m.gata), gata: m.gata, href: m.gata ? 'colectie.html' : m.link, text: m.text, sub: m.gata ? 'Misiune' : `Misiune · ${m.progres} din ${m.n}`, bani: `+${milT(m.mil)}` }));
@@ -483,7 +578,11 @@
     const el = document.getElementById('rec-in');
     if (!window.FrqCloud || !FrqCloud.areCont()) {
       el.innerHTML = `<p class="pf-gol">Recordurile, duelurile și realizările apar aici după prima ta partidă online.</p>
-        <a class="btn btn-primary" href="sus-sau-jos.html?online&amp;provocare">Joacă Provocarea zilei</a>`;
+        <ul class="azi-lista rec-start">
+          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'sus-sau-jos.html?online', text: 'Sus sau jos', sub: 'Compară două mașini contra cronometru' })}
+          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'ordine.html?online', text: 'În ordine', sub: 'Așază mașinile înainte să pierzi cele trei vieți' })}
+          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('zi') + '</span>', href: 'drag.html?online&provocare', text: 'Cursa zilei', sub: 'Stabilește primul tău timp în Startul' })}
+        </ul>`;
       return;
     }
     if (!profilCache) el.innerHTML = Shared.schelet(6);
@@ -530,6 +629,80 @@
           <em>${gata ? 'Gata' : `${x} din ${tinta}`}</em></li>`;
       }).join('')}</ul>`;
   }
+
+  // Testerul vede exact datele copiate sau trimise către meniul de distribuire.
+  const formular = document.getElementById('fb-form');
+  const jocFeedback = document.getElementById('fb-joc');
+  const descriere = document.getElementById('fb-text');
+  const raport = document.getElementById('fb-preview');
+  const mesaj = document.getElementById('fb-stare');
+  const distribuie = document.getElementById('fb-share');
+  for (const card of cards) jocFeedback.add(new Option(card.querySelector('.game-title').textContent));
+  jocFeedback.add(new Option(I18n.t('Cel mai bun samsar')));
+  const versiune = new URL(document.currentScript.src).searchParams.get('v');
+  document.getElementById('fb-versiune').textContent = 'v' + versiune;
+  // Telefonul și browserul: fără ele nu putem reface o problemă. Android spune modelul
+  // doar la cerere; iPhone nu-l spune deloc.
+  let model = '';
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(d => {
+      model = [d.platform === 'Android' && parseInt(d.platformVersion, 10) || '', d.model].filter(Boolean).join(' ');
+      if (location.hash === '#feedback') previzualizare();
+    }).catch(() => {});
+  }
+  function dispozitiv() {
+    const ua = navigator.userAgent;
+    const os = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad'
+      : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '?';
+    const gasit = [['Instagram', /Instagram ([\d]+)/], ['Facebook', /FBAV\/(\d+)/], ['Samsung Internet', /SamsungBrowser\/([\d.]+)/], ['Edge', /Edg(?:A|iOS)?\/(\d+)/], ['Opera', /OPR\/(\d+)/],
+      ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/([\d.]+)/]].map(([n, r]) => [n, ua.match(r)]).find(([, m]) => m);
+    const instalat = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+    return [[os, model].filter(Boolean).join(' '), gasit ? `${gasit[0]} ${gasit[1][1]}` : '', I18n.t(instalat ? 'Aplicație instalată' : 'În browser')].filter(Boolean).join(' · ');
+  }
+  function previzualizare() {
+    descriere.setCustomValidity('');
+    mesaj.textContent = I18n.t('Raportul rămâne pe dispozitiv până alegi cui îl trimiți.');
+    mesaj.classList.remove('is-spus');
+    raport.value = [
+      'FRQ v' + versiune + ' · ' + jocFeedback.selectedOptions[0].textContent,
+      dispozitiv(),
+      innerWidth + '×' + innerHeight + ' · ' + I18n.lang.toUpperCase() + ' · ' + (navigator.onLine ? 'Online' : 'Offline'),
+      descriere.value.trim()
+    ].join('\n');
+  }
+  formular.addEventListener('input', previzualizare);
+  for (const eveniment of ['resize', 'online', 'offline']) {
+    window.addEventListener(eveniment, () => {
+      if (location.hash === '#feedback') previzualizare();
+    });
+  }
+  formular.addEventListener('change', previzualizare);
+  // confirmarea ia locul notei de deasupra butoanelor: se vede și pe ecranele mici
+  function spuneFb(t) { mesaj.textContent = I18n.t(t); mesaj.classList.add('is-spus'); }
+  function verifica() {
+    descriere.setCustomValidity(descriere.value.trim() ? '' : I18n.t('Adaugă o descriere.'));
+    return formular.reportValidity();
+  }
+  formular.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!verifica()) return;
+    try {
+      await navigator.clipboard.writeText(raport.value);
+      spuneFb('Raport copiat. Trimite-l echipei FRQ.');
+    } catch {
+      raport.focus();
+      raport.select();
+      spuneFb('Copiază manual textul selectat.');
+    }
+  });
+  distribuie.hidden = typeof navigator.share !== 'function';
+  distribuie.addEventListener('click', async () => {
+    if (!verifica()) return;
+    try { await navigator.share({ text: raport.value }); }
+    catch (e) {
+      if (e.name !== 'AbortError') spuneFb('Distribuirea nu este disponibilă. Copiază raportul.');
+    }
+  });
 
   // ---------- Setări ----------
   function randeazaSetari() {

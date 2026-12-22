@@ -1,7 +1,7 @@
 // Offline support: the game files are cached on install, so the games run with no
 // signal. Pages are fetched from the network first (so a deploy shows up right away)
 // and fall back to the cache; car photos from Wikimedia are kept in a second cache.
-const V = 'frq-v268';
+const V = 'frq-v269';
 const CORE = `${V}-core`;
 const PHOTOS = `${V}-photos`;
 const PHOTO_MAX = 300;
@@ -21,18 +21,28 @@ const FILES = [
   'img/icon-192.png', 'img/icon-512.png',
   'img/hub-sus-sau-jos-640.webp', 'img/hub-masina-perfecta-640.webp', 'img/hub-turometru-640.webp',
   'img/hub-ordine-640.webp', 'img/hub-garaj-640.webp', 'img/hub-licitatie-640.webp',
-  'img/hub-samsar-640.webp', 'img/hub-drag-640.webp',
+  'img/hub-samsar-640.webp', 'img/hub-carti-640.webp', 'img/hub-drag-640.webp',
 ];
 
 // Fiecare fisier se cere cu `reload`, adica ocolind cache-ul browserului. Pages
 // trimite tot cu `max-age=600`, deci fara asta o versiune noua isi putea pune in
 // cache fisiere vechi de zece minute sub eticheta cea noua.
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CORE)
-    .then(c => Promise.allSettled(FILES.map(f =>
-      fetch(new Request(f, { cache: 'reload' })).then(res => (res.ok ? c.put(versionat(f), res) : null)))))
-    .then(() => self.skipWaiting()));
-});
+// Păstrează versiunea instalată când lipsește o pagină sau o dependență.
+// Fotografiile și fonturile pot fi recuperate ulterior din rețea.
+async function instaleaza() {
+  const cache = await caches.open(CORE);
+  const rezultate = await Promise.allSettled(FILES.map(async f => {
+    const res = await fetch(new Request(f, { cache: 'reload' }));
+    if (!res.ok) throw new Error(f + ' HTTP ' + res.status);
+    await cache.put(versionat(f), res);
+  }));
+  const lipsa = FILES.filter((f, i) => rezultate[i].status === 'rejected' &&
+    (f === './' || /\.(html|js|css|json)$/.test(f)));
+  if (lipsa.length) throw new Error('Instalare incompletă: ' + lipsa.join(', '));
+  await self.skipWaiting();
+}
+self.addEventListener('install', e => e.waitUntil(instaleaza()));
+
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()

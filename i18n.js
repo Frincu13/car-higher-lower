@@ -339,6 +339,8 @@ window.I18n = (() => {
     'Clasament după': 'Rank by',
     'Clasament': 'Ranking',
     'Clasament; derulează ca să alegi locul': 'Ranking; scroll to pick the spot',
+    'Lista; derulează ca să alegi locul': 'The list; scroll to pick the spot',
+    'Recordurile nu se pot încărca acum.': 'Your records cannot load right now.',
     'Aici': 'Here',
     'Mai puternică': 'More power',
     'Mai slabă': 'Less power',
@@ -1567,7 +1569,7 @@ window.I18n = (() => {
     "Dai prețul sau ridici. Celălalt trebuie să ridice cel puțin cât tine; 10 secunde pe tură.": "Take it at the price or raise. The other player has to raise at least as much as you; 10 seconds a turn.",
     "nu o iei": "you do not take it",
     "o ia celălalt": "the other player takes it",
-    "o poate lua celălalt": "the other player can take it",
+    "o poate lua celălalt": "they can take it",
     "nu o ia nimeni": "nobody takes it",
     "Aceeași sumă la amândoi.": "The same total for both.",
     "12 mașini la licitație, 10 mil. fiecare": "12 cars up for auction, 10 mil. each",
@@ -2348,7 +2350,7 @@ window.I18n = (() => {
     [/^Alege (Jucător \d|[^\s]+)$/, '$1 picks'],
     [/^cea mai bună: (.+)$/, 'best: $1'],
     [/^\+(.+) mil\. victoria$/, '+$1 mil. for the win'],
-    [/^(.+) \+ (.+) mil\. · același pachet pentru toți$/, '$1 + $2 mil. · the same deck for everyone'],
+    [/^(.+) \+ (.+) mil\. · același pachet$/, '$1 + $2 mil. · the same deck'],
     [/^(\d+) din (\d+) în pachet$/, '$1 of $2 in the deck'],
     [/^se umple cu (.+)$/, 'filled with $1'],
     [/^Ai deja (\d+) (.+)\. Scoate una întâi\.$/, (m, n, r) => `You already have ${n} ${tr(r)}. Take one out first.`],
@@ -2478,7 +2480,7 @@ window.I18n = (() => {
     [/^Cupa din (\S+): (\d+) de înscriși\. Premiile s-au dat\.$/, 'Cup of $1: $2 entrants. Prizes have been paid.'],
     [/^Geamăn la (.+)$/, 'Twin for $1'],
     [/^(\d+) mașini, câte trei gemeni$/, '$1 cars, three twins each'],
-    [/^(.+) \+ (.+) mil\. · aceleași (\d+) mașini pentru toți$/, '$1 + $2 mil. · the same $3 cars for everyone'],
+    [/^(.+) \+ (.+) mil\. · aceleași mașini$/, '$1 + $2 mil. · the same cars'],
     [/^Din (\d+) posibile, plus bonusurile\.$/, 'Out of $1 possible, plus bonuses.'],
     [/^Telefonul la (.+)$/, 'Hand the phone to $1'],
     [/^Au decis categoriile: (.+) la (.+)\.$/, 'The categories decided it: $1 to $2.'],
@@ -2540,6 +2542,7 @@ window.I18n = (() => {
   const CTX = [
     ['#c-title', { 'Garajul': 'My', 'meu': 'garage' }],
     ['.drg-pk, .drg-pk-w, .drg-rev, .drg-cutie', { 'Sport': 'Sport' }],   // lada Sport, nu felul de mașină
+    ['#set, #vw', { 'Cameră': 'Camera', 'Clară': 'Sharp' }],   // camera video din Cursa, nu camera de joc online
     ['.drg-btn, .drg-pads', { 'Schimbă': 'Shift', 'Gata': 'Ready', 'Gata!': 'Ready!', 'Ține': 'Hold', 'Start': 'Start' }],
   ];
   function inContext(n, k) {

@@ -331,6 +331,7 @@
       g.zones(state.target);
       stage.classList.add('is-revealed');
       haptic(last.points >= 3 ? 'success' : last.points === 0 ? 'error' : 'tick');
+      window.Sunete && Sunete[last.points >= 3 ? 'corect' : last.points === 0 ? 'gresit' : 'pune']();
       if (last.points === 4) stage.classList.add('is-perfect');
     };
     g.put('white', state.guess);

@@ -36,7 +36,7 @@ window.DragSunet = (() => {
   function trezeste() {
     if (!pornit) return;
     if (!init()) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});   // pe iPhone, după un apel, starea e „interrupted”
   }
 
   function comuta() {
@@ -160,6 +160,13 @@ window.DragSunet = (() => {
     o.connect(g).connect(master);
     o.start(t); o.stop(t + durata + 0.02);
   }
+
+  // Ieși din aplicație în mijlocul cursei: motorul tace (altfel, pe Android, torcea mai departe
+  // în fundal). La întoarcere pornește la loc, iar unde browserul cere un gest, la prima atingere.
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {}); else if (pornit) ctx.resume().catch(() => {});
+  });
 
   return { trezeste, comuta, motor, seteaza, schimba, opreste, opresteTot, bip, get pornit() { return pornit; } };
 })();

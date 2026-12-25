@@ -699,7 +699,7 @@ window.Shared = (() => {
     // și săgețile din pagină (spre meniul paginii)
     document.querySelectorAll('.mj-inapoi, .mp-inapoi, .brand-bar .back-btn:not([href])').forEach(b => { if (!b.querySelector('.inapoi-s')) cuSageata(b, b.textContent); });
     // și „← Meniu" din timpul jocurilor (ieșirea din partidă)
-    document.querySelectorAll('.back-btn').forEach(b => { if (!b.querySelector('.inapoi-s') && /^\s*←/.test(b.textContent)) cuSageata(b, b.textContent); });
+    document.querySelectorAll('.back-btn, .drg-quit').forEach(b => { if (!b.querySelector('.inapoi-s') && /^\s*←/.test(b.textContent)) cuSageata(b, b.textContent); });
   }
 
   // ---------- bara de jos ----------
@@ -1048,6 +1048,8 @@ window.Shared = (() => {
     addEventListener('resize', laRotire);
     setTimeout(() => { document.addEventListener('pointerdown', gata, true); document.addEventListener('keydown', gata, true); }, 60);
     setTimeout(gata, 7000);
+    // jocul s-a terminat ori s-a deschis o fereastră: elementul arătat e dedesubt
+    const ceas = setInterval(() => { if (!b.isConnected) clearInterval(ceas); else if ([...document.querySelectorAll('.overlay:not([hidden])')].some(o => o.getClientRects().length && !o.contains(tinta))) gata(); }, 150);
   }
 
   // „Bate-mi scorul": pe telefon, fereastra de distribuire a sistemului (WhatsApp,

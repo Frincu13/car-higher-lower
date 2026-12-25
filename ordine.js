@@ -479,7 +479,7 @@
     Shared.bateMa($('o-share'), text, state.daily ? `${baza}?online&provocare` : ONLINE ? `${baza}?online` : baza);
   });
   $('btn-quit').addEventListener('click', async () => {
-    if (state.placed === 0 || await Shared.intreaba(I18n.t('Ieși? Clasamentul se pierde.'))) toMenu();
+    if (state.placed === 0 || await Shared.intreaba(I18n.t('Ieși? Partida se pierde.'))) toMenu();
   });
 
   renderSetup();

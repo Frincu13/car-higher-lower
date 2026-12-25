@@ -71,7 +71,7 @@
       loc: { joc: 'carti' },
       erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Duel de cărți', sub: 'Primul la 5 runde', buton: 'Joacă', poza: pozaMare(cap[0]) },
       dale: [
-        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine e alt pachet.' : `${bani(2)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · același pachet pentru toți`, insigna: ziFacuta() ? '' : 'Azi', poza: Shared.pozaDin('crt-zi') },
+        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine e alt pachet.' : `${bani(2)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · același pachet`, insigna: ziFacuta() ? '' : 'Azi', poza: Shared.pozaDin('crt-zi') },
         { id: 'pachet', titlu: 'Pachetul tău', sub: p.carti.length ? `${p.carti.length} din garaj${p.imprumut ? `, ${p.imprumut} împrumutate` : ''} · câte 4 pe raritate` : 'Mașini împrumutate până ai garajul tău', poza: pozaMare(cap[1]) },
         { id: 'online', titlu: 'Contra unui jucător', sub: 'Cineva online, pachet contra pachet', poza: Shared.pozaDin('crt-online') },
         { id: 'prieten', titlu: 'Cu un prieten', sub: 'Cameră online, fiecare cu pachetul lui', poza: Shared.pozaDin('crt-prieten') },

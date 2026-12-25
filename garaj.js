@@ -155,11 +155,12 @@
         card.querySelector('.gsp-stamp').textContent = OPT_LABEL[k];
         card.classList.add('is-stamped');
         if (k === 'keep') haptic('success');
+        if (k !== 'crush') window.Sunete && Sunete[k === 'keep' ? 'pune' : 'oferta']();
       }), t1);
     });
     // The press lands 380 ms after it starts: shake everything.
     setTimeout(pas(() => {
-      box.classList.add('is-shake'); haptic('error');
+      box.classList.add('is-shake'); haptic('error'); window.Sunete && Sunete.ciocan();
       setTimeout(() => box.classList.remove('is-shake'), 400);
     }), plan.crush[0] + 380);
     setTimeout(pas(() => {

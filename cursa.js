@@ -1562,6 +1562,7 @@ function randPremiu(k) {
 }
 const randL = (x, timp) => `<div class="qr fara${x.eu ? ' eu' : ''}"><span>${x.loc}</span><span class="nm"><b>${String(x.nume).replace(/[<>&"]/g, '')}</b>${x.masina && DUPA_CHEIE.get(x.masina) ? `<small>${DUPA_CHEIE.get(x.masina).name}</small>` : ''}</span><b>${timp}</b></div>`;
 const premiiChips = l => `<div class="prz">${l.map((x, i) => `<span><b>${i + 1}</b>${x}</span>`).join('')}</div>`;
+const faraLista = iar => { $('lcl').innerHTML = `${listaGoala('Clasamentul nu se poate încărca acum.')}<button type="button" class="btn btn-ghost" id="lcl-iar">Încearcă din nou</button>`; $('lcl-iar').onclick = iar; };
 const listaGoala = txt => `<p class="sub" style="font-size:12px;padding:14px 0">${txt}</p>`;
 async function ecranCupa() {
   const c = PR.cupa || cupaLocal(), car = c.masina && DUPA_CHEIE.get(c.masina);
@@ -1585,7 +1586,7 @@ async function ecranCupa() {
     const l = await C0.clasamentCupa(c.data, 20);
     if ($('ov').dataset.ecran !== 'cupa') return;
     $('lcl').innerHTML = l.top && l.top.length ? l.top.map(x => randL(x, fT(x.timp / 1000))).join('') : listaGoala(c.deschisa ? 'Niciun tur încă. Fii primul.' : 'Se deschide duminică.');
-  } catch { if ($('ov').dataset.ecran === 'cupa') $('lcl').innerHTML = listaGoala('Clasamentul nu se poate încărca acum.'); }
+  } catch { if ($('ov').dataset.ecran === 'cupa') faraLista(ecranCupa); }
 }
 const zi = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(VIRG === '.' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' });
 let clasaSapt = null;
@@ -1610,7 +1611,7 @@ async function ecranSapt() {
     if ($('ov').dataset.ecran !== 'sapt' || (clasaSapt || clasaMea()) !== k) return;
     const rand = l.top.map(x => randL(x, fT(x.timp / 1000))).join('') + (l.eu && l.eu.loc > l.top.length ? randL(l.eu, fT(l.eu.timp / 1000)) : '');
     $('lcl').innerHTML = rand || listaGoala('Niciun tur în clasa asta săptămâna asta.');
-  } catch { if ($('ov').dataset.ecran === 'sapt') $('lcl').innerHTML = listaGoala('Clasamentul nu se poate încărca acum.'); }
+  } catch { if ($('ov').dataset.ecran === 'sapt') faraLista(ecranSapt); }
 }
 // Un tur cu premii: la Cupă, încercarea se consumă de la start (pe server)
 async function pornestePremiu(tip, car, nivel) {
@@ -2280,13 +2281,14 @@ function scrieSetari() {
   r('cam').textContent = CAMERE[camM];
   $('set-t').innerHTML = poatePauza() ? 'Pauză' : 'Setări<small>Cursa merge mai departe</small>';
   const iesi = $('set-iesi'); iesi.textContent = 'Ieși din cursă'; delete iesi.dataset.sigur;
-  $('set-d').textContent = `${screen.width}x${screen.height} · ${innerHeight} · ${Math.round(visualViewport ? visualViewport.height : 0)} · ${document.getElementById('vw').clientHeight} · ${navigator.standalone ? 'app' : 'browser'}`;
 }
 function setari(deschise) {
   $('set').hidden = !deschise; pauza = deschise && poatePauza() && pornit;
-  if (deschise) { scrieSetari(); if (window.DragSunet) DragSunet.opresteTot(.15); }
+  if (deschise) { scrieSetari(); motorPornit = false; if (window.DragSunet) DragSunet.opresteTot(.15); }
 }
 $('gb').addEventListener('click', () => setari(true));
+// ai ieșit din aplicație în timpul cursei: la întoarcere te așteaptă pauza, nu o cursă pornită fără tine
+document.addEventListener('visibilitychange', () => { if (document.hidden && pornit && !gata && eu && eu.fin === null && poatePauza() && $('set').hidden) setari(true); });
 $('set-cont').addEventListener('click', () => setari(false));
 $('set').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) { if (e.target.id === 'set') setari(false); return; }
@@ -2347,6 +2349,7 @@ function arataFinal() {
   $('fin').hidden = false;
   const bun = SESIUNE ? /^P1/.test(sm.textContent) || sm.textContent === 'Primul timp' : TURURI === 1 ? !(FANT && FANT.timp) || eu.fin - eu.t0 <= FANT.timp : b.textContent === 'P1';
   window.Shared && Shared.haptic(bun ? 'success' : 'tick');
+  if (window.Sunete && window.DragSunet && DragSunet.pornit) Sunete[bun ? 'victorie' : 'pune']();
 }
 function cadru(now) {
   // primul lucru: cadrul următor (o eroare într-un cadru nu mai poate îngheța jocul)

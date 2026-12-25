@@ -47,7 +47,7 @@
   }
 
   const $ = id => document.getElementById(id);
-  const money = v => (Math.abs(v) >= 1e6
+  const money = v => v === 0 ? '0 €' : (Math.abs(v) >= 1e6
     ? `${fmt(v / 1e6, v % 1e6 === 0 ? 0 : v % 1e5 === 0 ? 1 : 2)} mil. €`
     : `${fmt(v / 1e3, 0)}k €`);
   const attrOf = k => ATTRS.find(a => a.key === k);

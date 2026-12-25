@@ -908,6 +908,8 @@
       pads.classList.add('is-final');
     }, 1200));
     haptic(castigator >= 0 ? 'success' : 'tick');
+    // cum s-a terminat: pe rând contra cuiva, victorie sau înfrângere; doi pe un telefon, mereu victorie
+    if (window.Sunete && window.DragSunet && DragSunet.pornit) setTimeout(() => Sunete[castigator < 0 ? 'tic' : castigator === 1 && (meci.mod !== 'doi' || meci.zi || meci.duel || meci.cupa || meci.live || meci.antrenament) ? 'infrangere' : 'victorie'](), 350);
   }
 
   function tabela() {

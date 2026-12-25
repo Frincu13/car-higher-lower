@@ -50,7 +50,7 @@ window.Sunete = (() => {
   }
   function canta(fn) {
     if (!pornite() || !init()) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});   // pe iPhone, după un apel, starea e „interrupted”
     master.gain.value = nivel();
     try { fn(); } catch { /* fără sunet */ }
   }
@@ -83,5 +83,6 @@ window.Sunete = (() => {
       if (raritate >= 4) nota(baza * 2, 0.28, 0.5, { vol: 0.3 });
     }),
   };
+  document.addEventListener('visibilitychange', () => { if (ctx && document.hidden) ctx.suspend().catch(() => {}); });
   return S;
 })();

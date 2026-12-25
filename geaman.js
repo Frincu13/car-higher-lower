@@ -41,7 +41,7 @@
       loc: { joc: 'geaman' },
       erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Geamănul', sub: `${st.runde} mașini, câte trei gemeni`, buton: 'Joacă', poza: poza() },
       dale: [
-        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine alte mașini.' : `${bani(1, GM.RUNDE)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · aceleași ${GM.RUNDE} mașini pentru toți`, insigna: ziFacuta() ? '' : 'Azi', poza: poza() },
+        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine alte mașini.' : `${bani(1, GM.RUNDE)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · aceleași mașini`, insigna: ziFacuta() ? '' : 'Azi', poza: poza() },
         { id: 'online', titlu: 'Contra unui jucător', sub: 'Cineva online, aceleași mașini', poza: poza() },
         { id: 'prieten', titlu: 'Cu un prieten', sub: 'Cameră online, cu cod', poza: poza() },
       ],

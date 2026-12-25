@@ -70,7 +70,7 @@
   const TOATE = new Map((window.CARS || []).map(c => [c.id, c]));
   const masina = id => TOATE.get(id) || M.DUPA_ID.get(id);
   const attrOf = k => ATTRS.find(a => a.key === k);
-  const money = v => (Math.abs(v) >= 1e6
+  const money = v => v === 0 ? '0 €' : (Math.abs(v) >= 1e6
     ? `${fmt(v / 1e6, v % 1e6 === 0 ? 0 : v % 1e5 === 0 ? 1 : 2)} mil. €`
     : `${fmt(v / 1e3, 0)}k €`);
   const MIZE = [[0, 'Fără miză'], [10, '10 mil.'], [25, '25 mil.'], [50, '50 mil.']];

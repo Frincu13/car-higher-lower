@@ -370,7 +370,7 @@
     nr.textContent = '';
     if (!window.FrqCloud || !FrqCloud.areCont()) { el.innerHTML = faraCont; return; }
     if (!pr) el.innerHTML = Shared.schelet(3);
-    if (!(await incarcaPrieteni())) { el.innerHTML = '<p class="pr-nota">Prietenii nu se pot încărca acum.</p>'; return; }
+    if (!(await incarcaPrieteni())) { el.innerHTML = '<p class="pr-nota">Prietenii nu se pot încărca acum.</p><button class="btn btn-ghost iar-b" type="button">Încearcă din nou</button>'; el.querySelector('.iar-b').onclick = randeazaPrieteni; return; }
     const jocuri = Object.keys(NUME_JOC);
     nr.textContent = pr.prieteni.length || '';
     const randuri = [
@@ -588,7 +588,7 @@
     if (!profilCache) el.innerHTML = Shared.schelet(6);
     const p = await incarcaProfil();
     if (location.hash !== '#recorduri') return;
-    if (!p) { el.innerHTML = '<p class="pf-gol">Profilul nu se poate încărca acum.</p>'; return; }
+    if (!p) { el.innerHTML = '<p class="pf-gol">Recordurile nu se pot încărca acum.</p><button class="btn btn-ghost iar-b" type="button">Încearcă din nou</button>'; el.querySelector('.iar-b').onclick = randeazaRecorduri; return; }
     const e = Shared.esc, f = Shared.fmt;
     const rec = (joc, cats) => cats.map(k => {
       const r = (p.general || []).find(x => x.joc === joc && x.cat === k);

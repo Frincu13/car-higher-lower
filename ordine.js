@@ -478,7 +478,6 @@
       : `Am pus ${state.placed} mașini la locul lor în În ordine (${CATS[state.cat].label}). Mă bați?`;
     Shared.bateMa($('o-share'), text, state.daily ? `${baza}?online&provocare` : ONLINE ? `${baza}?online` : baza);
   });
-  $('btn-cls').addEventListener('click', () => window.FrqCloud && FrqCloud.arataClasament('ordine', state.cat));
   $('btn-quit').addEventListener('click', async () => {
     if (state.placed === 0 || await Shared.intreaba(I18n.t('Ieși? Clasamentul se pierde.'))) toMenu();
   });
@@ -509,9 +508,10 @@
     }
     Shared.monteazaHub($('o-meniu'), {
       bara: [
-        { id: 'cat', titlu: 'Clasament după', val: CATS[state.cat].label },
-        ONLINE ? { id: 'cls', titlu: 'Clasament' } : { id: 'ceas', titlu: 'Cronometru', val: state.timed ? `${TIMER_SECS} s` : 'Oprit' },
+        { id: 'cat', titlu: 'Categoria', val: CATS[state.cat].label },
+        ...(ONLINE ? [] : [{ id: 'ceas', titlu: 'Cronometru', val: state.timed ? `${TIMER_SECS} s` : 'Oprit' }]),
       ],
+      loc: ONLINE ? { joc: 'ordine', cat: state.cat } : null,
       erou: continua ? { id: 'continua', tag: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', poza: joaca.poza } : joaca,
       dale,
     });
@@ -550,7 +550,6 @@
     if (id === 'duo') { state.bot = null; state.mode = 'duo'; store.set('ord_mode', 'duo'); renderSetup(); Shared.mergi('#nume'); }
     if (id === 'bot') Shared.mergi('#bot');
     if (id === 'zi') $('o-daily').click();
-    if (id === 'cls') $('btn-cls').click();
     if (id === 'prieten') location.replace('camera.html?joc=ordine');
     if (id === 'cat') Shared.mergi('#categorie');
     if (id === 'ceas') { state.timed = !state.timed; store.set('ord_timer', state.timed); renderSetup(); randeazaMeniuO(); }
@@ -565,7 +564,6 @@
     document.querySelector('#screen-setup .lede').textContent = 'Fiecare mașină nouă intră la locul ei în clasament. 10 secunde pe mașină și trei vieți. Totul intră în clasament.';
   } else {
     $('o-daily').hidden = true;
-    $('btn-cls').hidden = true;
   }
   const salvata = Shared.partida({
     cheie: ONLINE ? 'ordine-online' : 'ordine',

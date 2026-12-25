@@ -463,7 +463,6 @@
     state.pre = { daily, cat: state.choice, p: FrqCloud.pornestePartida('sus-sau-jos', state.choice, 4000, daily ? todayKey() : null) };
   });
   $('btn-share').addEventListener('click', share);
-  $('btn-cls').addEventListener('click', () => window.FrqCloud && FrqCloud.arataClasament('sus-sau-jos', state.choice));
   const toMenu = () => {
     clock.hide(); $('overlay').hidden = true;
     // după 1 la 1, etichetele de sus revin la Scor / Record
@@ -501,7 +500,8 @@
       titlu: numeCat(state.choice), sub: best && best.score ? `Recordul tău: ${best.score}` : 'Care e mai mare? Sus sau jos.', buton: 'Joacă', poza: Shared.pozaDin('ssj'),
     };
     Shared.monteazaHub($('hl-meniu'), ONLINE ? {
-      bara: [{ id: 'cat', titlu: 'Categoria', val: numeCat(state.choice) }, { id: 'cls', titlu: 'Clasament' }],
+      bara: [{ id: 'cat', titlu: 'Categoria', val: numeCat(state.choice) }],
+      loc: { joc: 'sus-sau-jos', cat: state.choice },
       erou: joaca,
       dale: [
         { id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil. · aceleași mașini pentru toți', insigna: 'Azi', poza: Shared.pozaDin('ssj-zi') },
@@ -561,7 +561,6 @@
     if (id === 'duo') { state.bot = null; state.names = store.get('hl_names', ['', '']); [0, 1].forEach(i => { $(`hl-name-${i}`).value = state.names[i] || ''; }); Shared.mergi('#nume'); }
     if (id === 'bot') Shared.mergi('#bot');
     if (id === 'zi') $('btn-daily').click();
-    if (id === 'cls') $('btn-cls').click();
     if (id === 'prieten') location.replace('camera.html?joc=sus-sau-jos');
     if (id === 'cat') Shared.mergi('#categorie');
     if (id === 'ceas') { state.timed = !state.timed; store.set('hl_timer', state.timed); renderTimer(); renderCategories(); randeazaMeniu(); }
@@ -579,7 +578,6 @@
     document.querySelector('#screen-start .lede').textContent = 'Următoarea mașină stă mai sus sau mai jos? 10 secunde pe mașină, o greșeală și s-a terminat. Totul intră în clasament.';
   } else {
     $('btn-daily').hidden = true;
-    $('btn-cls').hidden = true;
   }
   renderCategories();
   renderTimer();

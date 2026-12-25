@@ -194,7 +194,7 @@
     setTimeout(() => p.remove(), 3200);
   }
   // opțiunile camerei, pe grupuri: [cheie, [[valoare, nume]...], titlu]; prima valoare e cea implicită
-  const grupuri = () => (JOCURI[JOC].optiuni ? [[...JOCURI[JOC].optiuni, JOCURI[JOC].optiuniTitlu || (JOC === 'ordine' ? 'Clasament după' : 'Categorie')], ...(JOCURI[JOC].maiMulte || [])] : []);
+  const grupuri = () => (JOCURI[JOC].optiuni ? [[...JOCURI[JOC].optiuni, JOCURI[JOC].optiuniTitlu || ('Categorie')], ...(JOCURI[JOC].maiMulte || [])] : []);
   const ales = cheie => { const g = grupuri().find(x => x[0] === cheie); return st.optiuni[cheie] || g[1][0][0]; };
   function lobby() {
     show('screen-setup');

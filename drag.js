@@ -2616,15 +2616,13 @@
   // Local: alegi meciul (2 jucători sau contra botului), apoi numele și rundele.
   // Online: câte un rând pentru fiecare loc (Cursa zilei, duelurile, Cupa, echipa),
   // cu starea lui pe scurt; apeși și te duce acolo.
-  // Ce arată meniul online pe lângă garaj: locul tău azi, cursele rapide care așteaptă
+  // Ce arată meniul online pe lângă garaj: cursele rapide care așteaptă
   // (pe clasă și miză) și duelurile terminate pe care nu le-ai văzut încă.
-  const hubInfo = { zi: null, coada: null, noi: 0 };
+  const hubInfo = { coada: null, noi: 0 };
   const VAZUTE = 'drg_dl_vazute';
   async function incarcaHubInfo() {
     if (!ONLINE || !window.FrqCloud || !FrqCloud.areCont()) return;
-    const data = azi();
     await Promise.all([
-      FrqCloud.clasament(data, 1).then(r => { hubInfo.zi = r && r.eu ? r : null; hubInfo.ziData = data; }).catch(() => {}),
       FrqCloud.duel({ actiune: 'coada' }).then(r => { hubInfo.coada = r.coada; }).catch(() => {}),
       FrqCloud.duel({ actiune: 'ale-mele' }).then(r => {
         const gata = (r.dueluri || []).filter(d => d.stare === 'incheiat').map(d => d.id);
@@ -2690,16 +2688,17 @@
     // curse rapide care te așteaptă, în clasele în care ai mașini
     const clase = new Set(dl.garaj.map(clasaG));
     const asteapta = (hubInfo.coada || []).filter(x => clase.has(x.clasa)).reduce((s, x) => s + x.n, 0);
-    const zi = hubInfo.ziData === azi() ? hubInfo.zi : null, n = serie();
+    const n = serie();
     const pana = cs && !cs.deschisa ? Math.round((Date.parse(cs.data) - Date.parse(azi())) / 864e5) : 0;
     el.innerHTML = Shared.hub({
+      loc: { joc: 'startul' },
       bara: [
         { id: 'echipa', titlu: 'Echipa', val: nr == null ? null : `${nr}/5`, dezactivat: inchis },
         { id: 'ale', titlu: 'Dueluri', insigna: hubInfo.noi ? String(hubInfo.noi) : '', dezactivat: inchis },
       ],
       erou: {
         id: 'zi', tag: `Cursa zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
-        sub: [brandOf(car.name), rec ? `recordul tău ${fmt(rec.t / 1000, 2)} s` : 'aceeași mașină pentru toți', zi ? `locul ${zi.eu.loc} din ${zi.total}` : '', n > 1 ? `serie de ${n} zile` : ''].filter(Boolean).join(' · '),
+        sub: [brandOf(car.name), rec ? `recordul tău ${fmt(rec.t / 1000, 2)} s` : 'aceeași mașină pentru toți', n > 1 ? `serie de ${n} zile` : ''].filter(Boolean).join(' · '),
         buton: rec ? 'Bate-ți recordul' : 'Aleargă', poza: pozaMare(car),
       },
       dale: [
@@ -2806,7 +2805,6 @@
     history.replaceState(history.state, '', `${location.pathname}?online`);
     cursaZilei(null);
   }
-  $('d-cls').addEventListener('click', () => window.FrqCloud && FrqCloud.arataClasament('startul'));
   const provocare = citesteProvocarea();
   if (provocare) {
     const c = provocare.car;

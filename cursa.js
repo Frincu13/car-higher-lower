@@ -1446,6 +1446,7 @@ function ecranStart() {
   const c = PR.cupa, carCupa = c && c.masina && DUPA_CHEIE.get(c.masina);
   const subCupa = !c ? 'Duminica, fără intrare' : !c.deschisa ? `Duminică · ${E.CUPA.premii[0]} mil. și mașina` : c.eu && c.eu.timp != null ? `Azi · locul ${c.eu.loc} · ${fT(c.eu.timp / 1000)}` : `Azi · ${c.incercari - (c.eu ? c.eu.folosite : 0)} încercări`;
   $('ov').innerHTML = Shared.hub({
+    loc: E ? { joc: 'cursa', cat: clasaMea() } : null,
     erou: { id: 'weekend', bani: E ? `până la ${E.CURSA.bani[0]} mil.` : '', titlu: 'Cursa', sub: `${aleasa.c.name} · calificare și ${ture} tururi`, buton: 'Aleargă', poza: fotoMare(aleasa.c) },
     // trei grupuri: ce mai poți juca, cu ce și contra cui, și ce e online
     grupuri: [
@@ -1689,7 +1690,6 @@ async function inchidePartida(loc) {
 }
 if (E) { incarcaPremii(); }
 $('b-aj').onclick = () => { if (!pornit) ecranAjutor(); };
-$('b-cls').onclick = () => { if (!pornit) ecranSapt(); };
 // ---------- camerele cu prietenii ----------
 // Un cod, până la 10 piloți. Fiecare face tururi până se închide camera (o oră sau o zi); contează
 // cel mai bun, refăcut pe server. Din cameră, gazda pornește o cursă live: toți deodată, pe

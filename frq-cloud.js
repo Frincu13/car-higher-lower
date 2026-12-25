@@ -753,6 +753,8 @@ window.FrqCloud = (() => {
     const sep = window.I18n && I18n.lang === 'en' ? '.' : ',';
     return `${Math.floor(x / f)}${sep}${String(x % f).padStart(zecimale, '0')} s`;
   }
+  // Un tur din Cursa: minute și secunde, ca pe pistă (1:02,345).
+  const turText = ms => (ms == null ? '–' : `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}${window.I18n && I18n.lang === 'en' ? '.' : ','}${String(Math.round(ms) % 1000).padStart(3, '0')}`);
   // Un rând: scor și timp (Sus sau jos, În ordine), câștigul din dueluri sau doar
   // timpul (Startul).
   const nrRo = n => Number(n).toLocaleString(window.I18n && I18n.lang === 'en' ? 'en-GB' : 'ro-RO');
@@ -760,7 +762,7 @@ window.FrqCloud = (() => {
     : x.crestere != null ? `+${nrRo(x.crestere)} <small>${x.masini} mașini</small>`
     : x.victorii != null ? `${x.victorii} <small>${x.meciuri === 1 ? '1 meci' : `${x.meciuri} meciuri`}</small>`
     : x.net != null ? `${x.net > 0 ? '+' : ''}${x.net} mil. <small>${x.dueluri === 1 ? '1 duel' : `${x.dueluri} dueluri`}</small>`
-    : x.scor != null ? `${x.scor} <small>${timpText(x.timp)}</small>` : timpText(x.timp, 3));
+    : x.scor != null ? `${x.scor} <small>${timpText(x.timp)}</small>` : x.tur ? turText(x.timp) : timpText(x.timp, 3));
   const rand = x => `<li class="${x.eu ? 'is-eu' : ''}"><span class="drg-cls-l">${x.loc}</span>${numeRand(x)}`
     + `<span class="drg-cls-t">${valoare(x)}</span></li>`;
   // Un clasament de pe ecranul de final are mereu `n` rânduri: cât se încarcă, rânduri
@@ -907,11 +909,14 @@ window.FrqCloud = (() => {
   const CLASAMENTE = {
     'sus-sau-jos': { titlu: 'Sus sau jos', categorii: [['mix', 'Mixt'], ...CATEGORII] },
     'ordine': { titlu: 'În ordine', categorii: CATEGORII },
-    'startul': { titlu: 'Startul', categorii: null, zile: true },
+    'cursa': { titlu: 'Cursa', categorii: null, file: [['tur', 'Turul săptămânii'], ['cupa', 'Cupa de duminică']] },
+    'startul': { titlu: 'Startul', categorii: null, file: [['cursa', 'Cursa zilei'], ['bani', 'Dueluri rapide']] },
     'carti': { titlu: 'Duel de cărți', categorii: null, file: [['carti', 'Victorii'], ['zi', 'Provocarea zilei']] },
     'geaman': { titlu: 'Geamănul', categorii: null, file: [['zi', 'Provocarea zilei']] },
     'garaj': { titlu: 'Scorul garajului', categorii: null, file: [['garaj', 'Cele mai tari'], ['crestere', 'Creșterea']] },
   };
+  const CLASE = ['D', 'C', 'B', 'A', 'S'];
+  const ziScurt = d => { const [, l, z] = String(d).split('-'); return `${z}.${l}`; };
   const ziua = (minus = 0) => {
     const d = new Date(Date.now() - minus * 864e5);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -924,6 +929,9 @@ window.FrqCloud = (() => {
     return r;
   }
   const clasamentSaptamana = (joc, cat, luni, limita = 20) => rpc('clasament_saptamana', { p_joc: joc, p_cat: cat, p_luni: luni, p_limita: limita });
+  // Turul săptămânii din Cursa, într-o clasă (`tur`: timpul se scrie ca pe pistă)
+  const cuTur = r => ({ ...r, top: r.top.map(x => ({ ...x, tur: true })), eu: r.eu && { ...r.eu, tur: true } });
+  const tururiCursa = async clasa => cuTur(await cursa({ actiune: 'sapt', clasa }));
   const clasamentCupa = (data, limita = 20) => rpc('clasament_cupa', { p_data: data, p_limita: limita });
   const ultimaCupa = () => rpc('ultima_cupa', {});
   async function clasamentBani(data, limita = 20) {
@@ -933,111 +941,129 @@ window.FrqCloud = (() => {
     return r;
   }
 
-  // Sus sau jos și În ordine: general (pe categorii) și Provocarea zilei.
-  // Startul: câștigul din duelurile rapide și Cursa zilei, azi sau ieri.
-  function arataClasament(joc, catInitiala) {
+  // Panoul unui clasament: filele, alegerile, nota și lista. Doar lista derulează. Rândul de alegeri și nota își
+  // țin locul pe toate filele (notele stau una peste alta, se vede doar a filei), ca
+  // nimic să nu sară când schimbi fila sau când vin datele.
+  function panouClasament(gazda, joc, catInitiala) {
     const def = CLASAMENTE[joc];
-    if (!def) return;
     const E = window.Economie;
-    const file = def.file || (def.categorii
-      ? [['general', 'General'], ['sapt', 'Săptămâna'], ['zi', 'Provocarea zilei']]
-      : [['bani', 'Dueluri rapide'], ['cupa', 'Cupa'], ['cursa', 'Cursa zilei']]);
+    const file = def.file || [['general', 'General'], ['sapt', 'Săptămâna'], ['zi', 'Provocarea zilei']];
     const ZILE = [['0', 'Azi'], ['1', 'Ieri']];
     const SAPT = [['0', 'Săptămâna asta'], ['1', 'Trecută']];
+    let clasaMea = 'D';
+    if (CLASE.includes(catInitiala)) clasaMea = catInitiala;
     const st = {
       fila: file.some(f => f[0] === catInitiala) ? catInitiala : file[0][0],
       zi: '0',
       sapt: '0',
+      clasa: clasaMea,
       cat: def.categorii && (def.categorii.some(c => c[0] === catInitiala) ? catInitiala : def.categorii[0][0]),
     };
     const numeCat = k => ((def.categorii || []).find(c => c[0] === k) || [])[1] || '';
-    const anterior = document.activeElement;
-    const ov = document.createElement('div');
-    ov.className = 'overlay cls-ov';
-    // Fereastra are înălțime fixă și doar lista derulează. Rândul de alegeri și nota
-    // își țin locul pe toate filele (notele stau una peste alta, se vede doar a filei),
-    // ca nimic să nu sară când schimbi fila sau când vin datele.
     const areChips = file.some(([k]) => k !== 'zi' && k !== 'cupa');
-    const cupaLunga = file.some(([k]) => k === 'cupa') ? '<span aria-hidden="true">Cupa din 2026-10-25: 99 de înscriși. Premiile s-au dat.</span>' : '';
-    ov.innerHTML = `<div class="modal cls-mod${areChips ? ' are-chips' : ''}" role="dialog" aria-modal="true" aria-labelledby="cls-t">
-      <div class="cls-cap"><div><p class="cls-k">${esc(def.titlu)}</p><h2 class="cls-t" id="cls-t">Clasament</h2></div>
-        ${window.Sponsori ? Sponsori.clasament(joc) : ''}
-        <button class="cls-x" type="button" aria-label="Închide">&times;</button></div>
-      ${file.length > 1 ? `<div class="hub-tip cls-file" role="tablist">${file.map(([k, n]) => `<button type="button" role="tab" data-fila="${k}">${n}</button>`).join('')}</div>` : ''}
+    gazda.classList.toggle('are-chips', areChips);
+    gazda.innerHTML = `<div class="hub-tip cls-file" role="tablist"${file.length > 1 ? '' : ' hidden'}>${file.map(([k, n]) => `<button type="button" role="tab" data-fila="${k}">${n}</button>`).join('')}</div>
       <div class="cls-cat" role="radiogroup" aria-label="Alege"></div>
-      <p class="cls-nota">${file.map(([k]) => `<span data-nota="${k}"></span>`).join('')}${cupaLunga}</p>
-      <div class="drg-cls cls-lista"></div>
-    </div>`;
-    document.body.appendChild(ov);
-    const q = sel => ov.querySelector(sel);
+      <p class="cls-nota">${file.map(([k]) => `<span data-nota="${k}"></span>`).join('')}</p>
+      <div class="drg-cls cls-lista"></div>`;
+    const q = sel => gazda.querySelector(sel);
     let cerere = 0;
     // Fiecare filă: rândul de sub ea (categorii, zile, săptămâni), nota și lista.
     function fila(k = st.fila) {
-      const zi = ziua(+st.zi);
+      const zi = ziua(+st.zi), luni = E.laData(E.luni(E.ziua()), -7 * +st.sapt), deLuni = ziScurt(luni);
       if (k === 'general') {
         return { chips: def.categorii, ales: st.cat, cheie: 'cat', nota: 'Doar partidele cu cronometru, de oricând.', lista: () => clasamentGeneral(joc, st.cat, 20) };
       }
       if (k === 'sapt') {
-        const luni = E.laData(E.luni(E.ziua()), -7 * +st.sapt), cat = E.SAPTAMANA.cat(joc, luni);
-        const [p1, p2, p3] = E.SAPTAMANA.premii;
+        const cat = E.SAPTAMANA.cat(joc, luni), [p1, p2, p3] = E.SAPTAMANA.premii;
         return {
           chips: SAPT, ales: st.sapt, cheie: 'sapt',
-          nota: `${numeCat(cat)} · cu cronometru, săptămâna de la ${luni}. Primii 3 primesc ${p1}, ${p2} și ${p3} mil. luni, dacă au jucat măcar ${E.SAPTAMANA.minim}.`,
+          nota: `${numeCat(cat)} · cu cronometru, de luni, ${deLuni}. Primii 3 iau ${p1}, ${p2} și ${p3} mil., de la ${E.SAPTAMANA.minim} jucători în sus.`,
           lista: () => clasamentSaptamana(joc, cat, luni, 20),
         };
       }
-      if (k === 'carti') {
-        const luni = E.laData(E.luni(E.ziua()), -7 * +st.sapt);
-        return { chips: SAPT, ales: st.sapt, cheie: 'sapt', nota: `Victorii contra botului greu, săptămâna de la ${luni}.`, lista: () => rpc('clasament_carti', { p_luni: luni, p_limita: 20 }) };
-      }
-      if (k === 'zi') return { nota: `Azi, ${ziua()}. Aceleași mașini pentru toți.`, lista: () => clasamentJoc(joc, ziua(), 20) };
-      if (k === 'garaj') return { nota: 'Suma scorurilor tuturor mașinilor tale, fiecare cu cel mai bun exemplar.', lista: () => rpc('clasament_garaj', { p_luni: null, p_limita: 20 }) };
-      if (k === 'crestere') {
-        const luni = E.laData(E.luni(E.ziua()), -7 * +st.sapt);
-        return { chips: SAPT, ales: st.sapt, cheie: 'sapt', nota: `Cât a crescut scorul garajului în săptămâna de la ${luni}: mașini noi și tuning.`, lista: () => rpc('clasament_garaj', { p_luni: luni, p_limita: 20 }) };
-      }
-      if (k === 'bani') return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Câștigul net din duelurile rapide, ${zi}.`, lista: () => clasamentBani(zi, 20) };
-      if (k === 'cupa') {
+      if (k === 'tur') {
+        const [p1, p2, p3] = E.CURSA.sapt.premii;
         return {
-          nota: 'Cupa de duminică.', lista: async () => {
+          chips: CLASE.map(x => [x, x]), ales: st.clasa, cheie: 'clasa', nota: `Un tur cu mașina ta, pe clase. Luni, primii 3 din fiecare clasă iau ${p1}, ${p2} și ${p3} mil.`,
+          // lista o dă funcția `cursa`, care cere cont; o simplă vizită nu face unul
+          mesaj: areCont() ? '' : 'Clasamentul apare după primul tău tur.',
+          lista: () => tururiCursa(st.clasa),
+        };
+      }
+      if (k === 'carti') return { chips: SAPT, ales: st.sapt, cheie: 'sapt', nota: `Victorii contra botului greu, săptămâna de la ${deLuni}.`, lista: () => rpc('clasament_carti', { p_luni: luni, p_limita: 20 }) };
+      if (k === 'zi') return { nota: `Azi, ${ziScurt(ziua())}. Aceleași mașini pentru toți.`, lista: () => clasamentJoc(joc, ziua(), 20) };
+      if (k === 'garaj') return { nota: 'Suma scorurilor tuturor mașinilor tale, fiecare cu cel mai bun exemplar.', lista: () => rpc('clasament_garaj', { p_luni: null, p_limita: 20 }) };
+      if (k === 'crestere') return { chips: SAPT, ales: st.sapt, cheie: 'sapt', nota: `Cât a crescut scorul garajului în săptămâna de la ${deLuni}: mașini noi și tuning.`, lista: () => rpc('clasament_garaj', { p_luni: luni, p_limita: 20 }) };
+      if (k === 'bani') return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Câștigul net din duelurile rapide, ${ziScurt(zi)}.`, lista: () => clasamentBani(zi, 20) };
+      if (k === 'cupa') {
+        const [p1, p2, p3] = E.CUPA.premii;
+        return {
+          nota: `Aceeași mașină pentru toți. Primii 3 iau ${p1} mil. și mașina, ${p2} mil. și ${p3} mil.`, lista: async () => {
             const azi = E.ziua(), dow = E.ziDinSaptamana(azi);
             const data = dow === 0 ? azi : (await ultimaCupa()) || E.laData(azi, 7 - dow);
             const r = await clasamentCupa(data, 20);
-            q('[data-nota="cupa"]').textContent = `Cupa din ${data}: ${r.inscrisi === 1 ? '1 înscris' : `${r.inscrisi} înscriși`}.${r.platit ? ' Premiile s-au dat.' : ''}`;
-            return r;
+            return { ...cuTur(r), cap: `Duminică, ${ziScurt(data)}` };
           },
         };
       }
-      return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Cursa zilei, ${zi}.`, lista: () => clasament(zi, 20) };
+      return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Cursa zilei, ${ziScurt(zi)}.`, lista: () => clasament(zi, 20) };
     }
     async function arata() {
-      ov.querySelectorAll('[data-fila]').forEach(b => {
+      gazda.querySelectorAll('[data-fila]').forEach(b => {
         const on = b.dataset.fila === st.fila;
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-selected', on);
       });
       const f = fila();
       q('.cls-cat').hidden = !f.chips;
+      gazda.classList.toggle('fara-alegeri', !f.chips);
       if (f.chips) {
         q('.cls-cat').innerHTML = f.chips.map(([k, n]) =>
-          `<button type="button" role="radio" aria-checked="${k === f.ales}" class="${k === f.ales ? 'is-on' : ''}" data-cat="${k}" data-cheie="${f.cheie}">${n}</button>`).join('');
+          `<button type="button" role="radio" aria-checked="${k === f.ales}" class="${k === f.ales ? 'is-on' : ''}" data-cat="${k}" data-cheie="${f.cheie}"${f.cheie === 'clasa' ? ` aria-label="Clasa ${k}"` : ''}>${n}</button>`).join('');
       }
-      ov.querySelectorAll('[data-nota]').forEach(x => {
+      gazda.querySelectorAll('[data-nota]').forEach(x => {
         x.textContent = fila(x.dataset.nota).nota;
         x.classList.toggle('is-on', x.dataset.nota === st.fila);
       });
       const el = q('.cls-lista');
       const nr = ++cerere;
-      el.innerHTML = `<p class="drg-cls-h"><span>&nbsp;</span><b>&nbsp;</b></p>${scheletLista(10)}`;
       el.scrollTop = 0;
+      if (f.mesaj) { el.innerHTML = `<p class="drg-cls-h"><span>&nbsp;</span><b>&nbsp;</b></p><p class="cls-gol">${f.mesaj}</p>`; return; }
+      el.innerHTML = `<p class="drg-cls-h"><span>&nbsp;</span><b>&nbsp;</b></p>${scheletLista(10)}`;
       try {
         const r = await f.lista();
         if (nr !== cerere) return;
-        el.innerHTML = `<p class="drg-cls-h"><span>${r.eu ? 'Tu' : '&nbsp;'}</span><b>${locText(r)}</b></p>${lista(r)}`;
+        el.innerHTML = `<p class="drg-cls-h"><span>${r.cap || (r.eu ? 'Tu' : '&nbsp;')}</span><b>${r.total ? locText(r) : '&nbsp;'}</b></p>${lista(r)}`;
       } catch {
-        if (nr === cerere) el.innerHTML = '<p class="drg-cls-h"><span>&nbsp;</span><b>Indisponibil acum</b></p>';
+        if (nr === cerere) el.innerHTML = '<p class="drg-cls-h"><span>&nbsp;</span><b>Indisponibil acum</b></p><p class="cls-gol"><button class="btn btn-ghost" type="button" data-iar>Încearcă din nou</button></p>';
       }
     }
+    // o singură ascultare pe gazdă, chiar dacă panoul se schimbă (alt joc)
+    gazda.onclick = e => {
+      if (e.target.closest('[data-iar]')) { arata(); return; }
+      const f = e.target.closest('[data-fila]');
+      if (f && f.dataset.fila !== st.fila) { st.fila = f.dataset.fila; arata(); return; }
+      const c = e.target.closest('[data-cat]');
+      if (c && st[c.dataset.cheie] !== c.dataset.cat) { st[c.dataset.cheie] = c.dataset.cat; arata(); }
+    };
+    arata();
+  }
+
+  // Fereastra Clasament, din meniul unui joc: doar clasamentele lui.
+  function arataClasament(joc, catInitiala) {
+    const def = CLASAMENTE[joc];
+    if (!def) return;
+    const anterior = document.activeElement;
+    const ov = document.createElement('div');
+    ov.className = 'overlay cls-ov';
+    ov.innerHTML = `<div class="modal cls-mod" role="dialog" aria-modal="true" aria-labelledby="cls-t">
+      <div class="cls-cap"><div><p class="cls-k">${esc(def.titlu)}</p><h2 class="cls-t" id="cls-t">Clasament</h2></div>
+        ${window.Sponsori ? Sponsori.clasament(joc) : ''}
+        <button class="cls-x" type="button" aria-label="Închide">&times;</button></div>
+      <div class="cls-panou"></div>
+    </div>`;
+    document.body.appendChild(ov);
     function inchide() {
       ov.remove();
       document.removeEventListener('keydown', taste, true);
@@ -1045,20 +1071,63 @@ window.FrqCloud = (() => {
     }
     function taste(e) { if (e.key === 'Escape') { e.stopPropagation(); inchide(); } }
     document.addEventListener('keydown', taste, true);
-    ov.addEventListener('click', e => {
-      if (e.target === ov || e.target.closest('.cls-x')) { inchide(); return; }
-      const f = e.target.closest('[data-fila]');
-      if (f && f.dataset.fila !== st.fila) { st.fila = f.dataset.fila; arata(); return; }
-      const c = e.target.closest('[data-cat]');
-      if (c && st[c.dataset.cheie] !== c.dataset.cat) { st[c.dataset.cheie] = c.dataset.cat; arata(); }
-    });
-    q('.cls-x').focus({ preventScroll: true });
-    arata();
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.cls-x')) inchide(); });
+    ov.querySelector('.cls-x').focus({ preventScroll: true });
+    panouClasament(ov.querySelector('.cls-panou'), joc, catInitiala);
   }
+
+  // ---------- locul tău, la vedere ----------
+  // Rândul „Clasament” din meniul jocului și din Garaj: pe ce loc ești și din câți, sau
+  // cum intri dacă nu ai încă un loc. Apeși și vezi lista. Se desenează din ce știa
+  // telefonul (nimic nu sare), apoi vine locul de acum. Fără cont nu cere nimic.
+  const numeCatC = (joc, k) => ((CLASAMENTE[joc].categorii || []).find(c => c[0] === k) || [])[1] || '';
+  const LOC = {
+    garaj: { ce: () => 'Scorul garajului', cum: 'Deschide o ladă ca să intri', cere: () => rpc('clasament_garaj', { p_luni: null, p_limita: 1 }) },
+    'sus-sau-jos': { ce: k => `General · ${numeCatC('sus-sau-jos', k)}`, cum: 'Joacă o partidă ca să intri', cere: k => clasamentGeneral('sus-sau-jos', k, 1) },
+    ordine: { ce: k => `General · ${numeCatC('ordine', k)}`, cum: 'Joacă o partidă ca să intri', cere: k => clasamentGeneral('ordine', k, 1) },
+    cursa: { ce: k => `Turul săptămânii · ${k}`, cum: 'Dă un tur cu mașina ta ca să intri', cere: k => tururiCursa(k) },
+    startul: { ce: () => 'Cursa zilei', cum: 'Aleargă în Cursa zilei ca să intri', cere: () => clasament(ziua(), 1) },
+    carti: { ce: () => 'Victorii săptămâna asta', cum: 'Bate botul greu ca să intri', cere: () => rpc('clasament_carti', { p_luni: Economie.luni(Economie.ziua()), p_limita: 1 }) },
+    geaman: { ce: () => 'Provocarea zilei', cum: 'Joacă provocarea zilei ca să intri', cere: () => clasamentJoc('geaman', ziua(), 1) },
+  };
+  const locuri = (() => { try { return JSON.parse(localStorage.getItem('frq_locuri')) || {}; } catch { return {}; } })();
+  function continutLoc(joc, cat) {
+    const x = locuri[`${joc}:${cat}`], stiu = areCont() && x && x.zi === ziua() ? x : null, loc = stiu && stiu.loc;
+    return `<span class="loc-i${loc && loc < 4 ? ` is-${loc}` : ''}">${window.Shared ? Shared.icon('cls') : ''}</span>
+      <span class="loc-t"><b>Clasament</b><small>${!loc && (stiu || !areCont()) ? LOC[joc].cum : LOC[joc].ce(cat)}</small></span>
+      ${loc ? `<span class="loc-r"><b>Locul ${loc}</b><small>din ${stiu.total}</small></span>` : ''}
+      <svg class="hub-r-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  }
+  function bandaLoc(joc, cat = '') {
+    setTimeout(puneLoc, 0);
+    return `<button type="button" class="loc-b" data-loc="${esc(joc)}" data-loc-cat="${esc(cat)}">${continutLoc(joc, cat)}</button>`;
+  }
+  const locCerut = {};
+  // cel mult o cerere la 15 s pe clasament (meniul se redesenează des)
+  function puneLoc() {
+    if (!areCont()) return;
+    document.querySelectorAll('[data-loc]').forEach(async b => {
+      const joc = b.dataset.loc, cat = b.dataset.locCat, k = `${joc}:${cat}`;
+      if (!b.getClientRects().length || Date.now() - (locCerut[k] || 0) < 15000) return;
+      locCerut[k] = Date.now();
+      try {
+        const r = await LOC[joc].cere(cat);
+        locuri[k] = { zi: ziua(), total: r.total, loc: r.eu ? r.eu.loc : 0 };
+        try { localStorage.setItem('frq_locuri', JSON.stringify(locuri)); } catch { /* fără stocare */ }
+      } catch { return; }   // fără semnal rămâne ce era
+      document.querySelectorAll('[data-loc]').forEach(x => { if (`${x.dataset.loc}:${x.dataset.locCat}` === k) x.innerHTML = continutLoc(joc, cat); });
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-loc]');
+    if (!b) return;
+    if (window.Shared && Shared.haptic) Shared.haptic();
+    arataClasament(b.dataset.loc, b.dataset.locCat);
+  });
 
   return {
     areCont, numeLocal, seteazaNume, numeDeLaServer, trimiteZi, trimiteScor, clasament, clasamentJoc, stergeCont, afiseazaZi,
-    pornestePartida, clasamentGeneral, afiseazaGeneral, arataClasament, cumpara, cupa, cursa, clasamentCupa, echipa, schimbaNume, numeLiber, corpEroare, formularNume, cereNumele, faraNume,
+    pornestePartida, clasamentGeneral, afiseazaGeneral, arataClasament, bandaLoc, puneLoc, cumpara, cupa, cursa, clasamentCupa, echipa, schimbaNume, numeLiber, corpEroare, formularNume, cereNumele, faraNume,
     camera, ascultaCamera, canalLive, notificari, recorduri, recordMasina, pregateste, profil,
     randuriClasament, scheletLista, portofel, portofelSalvat, deschideLada, deschidePachet, dublura, dubluri, duel, tuneaza, vinde, bonus, garajPublic, codEroare, randRecompense, randuriPremii, ecranPremii, premiiNoi, arataPremiiNoi, randBani, anuntaMisiuni, carti, geaman, cineSunt, leagaMail, intraCuMail, intraSauCont, codAsteptat, asteaptaCod, confirmaCod, codDinLink, linkTrimisAplicatiei, invita, linkInvitatie, prieteni, numeRand, panouProvoaca, prietenDinLink, tinePrietenDinLink, panouPrieteni, iesi, eroareCont, poateFaceCont, contNou,
   };

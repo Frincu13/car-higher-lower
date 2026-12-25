@@ -1066,17 +1066,14 @@
   const store = Shared.store;
   let fila = FILE.includes(store.get('frq_g_fila', 'colectie')) ? store.get('frq_g_fila', 'colectie') : 'colectie';
   let eu = null;
-  // scorul garajului, socotit pe loc din exemplare (serverul îl socotește la fel)
-  const scorAcum = () => E.scorGaraj(MD, M.cheieMasina, [...stare.ex].flatMap(([masina, l]) => l.map(e => ({ masina, nivel: e.nivel })))).scor;
   function randeazaMeniuG() {
+    FrqCloud.puneLoc();
     const p = stare.portofel, gratis = p ? p.lazi_gratis : 0, nd = stare.faraServer ? 0 : nrDubluri();
     $('c-lada-gratis').hidden = !gratis;
     $('c-lada-gratis').textContent = gratis === 1 ? '1 gratis' : `${gratis} gratis`;
     $('c-lada-pret').textContent = gratis ? 'Deschide gratis' : `De la ${E.mil(E.LAZI[0].pret)}`;
     $('c-file-dubl').hidden = !nd;
     $('c-file-dubl').textContent = nd;
-    $('c-scor').hidden = stare.faraServer;
-    $('c-scor').textContent = stare.faraServer ? '' : `Scor ${scorAcum().toLocaleString(VIRG === '.' ? 'en-GB' : 'ro-RO')}`;
     document.querySelectorAll('#c-file [data-fila]').forEach(b => {
       const on = b.dataset.fila === fila;
       b.classList.toggle('is-on', on);
@@ -1172,7 +1169,8 @@
     arataFila();
     randeazaMeniuG();
   });
-  $('c-scor').addEventListener('click', () => { haptic(); FrqCloud.arataClasament('garaj'); });
+  // locul tău între garaje, sub portofel
+  $('c-loc').innerHTML = FrqCloud.bandaLoc('garaj');
 
   $('c-fara-semnal').addEventListener('click', e => {
     if (!e.target.closest('button')) return;

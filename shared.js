@@ -737,6 +737,8 @@ window.Shared = (() => {
       // o pagină fără ecrane .screen (Cursa) spune singură când vrea bara: body[data-tabbar=da|nu]
       const decide = document.body.dataset.tabbar;
       const vizibila = decide ? decide === 'da' : !activ || START.test(activ.id);
+      // întors în meniu după o partidă: locul din clasament se aduce din nou
+      if (vizibila && window.FrqCloud) FrqCloud.puneLoc();
       nav.hidden = !vizibila;
       document.body.classList.toggle('are-tabbar', vizibila);
       const t = tabActiv();
@@ -890,7 +892,7 @@ window.Shared = (() => {
       ${r.val != null ? `<span class="hub-r-v">${esc(r.val)}</span>` : ''}${r.insigna ? `<i class="hub-ins">${esc(r.insigna)}</i>` : ''}
       <svg class="hub-r-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>`;
-  const hub = ({ bara = [], erou = null, dale = [], grupuri = null }) => {
+  const hub = ({ bara = [], erou = null, dale = [], grupuri = null, loc = null }) => {
     const nume = numeJoc();
     const sub = erou && [erou.titlu !== nume ? erou.titlu : '', erou.sub].filter(Boolean).join(' · ');
     return `
@@ -899,6 +901,7 @@ window.Shared = (() => {
       <span class="hub-erou-t">${erou.tag ? `<small class="hub-tag">${esc(erou.tag)}</small>` : ''}<b>${esc(nume || erou.titlu)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
       <span class="hub-go">${esc(erou.buton || 'Joacă')}${erou.bani ? `<small>${esc(erou.bani)}</small>` : ''}</span>
     </button>` : ''}
+    ${loc && window.FrqCloud ? FrqCloud.bandaLoc(loc.joc, loc.cat) : ''}
     ${grupuri ? grupuri.filter(g => g.randuri.length).map(g => `<p class="hub-gt">${esc(g.titlu)}</p><div class="hub-grup">${g.randuri.map(r => rand(r, r.poza)).join('')}</div>`).join('') : `${bara.length ? `<div class="hub-grup">${bara.map(b => rand(b)).join('')}</div>` : ''}
     ${dale.length ? `<div class="hub-grup">${dale.map(d => rand(d, d.poza)).join('')}</div>` : ''}`}`;
   };
@@ -931,19 +934,6 @@ window.Shared = (() => {
         bar.appendChild(b);
       }
       date = { ...date, bara: date.bara.filter(b => b.id !== 'cum') };
-    }
-    // Clasamentul: sus, lângă „?", nu ca rând în meniu. Butonul apasă rândul (ascuns), ca
-    // fiecare joc să-și deschidă clasamentul cum știe.
-    // (Unde pagina are deja butonul ei de clasament sus, rămâne acela.)
-    if (bar && (date.bara || []).some(b => b.id === 'cls')) {
-      const vechi = bar.querySelector('.brand-cls');
-      if (vechi) vechi.classList.add('brand-cls-meniu');
-      else {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'brand-cls brand-cls-meniu'; b.textContent = window.I18n ? I18n.t('Clasament') : 'Clasament';
-        b.addEventListener('click', () => { const r = el.querySelector('.hub-r[data-mj="cls"]'); if (r) r.click(); });
-        bar.appendChild(b);
-      }
     }
     el.classList.add('hub');
     document.body.classList.add('are-hub');

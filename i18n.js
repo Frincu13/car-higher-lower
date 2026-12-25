@@ -6,6 +6,14 @@ window.I18n = (() => {
   'use strict';
 
   const EN = {
+    // locul tău în clasament
+    'Victorii săptămâna asta': 'Wins this week',
+    'Deschide o ladă ca să intri': 'Open a crate to get in',
+    'Joacă o partidă ca să intri': 'Play a game to get in',
+    'Dă un tur cu mașina ta ca să intri': 'Drive a lap in your car to get in',
+    'Aleargă în Cursa zilei ca să intri': 'Run the Daily race to get in',
+    'Bate botul greu ca să intri': 'Beat the hard bot to get in',
+    'Joacă provocarea zilei ca să intri': 'Play the daily challenge to get in',
     // Jocuri, provocări și feedback
     'Grilă': 'Grid',
     'Carusel': 'Carousel',
@@ -2084,8 +2092,13 @@ window.I18n = (() => {
     [/^(.+) → Garajul meu$/, '$1 → My garage'],
     [/^Provocarea zilei · (.+)$/, "Daily challenge · $1"],
     [/^Locul (\d+) din (\d+)$/, 'Place $1 of $2'],
+    [/^Locul (\d+)$/, 'Place $1'],
     [/^(\d+) jucători$/, '$1 players'],
     [/^Cursa zilei · (.+)$/, "Today's race · $1"],
+    [/^cu cronometru, de luni, (\S+)\. Primii 3 iau (\d+), (\d+) și (\d+) mil\., de la (\d+) jucători în sus\.$/, 'timed, since Monday, $1. The top 3 get $2, $3 and $4 mil. if at least $5 play.'],
+    [/^Un tur cu mașina ta, pe clase\. Luni, primii 3 din fiecare clasă iau (\d+), (\d+) și (\d+) mil\.$/, 'One lap with your car, by class. On Monday the top 3 in each class get $1, $2 and $3 mil.'],
+    [/^Aceeași mașină pentru toți\. Primii 3 iau (\d+) mil\. și mașina, (\d+) mil\. și (\d+) mil\.$/, 'The same car for everyone. The top 3 get $1 mil. and the car, $2 mil. and $3 mil.'],
+    [/^Duminică, (\d\d\.\d\d)$/, 'Sunday, $1'],
     [/^Cursa zilei, (.+)\.$/, "Daily race, $1."],
     [/^(\d+) dueluri$/, '$1 duels'],
     [/^Intrare (\d+) mil\.$/, 'Entry $1 mil.'],

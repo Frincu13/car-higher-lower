@@ -134,7 +134,7 @@
   const PROVOCARI = [
     ['sus-sau-jos', 'Sus sau jos', 'sus-sau-jos.html?online&provocare'],
     ['ordine', 'În ordine', 'ordine.html?online&provocare'],
-    ['startul', 'Cursa zilei', 'drag.html?online&provocare'],
+    ['startul', 'Startul zilei', 'drag.html?online&provocare'],
     ['carti', 'Duel de cărți', 'carti.html?provocare'],
     ['geaman', 'Geamănul', 'geaman.html?provocare'],
   ];
@@ -581,7 +581,7 @@
         <ul class="azi-lista rec-start">
           ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'sus-sau-jos.html?online', text: 'Sus sau jos', sub: 'Compară două mașini contra cronometru' })}
           ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'ordine.html?online', text: 'În ordine', sub: 'Așază mașinile înainte să pierzi cele trei vieți' })}
-          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('zi') + '</span>', href: 'drag.html?online&provocare', text: 'Cursa zilei', sub: 'Stabilește primul tău timp în Startul' })}
+          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('zi') + '</span>', href: 'drag.html?online&provocare', text: 'Startul zilei', sub: 'Stabilește primul tău timp în Startul' })}
         </ul>`;
       return;
     }
@@ -601,11 +601,11 @@
         <section class="pf-bloc"><h3>Sus sau jos</h3><ul>${rec('sus-sau-jos', ['mix', 'hp', 'weight', 'accel'])}</ul></section>
         <section class="pf-bloc"><h3>În ordine</h3><ul>${rec('ordine', ['hp', 'weight', 'accel'])}</ul></section>
         <section class="pf-bloc"><h3>Startul</h3><ul>
-          <li><span>Cursa zilei</span><b>${p.cursa_zilei ? `${f(p.cursa_zilei / 1000, 3)} s` : '–'}</b></li>
+          <li><span>Startul zilei</span><b>${p.cursa_zilei ? `${f(p.cursa_zilei / 1000, 3)} s` : '–'}</b></li>
           <li><span>Mașini cu record</span><b>${p.recorduri}</b></li>
         </ul></section>
       </div>
-      <p class="col-nota rec-nota">Aici intră partidele online cu cronometru și Cursa zilei. Ce joci pe același telefon nu se salvează.</p>
+      <p class="col-nota rec-nota">Aici intră partidele online cu cronometru și Startul zilei. Ce joci pe același telefon nu se salvează.</p>
       <h2 class="label">Întreceri</h2>
       <div class="pf-grila">
         <section class="pf-bloc"><ul>

@@ -7242,3 +7242,15 @@ body.drg.are-tabbar #d-form { padding-top: 16px; }
 #a-stage .start-actions { width: 100%; max-width: 420px; margin-inline: auto; }
 #a-stage .start-actions .btn { white-space: nowrap; padding-inline: 12px; }
 .auc-slot-car { text-overflow: ellipsis; }
+
+/* ================= Trecerea din 26.12.2026 ================= */
+/* Camerele cu un prieten: linia roșie intra pe sub titlu; poza ține deja loc de început */
+body.cam #screen-setup > .start > .skew-bar { display: none; }
+/* Săgeata din rândurile Profilului și ale Garajului, aceeași ca în restul meniurilor */
+.mj-s { width: 8px; height: 8px; margin: 0 5px 0 0; font-size: 0; border: solid var(--muted-2); border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
+/* Pe ecran lat, antetul din Garaj era cu 4 px mai înalt decât pe celelalte file */
+@media (min-width: 761px) and (min-height: 521px) { body.are-tabbar .brand-bar { height: calc(73px + var(--sa-sus)); padding-top: var(--sa-sus); padding-bottom: 0; } }
+/* Premii cu o ladă: „Deschide lada” e pasul următor și are loc pe un rând și la 320 px, și în engleză */
+.premii-act:has([data-lada]) { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr); }
+.premii-act:has([data-lada]) .btn { padding-inline: 12px; white-space: nowrap; }
+@media (max-width: 359px) { .premii-act:has([data-lada]) .btn { padding-inline: 8px; font-size: 12px; letter-spacing: .03em; } }

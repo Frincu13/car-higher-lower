@@ -3,7 +3,7 @@
 // așază mașinile pe runde pe ascuns, apoi rundele se joacă pe rând: sus e pista, jos
 // fiecare are coloana lui cu un buton (Gata, Start când se sting luminile, apoi
 // Schimbă la fiecare treaptă). Mașina dă timpul de bază, mâna îl împinge în sus sau
-// în jos. Singur: același meci contra lui FRQ Bot, sau Cursa zilei, cu aceeași
+// în jos. Singur: același meci contra lui FRQ Bot, sau Startul zilei, cu aceeași
 // mașină pentru toți, contra fantomei recordului tău ori a unui prieten.
 (() => {
   'use strict';
@@ -11,7 +11,7 @@
   const { store, fmt, brandOf, modelOf, esc, wirePhotos, haptic, shuffle, thumbHTML } = window.Shared;
   const $ = id => document.getElementById(id);
   // Local: meciul cu pachete, pe un telefon, fără cont. Online (?online, sau un link de
-  // duel ori de provocare): Cursa zilei, Cupa, duelurile și echipa din garaj.
+  // duel ori de provocare): Startul zilei, Cupa, duelurile și echipa din garaj.
   const ONLINE = ['online', 'zi', 'duel', 'live'].some(k => new URLSearchParams(location.search).has(k));
   document.body.classList.toggle('mod-online', ONLINE);
   // Sunetul e un bonus: dacă lipsește sau dă greș, jocul merge mai departe în liniște.
@@ -105,7 +105,7 @@
   let apasat = [false, false], apasatGaz = [false, false];
   // ce pleacă la server: orele Accelerației și, la urmă, ora plecării (negativă)
   const turDeTrimis = c => (c.lansare != null ? [...c.tur, M.VERSIUNE_MOTOR, -Math.max(1, Math.round(c.lansare))] : [...c.tur]);
-  // un meci cu pachete contra lui FRQ Bot (nu Cursa zilei)
+  // un meci cu pachete contra lui FRQ Bot (nu Startul zilei)
   const contraBot = () => meci.mod === 'ai' && !meci.zi && !meci.duel && !meci.cupa && !meci.live;
   // online ești tu, cu numele din Setări; la Local, numele scrise în joc
   const nume = p => (p === 0 && ONLINE ? ((window.FrqCloud && FrqCloud.numeLocal()) || 'Tu')
@@ -496,12 +496,12 @@
     $('d-next').hidden = true;
     document.querySelector('.drg-pads').classList.remove('is-final');
     tabela();
-    $('d-nr').textContent = meci.live ? 'Live' : meci.zi ? 'Cursa zilei' : meci.cupa ? 'Cupa' : meci.duel ? 'Duel' : meci.antrenament ? 'Antrenament' : `Runda ${meci.runda}/${meci.runde}`;
+    $('d-nr').textContent = meci.live ? 'Live' : meci.zi ? 'Startul zilei' : meci.cupa ? 'Cupa' : meci.duel ? 'Duel' : meci.antrenament ? 'Antrenament' : `Runda ${meci.runda}/${meci.runde}`;
     pista();
     cursa.piloti.forEach(c => deseneaza(c, 0));
   }
 
-  // Cine conduce singur: în Cursa zilei, adversarul (fantoma unui record sau, dacă
+  // Cine conduce singur: în Startul zilei, adversarul (fantoma unui record sau, dacă
   // nu există, botul mediu); contra botului, botul la nivelul ales.
   function automatPentru(p) {
     if (p !== 1) return null;
@@ -850,7 +850,7 @@
         + RANDURI.map(([et, i, v]) => rand(et, c => `${t3(c.repere[i] - c.start)}${v ? ` <small>${Math.round(c.vit[i] * 3.6)} km/h</small>` : ''}`)).join('')
         + `</tbody><tfoot>${rand('Total', c => `${t3(c.fin - cursa.verde)} s`)}</tfoot></table>`;
     }
-    el.innerHTML = `<p class="drg-bon-t"><span>${meci.zi ? 'Cursa zilei' : meci.cupa ? 'Cupa' : meci.duel ? 'Duel' : meci.antrenament ? 'Antrenament' : `Runda ${meci.runda}`}</span>${titlu}</p>${corp}`;
+    el.innerHTML = `<p class="drg-bon-t"><span>${meci.zi ? 'Startul zilei' : meci.cupa ? 'Cupa' : meci.duel ? 'Duel' : meci.antrenament ? 'Antrenament' : `Runda ${meci.runda}`}</span>${titlu}</p>${corp}`;
     el.hidden = false;
   }
 
@@ -1286,7 +1286,7 @@
     return `<thead><tr><th></th><th class="p0">${esc(nume(0))}</th><th class="p1">${esc(nume(1))}</th></tr></thead><tbody>${RANDURI.map(rand).join('')}</tbody>`;
   }
 
-  // ---------- cursa zilei ----------
+  // ---------- Startul zilei ----------
   // Aceeași mașină pentru toți în aceeași zi: o alege un generator pornit de la dată,
   // deci nu trebuie ținută nicăieri. Concurezi contra fantomei recordului tău de azi,
   // contra unui prieten care ți-a trimis linkul sau, prima dată, contra lui FRQ Bot.
@@ -1316,7 +1316,7 @@
     const data = azi(), car = masinaZilei(data), rec = recordAzi(), n = serie();
     $('d-zi-f').innerHTML = poza(car);
     wirePhotos($('d-zi-f'));
-    $('d-zi-t').textContent = `Cursa zilei · ${dataLunga(data)}`;
+    $('d-zi-t').textContent = `Startul zilei · ${dataLunga(data)}`;
     $('d-zi-m').innerHTML = `<b>${esc(brandOf(car.name))}</b> ${esc(modelOf(car.name) || car.name)}`;
     $('d-zi').className = `drg-zi rar-${rar(car)}`;
     const bucati = [`${RARITATI[rar(car)]} · ${timpCarte(car)}`];
@@ -1422,7 +1422,7 @@
     oprestePeTot();
     cursa = null;
 
-    $('d-end-e').textContent = `Cursa zilei · ${dataLunga(z.data)}`;
+    $('d-end-e').textContent = `Startul zilei · ${dataLunga(z.data)}`;
     $('d-end-t').innerHTML = t == null
       ? 'Start fals'
       : `${fmt(t / 1000, 3)} s${!azit ? '' : `<small class="drg-sub${nou && vechi ? ' is-record' : ''}">${nou ? (vechi ? 'Record nou' : 'Primul tău timp azi') : `Recordul tău: ${fmt(vechi.t / 1000, 3)} s`}</small>`}`;
@@ -1508,7 +1508,7 @@
     const b = $('d-prov-b');
     const { t, url } = linkProvocare();
     const masina = meci.zi.car.name;
-    const text = I18n.t('Am făcut {t} s cu {m} la Cursa zilei. Mă bați?', { t: fmt(t / 1000, 2), m: masina });
+    const text = I18n.t('Am făcut {t} s cu {m} la Startul zilei. Mă bați?', { t: fmt(t / 1000, 2), m: masina });
     haptic();
     try {
       if (navigator.share) { await navigator.share({ text, url }); return; }
@@ -1533,7 +1533,7 @@
     g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, W, H);
     if (logo) g.drawImage(logo, 60, 56, 164, 40);
     g.textAlign = 'right'; g.fillStyle = '#ed1b2f'; g.font = `700 26px ${BODY}`;
-    g.fillText(I18n.t('STARTUL · CURSA ZILEI'), W - 60, 78);
+    g.fillText(I18n.t('STARTUL ZILEI'), W - 60, 78);
     g.fillStyle = '#9aa0a9'; g.font = `500 24px ${BODY}`;
     g.fillText(dataLunga(z.data), W - 60, 110);
     const fx = 60, fy = 150, fw = W - 120, fh = 470;
@@ -1595,7 +1595,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  // Înapoi la meniu: Cursa zilei se pune la zi (record nou, serie).
+  // Înapoi la meniu: Startul zilei se pune la zi (record nou, serie).
   function laMeniu() {
     meci.zi = null;
     meci.duel = null;
@@ -2616,7 +2616,7 @@
 
   // ---------- meniul Startului ----------
   // Local: alegi meciul (2 jucători sau contra botului), apoi numele și rundele.
-  // Online: câte un rând pentru fiecare loc (Cursa zilei, duelurile, Cupa, echipa),
+  // Online: câte un rând pentru fiecare loc (Startul zilei, duelurile, Cupa, echipa),
   // cu starea lui pe scurt; apeși și te duce acolo.
   // Ce arată meniul online pe lângă garaj: cursele rapide care așteaptă
   // (pe clasă și miză) și duelurile terminate pe care nu le-ai văzut încă.
@@ -2653,7 +2653,7 @@
       if (!$('screen-setup').classList.contains('is-active')) return;
       if (azi() !== ziMeniu) { ziMeniu = azi(); randeazaMeniuD(); return; }
       const e = document.querySelector('#d-meniu .hub-erou-t small');
-      if (e) e.textContent = `Cursa zilei · alta în ${panaMaine()}`;
+      if (e) e.textContent = `Startul zilei · alta în ${panaMaine()}`;
     }, 30000);
   }
   function randeazaMeniuD() {
@@ -2679,7 +2679,7 @@
     const nr = dl.garaj.length ? echipaEfectiva().filter(x => x.g).length : null;
     const carCupa = cs && dupaCheie(cs.masina);
     // Pentru cine e nou, ce cere mașini din garaj se deschide de la 3 mașini: întâi
-    // Cursa zilei și primele lăzi, apoi duelurile. Rândurile închise rămân la vedere,
+    // Startul zilei și primele lăzi, apoi duelurile. Rândurile închise rămân la vedere,
     // ca omul să vadă ce urmează.
     const MIN = 3, are = dl.garajIncarcat ? dl.garaj.length : 0;
     const inchis = (dl.garajIncarcat || !FrqCloud.areCont()) && are < MIN;
@@ -2699,7 +2699,7 @@
         { id: 'ale', titlu: 'Dueluri', insigna: hubInfo.noi ? String(hubInfo.noi) : '', dezactivat: inchis },
       ],
       erou: {
-        id: 'zi', tag: `Cursa zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
+        id: 'zi', tag: `Startul zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
         sub: [brandOf(car.name), rec ? `recordul tău ${fmt(rec.t / 1000, 2)} s` : 'aceeași mașină pentru toți', n > 1 ? `serie de ${n} zile` : ''].filter(Boolean).join(' · '),
         buton: rec ? 'Bate-ți recordul' : 'Aleargă', poza: pozaMare(car),
       },
@@ -2793,7 +2793,7 @@
   arataMod();
   if (ONLINE) {
     document.querySelector('#screen-setup .eyebrow').textContent = 'Jocuri FRQ · Online';
-    document.querySelector('#screen-setup .lede').textContent = 'Cu mașinile din garajul tău: Cursa zilei, dueluri pe bani și Cupa de duminică.';
+    document.querySelector('#screen-setup .lede').textContent = 'Cu mașinile din garajul tău: Startul zilei, dueluri pe bani și Cupa de duminică.';
     cardZi();
     cardCupa();
     randeazaEchipa();
@@ -2812,7 +2812,7 @@
     const c = provocare.car;
     $('d-prov').innerHTML = `
       <p class="drg-prov-e">Provocare</p>
-      <p class="drg-prov-t"><b>${esc(provocare.nume)}</b> <span>te provoacă la Cursa zilei</span></p>
+      <p class="drg-prov-t"><b>${esc(provocare.nume)}</b> <span>te provoacă la Startul zilei</span></p>
       <p class="drg-prov-m">${esc(c.name)}${provocare.t ? ` &middot; ${fmt(provocare.t / 1000, 2)} s` : ''}</p>
       <button class="btn btn-primary" type="button" id="d-prov-ok">Acceptă</button>`;
     $('d-prov').hidden = false;

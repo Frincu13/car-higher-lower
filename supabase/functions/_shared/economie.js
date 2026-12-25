@@ -230,7 +230,7 @@
     partide3: { text: 'Joacă 3 partide online în Sus sau jos sau În ordine', tip: 'partide', n: 3, mil: 6, link: 'sus-sau-jos.html?online' },
     partide5: { text: 'Joacă 5 partide online în Sus sau jos sau În ordine', tip: 'partide', n: 5, mil: 10, link: 'ordine.html?online' },
     lada: { text: 'Deschide 3 lăzi', tip: 'lazi', n: 3, mil: 5, link: 'colectie.html#lazi' },
-    cursa: { text: 'Termină Cursa zilei în Startul', tip: 'cursa', n: 1, mil: 8, link: 'drag.html?online' },
+    cursa: { text: 'Termină Startul zilei', tip: 'cursa', n: 1, mil: 8, link: 'drag.html?online' },
     rapid: { text: 'Aleargă un duel rapid', tip: 'rapid', n: 1, mil: 10, link: 'drag.html?online' },
     castig: { text: 'Câștigă un duel rapid', tip: 'castig', n: 1, mil: 15, link: 'drag.html?online' },
     carti3: { text: 'Joacă 3 meciuri în Duel de cărți', tip: 'carti', n: 3, mil: 6, link: 'carti.html' },
@@ -261,7 +261,7 @@
     ['rapid', 'castig', 'cartiC', 'geamanC', 'cursa', 'lada'],
   ];
   const V3_DIN = '2026-10-28';
-  // Din 7 noiembrie 2026: Cursa e jocul principal; misiunile Startului (Cursa zilei, duelul
+  // Din 7 noiembrie 2026: Cursa e jocul principal; misiunile Startului (Startul zilei, duelul
   // rapid) lasă locul celor din Cursa: una pe zi e mereu din Cursa.
   const GRUPE_V4 = [
     ['ssj6', 'ssj10', 'ord5', 'ord8', 'prov3'],

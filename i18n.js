@@ -11,7 +11,7 @@ window.I18n = (() => {
     'Deschide o ladă ca să intri': 'Open a crate to get in',
     'Joacă o partidă ca să intri': 'Play a game to get in',
     'Dă un tur cu mașina ta ca să intri': 'Drive a lap in your car to get in',
-    'Aleargă în Cursa zilei ca să intri': 'Run the Daily race to get in',
+    'Aleargă în Startul zilei ca să intri': 'Run the Daily Launch to get in',
     'Bate botul greu ca să intri': 'Beat the hard bot to get in',
     'Joacă provocarea zilei ca să intri': 'Play the daily challenge to get in',
     // Jocuri, provocări și feedback
@@ -419,7 +419,7 @@ window.I18n = (() => {
     'Joacă 3 partide cu cronometru': 'Play 3 timed runs',
     'Joacă 5 partide cu cronometru': 'Play 5 timed runs',
     'Deschide o ladă': 'Open a crate',
-    'Termină Cursa zilei': "Finish today's race",
+    'Termină Startul zilei': "Finish the Daily Launch",
     'Aleargă un duel rapid': 'Race a quick duel',
     'Câștigă un duel rapid': 'Win a quick duel',
     "Cu un prieten": "With a friend",
@@ -584,10 +584,10 @@ window.I18n = (() => {
     "Turează": "Rev",
     "Primul tău timp azi": "Your first time today",
     "Record nou": "New record",
-    "Deschizi pachete, îți așezi mașinile pe ascuns și te întreci pe sfert de milă. Singur: Cursa zilei, cu aceeași mașină pentru toți.": "Open packs, line up your cars in secret and race over the quarter mile. Solo: today's race, with the same car for everyone.",
+    "Deschizi pachete, îți așezi mașinile pe ascuns și te întreci pe sfert de milă. Singur: Startul zilei, cu aceeași mașină pentru toți.": "Open packs, line up your cars in secret and race over the quarter mile. Solo: the Daily Launch, with the same car for everyone.",
     "1-2 jucători": "1-2 players",
     "Jocuri FRQ · 1-2 jucători": "FRQ Games · 1-2 players",
-    "Cursa zilei": "Today's race",
+    "Startul zilei": "Daily Launch",
     "Meci": "Match",
     "2 jucători": "2 players",
     "Contra bot": "Vs bot",
@@ -597,7 +597,7 @@ window.I18n = (() => {
     "Greu": "Hard",
     "Recordul tău": "Your record",
     "Provocare": "Challenge",
-    "te provoacă la Cursa zilei": "challenges you to today's race",
+    "te provoacă la Startul zilei": "challenges you to the Daily Launch",
     "Acceptă": "Accept",
     "Încă o dată": "Again",
     "Provoacă un prieten": "Challenge a friend",
@@ -612,11 +612,11 @@ window.I18n = (() => {
     "Viteza la linie": "Trap speed",
     "Sunet": "Sound",
     "Un prieten": "A friend",
-    "STARTUL · CURSA ZILEI": "THE LAUNCH · TODAY'S RACE",
+    "STARTUL ZILEI": "DAILY LAUNCH",
     "pe sfert de milă, cu reacție": "over the quarter mile, reaction included",
-    "Am făcut {t} s cu {m} la Cursa zilei. Mă bați?": "I ran {t} s in the {m} in today's race. Can you beat me?",
-    "Singur: Cursa zilei are aceeași mașină pentru toți și te pune contra recordului tău sau al unui prieten care ți-a trimis linkul; cel mai bun timp al tău de azi intră în clasamentul zilei, cu numele de la Jucător 1. Sau joci un meci întreg contra lui FRQ Bot.": "Solo: today's race gives everyone the same car and puts you against your own record, or a friend who sent you the link; your best time of the day goes on today's leaderboard, under the Player 1 name. Or play a full match against FRQ Bot.",
-    "Drag race pe sfert de milă, doi jucători pe același telefon sau singur, la Cursa zilei: start ca în Formula 1, apoi schimbi la timp.": "A quarter-mile drag race, two players on one phone or solo in today's race: a Formula 1 start, then shift on time.",
+    "Am făcut {t} s cu {m} la Startul zilei. Mă bați?": "I ran {t} s in the {m} in the Daily Launch. Can you beat me?",
+    "Singur: Startul zilei are aceeași mașină pentru toți și te pune contra recordului tău sau al unui prieten care ți-a trimis linkul; cel mai bun timp al tău de azi intră în clasamentul zilei, cu numele de la Jucător 1. Sau joci un meci întreg contra lui FRQ Bot.": "Solo: the Daily Launch gives everyone the same car and puts you against your own record, or a friend who sent you the link; your best time of the day goes on today's leaderboard, under the Player 1 name. Or play a full match against FRQ Bot.",
+    "Drag race pe sfert de milă, doi jucători pe același telefon sau singur, la Startul zilei: start ca în Formula 1, apoi schimbi la timp.": "A quarter-mile drag race, two players on one phone or solo in the Daily Launch: a Formula 1 start, then shift on time.",
     "Spațiu": "Space",
     "pe 1/4": "over the 1/4",
     "Ce conține": "What's inside",
@@ -1172,7 +1172,7 @@ window.I18n = (() => {
     "Trimite garajul tău": "Share your garage",
     "Raportează numele": "Report the name",
     "Linkul e copiat.": "Link copied.",
-    "Sus sau jos, În ordine, Cursa zilei, Duel de cărți și Geamănul. Pe lângă banii partidei, la final, în afara plafonului. Plus 1 mil. pe zi de serie, cel mult 10.": "Higher or Lower, In Order, today's race, Card Duel and The Twin. On top of the game's money, at the end, outside the daily cap. Plus 1 mil. per day of streak, up to 10.",
+    "Sus sau jos, În ordine, Startul zilei, Duel de cărți și Geamănul. Pe lângă banii partidei, la final, în afara plafonului. Plus 1 mil. pe zi de serie, cel mult 10.": "Higher or Lower, In Order, the Daily Launch, Card Duel and The Twin. On top of the game's money, at the end, outside the daily cap. Plus 1 mil. per day of streak, up to 10.",
     "Seria de zile": "Day streak",
     "Pe loc, când termini misiunea.": "Right away, when you finish the mission.",
     "Acum se umplu lăzile de bonus.": "Now the bonus crates are filling up.",
@@ -1430,7 +1430,7 @@ window.I18n = (() => {
     "Mâine": "Tomorrow",
     "Cu prima mașină": "With your first car",
     "2 jucători sau contra botului": "2 players or against the bot",
-    "Cu mașinile din garajul tău: Cursa zilei, dueluri pe bani și Cupa de duminică.": "With the cars in your garage: today's race, duels for money and the Sunday Cup.",
+    "Cu mașinile din garajul tău: Startul zilei, dueluri pe bani și Cupa de duminică.": "With the cars in your garage: the Daily Launch, duels for money and the Sunday Cup.",
     "Ieși? Pierzi cursa.": "Leave? You lose the race.",
     "Nemțești": "German",
     "Joacă o partidă online": "Play an online game",
@@ -1439,7 +1439,7 @@ window.I18n = (() => {
     "Joacă 3 partide online în Sus sau jos sau În ordine": "Play 3 online games of Higher or Lower or In Order",
     "Joacă 5 partide online în Sus sau jos sau În ordine": "Play 5 online games of Higher or Lower or In Order",
     "Deschide 3 lăzi": "Open 3 crates",
-    "Termină Cursa zilei în Startul": "Finish today's race in The Launch",
+    "Termină Startul zilei": "Finish the Daily Launch",
     "Joacă 3 meciuri în Duel de cărți": "Play 3 matches of Card Duel",
     "Bate botul în Duel de cărți": "Beat the bot in Card Duel",
     "Joacă 3 meciuri în Geamănul": "Play 3 matches of The Twin",
@@ -1508,6 +1508,8 @@ window.I18n = (() => {
     "Nu s-a putut salva acum. Încearcă din nou.": "It could not be saved just now. Try again.",
     "Așa apari în clasament și așa te găsesc prietenii.": "This is how you show up on the leaderboard and how friends find you.",
     "Mai târziu": "Later",
+    "Pune mailul": "Add email",
+    "{m} e acum doar pe telefonul ăsta. Cu mailul, o ai pe orice telefon.": "{m} is only on this phone for now. With your email, it's yours on any phone.",
     "Cele mai tari": "The best",
     "Creșterea": "Growth",
     "Suma scorurilor tuturor mașinilor tale, fiecare cu cel mai bun exemplar.": "The sum of the scores of all your cars, each counted with its best copy.",
@@ -1667,7 +1669,7 @@ window.I18n = (() => {
     "Joacă Provocarea zilei": "Play the daily challenge",
     "Profilul nu se poate încărca acum.": "The profile cannot load just now.",
     "Mașini cu record": "Cars with a record",
-    "Aici intră partidele online cu cronometru și Cursa zilei. Ce joci pe același telefon nu se salvează.": "Online games with the timer and today's race go here. Games on one phone are not saved.",
+    "Aici intră partidele online cu cronometru și Startul zilei. Ce joci pe același telefon nu se salvează.": "Online games with the timer and the Daily Launch go here. Games on one phone are not saved.",
     "Întreceri": "Competitions",
     "Dueluri câștigate": "Duels won",
     "Mașini luate pe acte": "Cars won on pink slips",
@@ -1792,7 +1794,7 @@ window.I18n = (() => {
     "Ține apăsat Gata (ambreiajul). Cu Gaz turezi: acul urcă cât ții și cade când dai drumul; sus de tot rămâne în limitator și patinezi. Când se sting luminile, dă drumul la Start: pleci cu turația din clipa aceea, perfect în verde. Dacă îi dai drumul înainte, e start fals. Apoi apasă Schimbă când acul e în verde.": "Hold Ready (the clutch). Use Gas to rev: the needle climbs while you hold and drops when you let go; right at the top it sits on the limiter and you spin the wheels. When the lights go out, let go of Start: you launch with the revs of that moment, perfect in the green. If you let go before, it is a false start. Then tap Shift when the needle is in the green.",
     "Clasa și scorul": "Class and score",
     "Fiecare mașină are o clasă (D, C, B, A, S) și un scor, din cât de rapidă e. Tuningul din Garajul meu urcă scorul și o poate muta în clasa de sus. Duelurile sunt între mașini cu scor apropiat (cel mult 30 de puncte diferență).": "Every car has a class (D, C, B, A, S) and a score, based on how fast it is. Tuning in My garage raises the score and can move it up a class. Duels are between cars with a close score (at most 30 points apart).",
-    "Aceeași mașină pentru toți. Contează cel mai bun timp al zilei; prima cursă aduce 10 mil.": "The same car for everyone. Your best time of the day counts; the first race pays 10 mil.",
+    "Aceeași mașină pentru toți. Contează cel mai bun timp al zilei; prima cursă aduce 5 mil.": "The same car for everyone. Your best time of the day counts; the first race pays 5 mil.",
     "Alegi miza, iar serverul îți găsește un adversar cu scor apropiat de al mașinii tale. Câștigătorul ia ambele mize minus 10%.": "Pick the stake, and the server finds you an opponent with a score close to your car's. The winner takes both stakes minus 10%.",
     "Cursă live: amândoi în același moment. Duel cu cod: alergi acum, el când are timp, pe bani sau pe acte (cine pierde își dă exemplarul, cu tot cu tuning).": "Live race: both at the same moment. Duel with a code: you race now, they race when they have time, for money or pink slips (the loser hands over the car, tuning included).",
     "Aceeași mașină pentru toți, fără intrare, trei încercări; contează cel mai bun timp. Oricine aleargă primește 5 mil. Locul 1: 150 mil. și mașina cupei. Locul 2: 100 mil. și o ladă Supercar. Locul 3: 60 mil. Premiile se dau luni.": "The same car for everyone, free entry, three attempts; your best time counts. Everyone who races gets 5 mil. 1st place: 150 mil. and the Cup car. 2nd place: 100 mil. and a Supercar crate. 3rd place: 60 mil. Prizes are paid on Monday.",
@@ -2096,12 +2098,12 @@ window.I18n = (() => {
     [/^Locul (\d+) din (\d+)$/, 'Place $1 of $2'],
     [/^Locul (\d+)$/, 'Place $1'],
     [/^(\d+) jucători$/, '$1 players'],
-    [/^Cursa zilei · (.+)$/, "Today's race · $1"],
+    [/^Startul zilei · (.+)$/, "Daily Launch · $1"],
     [/^cu cronometru, de luni, (\S+)\. Primii 3 iau (\d+), (\d+) și (\d+) mil\., de la (\d+) jucători în sus\.$/, 'timed, since Monday, $1. The top 3 get $2, $3 and $4 mil. if at least $5 play.'],
     [/^Un tur cu mașina ta, pe clase\. Luni, primii 3 din fiecare clasă iau (\d+), (\d+) și (\d+) mil\.$/, 'One lap with your car, by class. On Monday the top 3 in each class get $1, $2 and $3 mil.'],
     [/^Aceeași mașină pentru toți\. Primii 3 iau (\d+) mil\. și mașina, (\d+) mil\. și (\d+) mil\.$/, 'The same car for everyone. The top 3 get $1 mil. and the car, $2 mil. and $3 mil.'],
     [/^Duminică, (\d\d\.\d\d)$/, 'Sunday, $1'],
-    [/^Cursa zilei, (.+)\.$/, "Daily race, $1."],
+    [/^Startul zilei, (.+)\.$/, "Daily Launch, $1."],
     [/^(\d+) dueluri$/, '$1 duels'],
     [/^Intrare (\d+) mil\.$/, 'Entry $1 mil.'],
     [/^(\d+) încercări$/, '$1 attempts'],
@@ -2472,6 +2474,10 @@ window.I18n = (() => {
     [/^Bun venit de la (.+)$/, 'Welcome from $1'],
     [/^(\d+) lăzi gratis$/, '$1 free crates'],
     [/^(\d+) lăzi$/, '$1 crates'],
+    [/^\+(\d+) lăzi$/, '+$1 crates'],
+    [/^\+1 ladă$/, '+1 crate'],
+    [/^\+(\d+) pachete$/, '+$1 packs'],
+    [/^\+1 pachet$/, '+1 pack'],
     [/^(.+) · ai atins plafonul zilei$/, '$1 · you have reached the daily cap'],
     [/^(.+), cu bonusul de (.+) pentru scor mare$/, '$1, with a $2 high score bonus'],
     [/^Azi din jocuri: (.+) din (.+) mil\.$/, 'Today from games: $1 of $2 mil.'],
@@ -2524,7 +2530,7 @@ window.I18n = (() => {
     for (const [rx, out] of RX) if (rx.test(k)) return bucati(k.replace(rx, out).replace(/\bJucător (\d)/g, 'Player $1'));
     return null;
   }
-  // un tipar care prinde doar începutul („Cursa zilei · …”) lasă restul netradus: se traduce bucată cu bucată
+  // un tipar care prinde doar începutul („Startul zilei · …”) lasă restul netradus: se traduce bucată cu bucată
   function bucati(s) {
     if (!s.includes(' · ')) return s;
     return s.split(' · ').map(p => {
@@ -2551,7 +2557,13 @@ window.I18n = (() => {
     for (const [sel, map] of CTX) if (map[k] != null && el.closest(sel)) return map[k];
     return null;
   }
+  // în engleză banii se scriu la fel peste tot: „5M”, nu „5 mil.” (la capăt de propoziție rămâne punctul)
+  const milioane = x => x.replace(/(\d)[ \u00a0]mil\.(?=\s+[A-Z])/g, '$1M.').replace(/(\d)[ \u00a0]mil\./g, '$1M').replace(/^mil\.$/, 'M');
   function lookup(raw) {
+    const hit = gaseste(raw), din = hit ?? raw.trim(), gata = milioane(din);
+    return gata !== din ? gata : hit;
+  }
+  function gaseste(raw) {
     const k = raw.trim().replace(/\u00a0/g, ' ');
     if (!k || !WORDS.test(k)) return null;
     const hit = direct(k);
@@ -2570,7 +2582,7 @@ window.I18n = (() => {
   function t(s, vars) {
     let out = lang === 'en' ? (lookup(s) ?? s) : s;
     if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
-    return out;
+    return lang === 'en' ? milioane(out) : out;
   }
 
   const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];

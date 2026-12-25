@@ -249,7 +249,7 @@ window.Shared = (() => {
     // Unde ne întoarcem după închidere: ultimul lucru focusat din afara panourilor.
     // Nu îl putem citi la deschidere, fiindcă între timp focusul a intrat deja în panou.
     let ultim = null;
-    document.addEventListener('focusin', e => { if (!e.target.closest('.overlay, .auc-drawer')) ultim = e.target; });
+    document.addEventListener('focusin', e => { if (e.target.closest && !e.target.closest('.overlay, .auc-drawer')) ultim = e.target; });
     let inainte = null;
 
     const comuta = (panou, deschis) => {
@@ -626,7 +626,7 @@ window.Shared = (() => {
   const JOCURI = 'index.html#jocuri';
   const ONL = new URLSearchParams(location.search).has('online');
   const PARINTI = {
-    'index.html': null, 'colectie.html': 'index.html', 'confidentialitate.html': 'index.html#setari', 'termeni.html': 'index.html#setari',
+    'index.html': null, 'colectie.html': 'index.html', 'confidentialitate.html': 'index.html#setari', 'termeni.html': 'index.html#setari', 'parteneri.html': 'index.html#setari',
     'carti.html': JOCURI,
     // camerele (cu un prieten, ?joc=carti, sau cu un necunoscut, ?cauta) vin din pagina
     // jocului și se întorc acolo
@@ -881,7 +881,7 @@ window.Shared = (() => {
   const numeJoc = () => document.title.split(/[:|]/)[0].trim();
   // Meniul unui joc (v266, același model peste tot): sus poza jocului, numele, un rând și
   // Joacă, cu ce câștigi pe buton (`erou.bani`); fără etichete cu setări deasupra titlului
-  // (setările se văd în rânduri), doar un `tag` pentru o zi anume („Cursa zilei").
+  // (setările se văd în rânduri), doar un `tag` pentru o zi anume („Startul zilei").
   // Meniul unui joc: sus poza jocului cu numele lui și Joacă (`erou`), dedesubt
   // setările ca rânduri (`bara`: Botul · Ușor) și celelalte moduri ca rânduri cu o
   // poză mică (`dale`). Toate au `data-mj`, ca înainte. Cu `grupuri` ([{titlu, randuri}]) rândurile

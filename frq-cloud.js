@@ -540,7 +540,7 @@ window.FrqCloud = (() => {
         <span><b>${esc(r.text)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
         <em>${r.val ? esc(r.val) : r.pachete ? `+${r.pachete === 1 ? '1 pachet' : `${r.pachete} pachete`}` : r.lazi ? `+${r.lazi === 1 ? '1 ladă' : `${r.lazi} lăzi`}` : r.mil ? `+${bani(r.mil)} mil.` : '–'}</em></li>`).join('')}</ul>
       ${window.Sponsori && Sponsori.rotatie('premii') ? `<p class="premii-sp">${Sponsori.cuSprijin(Sponsori.rotatie('premii'), 'premii', 'Premiile de azi, cu sprijinul')}</p>` : ''}
-      <div class="premii-act">${lazi ? '<a class="btn btn-ghost" href="colectie.html#lazi">Deschide lada</a>' : ''}<button class="btn btn-primary" type="button" data-gata>Continuă</button></div>
+      <div class="premii-act">${lazi ? '<button class="btn btn-ghost" type="button" data-gata>Continuă</button><a class="btn btn-primary" data-lada href="colectie.html#lazi">Deschide lada</a>' : '<button class="btn btn-primary" type="button" data-gata>Continuă</button>'}</div>
     </div>`;
     document.body.appendChild(el);
     if (window.Shared) window.Shared.haptic('success');
@@ -554,10 +554,13 @@ window.FrqCloud = (() => {
     }
     return new Promise(gata => {
       const inchide = () => { document.removeEventListener('keydown', tasta); el.classList.add('is-iese'); setTimeout(() => el.remove(), 200); gata(); };
-      const tasta = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); inchide(); } };
+      const tasta = e => { if (e.key === 'Escape' || (e.key === 'Enter' && !(e.target.closest && e.target.closest('[data-lada]')))) { e.preventDefault(); inchide(); } };
       el.querySelector('[data-gata]').addEventListener('click', inchide);
       document.addEventListener('keydown', tasta);
-      setTimeout(() => el.querySelector('[data-gata]').focus(), 50);
+      // o ladă primită e pasul următor: butonul principal duce la ea
+      const lada = el.querySelector('[data-lada]');
+      if (lada) lada.addEventListener('click', inchide);
+      setTimeout(() => (lada || el.querySelector('[data-gata]')).focus(), 50);
     });
   }
 
@@ -910,7 +913,7 @@ window.FrqCloud = (() => {
     'sus-sau-jos': { titlu: 'Sus sau jos', categorii: [['mix', 'Mixt'], ...CATEGORII] },
     'ordine': { titlu: 'În ordine', categorii: CATEGORII },
     'cursa': { titlu: 'Cursa', categorii: null, file: [['tur', 'Turul săptămânii'], ['cupa', 'Cupa de duminică']] },
-    'startul': { titlu: 'Startul', categorii: null, file: [['cursa', 'Cursa zilei'], ['bani', 'Dueluri rapide']] },
+    'startul': { titlu: 'Startul', categorii: null, file: [['cursa', 'Startul zilei'], ['bani', 'Dueluri rapide']] },
     'carti': { titlu: 'Duel de cărți', categorii: null, file: [['carti', 'Victorii'], ['zi', 'Provocarea zilei']] },
     'geaman': { titlu: 'Geamănul', categorii: null, file: [['zi', 'Provocarea zilei']] },
     'garaj': { titlu: 'Scorul garajului', categorii: null, file: [['garaj', 'Cele mai tari'], ['crestere', 'Creșterea']] },
@@ -1007,7 +1010,7 @@ window.FrqCloud = (() => {
           },
         };
       }
-      return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Cursa zilei, ${ziScurt(zi)}.`, lista: () => clasament(zi, 20) };
+      return { chips: ZILE, ales: st.zi, cheie: 'zi', nota: `Startul zilei, ${ziScurt(zi)}.`, lista: () => clasament(zi, 20) };
     }
     async function arata() {
       gazda.querySelectorAll('[data-fila]').forEach(b => {
@@ -1086,7 +1089,7 @@ window.FrqCloud = (() => {
     'sus-sau-jos': { ce: k => `General · ${numeCatC('sus-sau-jos', k)}`, cum: 'Joacă o partidă ca să intri', cere: k => clasamentGeneral('sus-sau-jos', k, 1) },
     ordine: { ce: k => `General · ${numeCatC('ordine', k)}`, cum: 'Joacă o partidă ca să intri', cere: k => clasamentGeneral('ordine', k, 1) },
     cursa: { ce: k => `Turul săptămânii · ${k}`, cum: 'Dă un tur cu mașina ta ca să intri', cere: k => tururiCursa(k) },
-    startul: { ce: () => 'Cursa zilei', cum: 'Aleargă în Cursa zilei ca să intri', cere: () => clasament(ziua(), 1) },
+    startul: { ce: () => 'Startul zilei', cum: 'Aleargă în Startul zilei ca să intri', cere: () => clasament(ziua(), 1) },
     carti: { ce: () => 'Victorii săptămâna asta', cum: 'Bate botul greu ca să intri', cere: () => rpc('clasament_carti', { p_luni: Economie.luni(Economie.ziua()), p_limita: 1 }) },
     geaman: { ce: () => 'Provocarea zilei', cum: 'Joacă provocarea zilei ca să intri', cere: () => clasamentJoc('geaman', ziua(), 1) },
   };

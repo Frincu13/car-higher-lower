@@ -425,7 +425,7 @@
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  // Cursa zilei: aceeași mașină pentru toți, aleasă de un generator pornit de la dată.
+  // Startul zilei: aceeași mașină pentru toți, aleasă de un generator pornit de la dată.
   const ZI_SANSE = [10, 25, 30, 25, 10];
   const cheieMasina = c => `${c.name.normalize('NFC')}|${c.years}`;
   function creeaza(cars) {

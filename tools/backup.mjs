@@ -1,7 +1,8 @@
 // Backup al bazei FRQ: toate tabelele din `public` și conturile (auth.users, fără parole;
 // intrarea e prin link pe mail), într-un fișier JSON comprimat, în ../../frq-backup (în
 // afara proiectului, deci niciodată în GitHub). Structura tabelelor e în
-// supabase/migrations; aici sunt datele. Păstrează ultimele 8 copii.
+// supabase/migrations; aici sunt datele și programările de pe server. Proba de restaurare:
+// ../../frq-backup/restaurare. Păstrează ultimele 8 copii.
 //   node tools/backup.mjs
 // Tokenul stă în ../.env.frq-supabase (SUPABASE_ACCESS_TOKEN), lângă proiect, nu în el.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, statSync } from 'node:fs';
@@ -30,8 +31,15 @@ for (const t of tabele) {
   date.tabele[t] = randuri;
 }
 const [{ conturi }] = await sql(`select coalesce(json_agg(json_build_object('id', id, 'email', email, 'creat', created_at,
-  'ultima', last_sign_in_at, 'anonim', is_anonymous, 'meta', raw_user_meta_data)), '[]'::json) conturi from auth.users`);
+  'ultima', last_sign_in_at, 'anonim', is_anonymous, 'meta', raw_user_meta_data, 'confirmat', email_confirmed_at)), '[]'::json) conturi from auth.users`);
 date.conturi = conturi;
+// legătura dintre cont și adresa de mail
+const [{ identitati }] = await sql(`select coalesce(json_agg(json_build_object('id', id, 'user_id', user_id, 'provider', provider,
+  'provider_id', provider_id, 'date', identity_data, 'creat', created_at)), '[]'::json) identitati from auth.identities`);
+date.identitati = identitati;
+// programările de pe server; cheile din ele nu se salvează, se pun din nou la restaurare
+date.programari = (await sql('select jobname, schedule, active, command from cron.job order by jobname')).map(j => ({
+  ...j, command: j.command.replace(/("(?:x-[\w-]+|authorization)"\s*:\s*")[^"]*/gi, '$1<CHEIE>') }));
 
 const dir = new URL('../../frq-backup/', import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -48,4 +56,4 @@ if (Object.keys(inapoi.tabele).length !== Object.keys(date.tabele).length || n !
 // ultimele 8
 const toate = readdirSync(dir).filter(f => /^frq-.*\.json\.gz$/.test(f)).sort();
 for (const f of toate.slice(0, Math.max(0, toate.length - 8))) unlinkSync(new URL(f, dir));
-console.log(`Backup: frq-backup/${nume} (${(statSync(new URL(nume, dir)).size / 1024).toFixed(0)} KB) · ${Object.keys(date.tabele).length} tabele, ${n} rânduri, ${conturi.length} conturi`);
+console.log(`Backup: frq-backup/${nume} (${(statSync(new URL(nume, dir)).size / 1024).toFixed(0)} KB) · ${Object.keys(date.tabele).length} tabele, ${n} rânduri, ${conturi.length} conturi, ${date.programari.length} programări`);

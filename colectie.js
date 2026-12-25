@@ -334,8 +334,25 @@
     if (!rez.gata) adaugaExemplar(rez.masina, r, rez.exemplar);
   }
 
-  function inchide() {
+  // Prima mașină epică sau mai bună, într-un garaj fără mail: o singură dată, după ce ai
+  // închis lada (și premiile), îți spunem că e doar pe telefonul ăsta.
+  const SALVARE = 'frq_salvare_propusa';
+  async function propuneSalvarea(masini) {
+    const c = masini.filter(x => x && rar(x) >= 2).sort((a, b) => rar(b) - rar(a))[0];
+    if (!c || store.get(SALVARE, false)) return;
+    let eu = null;
+    try { eu = await FrqCloud.cineSunt(); } catch { return; }
+    if (!eu || !eu.anonim || eu.mailNou) return;
+    // nu peste altă ladă, premii sau altă fereastră
+    while (stare.cutie || document.querySelector('.premii, .overlay:not([hidden])')) await new Promise(g => setTimeout(g, 500));
+    if (store.get(SALVARE, false)) return;
+    store.set(SALVARE, true);
+    if (await Shared.intreaba(I18n.t('{m} e acum doar pe telefonul ăsta. Cu mailul, o ai pe orice telefon.', { m: c.name }), { titlu: 'Salvează-ți garajul', da: 'Pune mailul', nu: 'Mai târziu', primar: 'da' })) location.href = 'index.html#profil';
+  }
+
+  function inchide(propune = false) {
     if (!stare.cutie || !stare.cutie.gata) return;
+    const noua = stare.cutie.r && stare.cutie.r.noua ? stare.cutie.car : null;
     stare.cutie = null;
     $('c-cutie').hidden = true;
     randeazaStare();
@@ -343,7 +360,8 @@
     randeazaColectia();
     randeazaSeturi();
     // misiunea „deschide o ladă” sau un set completat se plătesc acum
-    incarcaTacit();
+    const gata = incarcaTacit();
+    if (propune) gata.then(() => propuneSalvarea([noua]));
   }
 
   // ---------- pachetele ----------
@@ -494,12 +512,14 @@
       <p class="pk-rez">${leg ? `<b class="rar-4">${leg === 1 ? 'O legendară!' : `${leg} legendare!`}</b> · ` : ''}${noi === 1 ? '1 nouă' : `${noi} noi`}${dubl ? ` · ${dubl === 1 ? '1 dublură' : `${dubl} dubluri`}` : ''}</p>
       <div class="pk-act-b">${dubl ? '<button class="btn btn-ghost" type="button" id="c-pk-dubl">Dubluri</button>' : ''}<button class="btn btn-primary" type="button" id="c-pk-ok">Gata</button></div>`;
   }
-  function inchidePachetul() {
+  function inchidePachetul(propune = false) {
     if (!stare.cutie || !stare.cutie.gata) return;
+    const noi = stare.cutie.carti.filter(y => y.x.noua).map(y => y.car);
     stare.cutie = null;
     $('c-pk').hidden = true;
     randeazaStare(); randeazaLazi(); randeazaColectia(); randeazaSeturi();
-    incarcaTacit();
+    const gata = incarcaTacit();
+    if (propune) gata.then(() => propuneSalvarea(noi));
   }
   // apăsarea se simte: cartea se lasă sub deget până ridici degetul
   const apasa = (e, jos) => {
@@ -512,7 +532,7 @@
   $('c-pk').addEventListener('click', e => {
     const cutie = stare.cutie;
     if (!cutie || !cutie.pachet) return;
-    if (e.target.closest('#c-pk-ok')) { inchidePachetul(); return; }
+    if (e.target.closest('#c-pk-ok')) { inchidePachetul(true); return; }
     if (e.target.closest('#c-pk-dubl')) { inchidePachetul(); Shared.mergi('#dubluri'); return; }
     if (e.target.closest('#c-pk-tot')) {
       cutie.carti.map((_, i) => i).filter(i => !cutie.intoarse.has(i)).forEach((i, n) => setTimeout(() => intoarceCartea(i), n * 450));
@@ -531,7 +551,7 @@
 
 
   // ---------- colecția ----------
-  let vazator = null;
+  let vazator = null, vazatorGrila = null;
   function randeazaFiltre() {
     // fără server nu știm ce ai: „–", nu 0, ca să nu pară că ai pierdut mașinile
     const ale = r => (stare.faraServer && !stare.garaj.size ? '–' : [...stare.garaj.values()].filter(g => r < 0 || g.raritate === r).length);
@@ -567,6 +587,11 @@
       </button>`;
     };
     if (vazator) vazator.disconnect();
+    const PRIMELE = 24, BUCATA = 30;
+    const grila = $('c-grid');
+    grila.innerHTML = lista.length ? lista.slice(0, PRIMELE).map(card).join('') : '<p class="col-gol">Nicio mașină aici încă. Deschide o ladă.</p>';
+    // pagina derulează în `body`, nu în fereastră: fără el, avansul de mai jos nu se aplică
+    const cine = () => (document.body.scrollHeight > document.body.clientHeight + 1 ? document.body : null);
     const incarcaImg = img => { img.src = img.dataset.src; img.removeAttribute('data-src'); wirePhotos(img.closest('.col-c-f')); };
     const urmareste = el => {
       const imgs = el.querySelectorAll('img[data-src]');
@@ -578,23 +603,27 @@
         if (!x.isIntersecting) return;
         vazator.unobserve(x.target);
         incarcaImg(x.target);
-      }), { rootMargin: '400px 0px' });
+      }), { root: cine(), rootMargin: '400px 0px' });
     }
-    // Grila are toate mașinile (~700): primele se văd pe loc, restul se adaugă pe
-    // bucăți, între cadre, ca Garajul să se deschidă imediat și pe un telefon lent.
-    const rand = ++stare.grilaNr, PRIMELE = 24, BUCATA = 30;
-    const grila = $('c-grid');
-    grila.innerHTML = lista.length ? lista.slice(0, PRIMELE).map(card).join('') : '<p class="col-gol">Nicio mașină aici încă. Deschide o ladă.</p>';
+    // Grila are toate mașinile (~700): se desenează doar cât s-a derulat, cu vreo trei ecrane
+    // în avans. Desenate toate la deschidere, țineau telefoanele mai slabe ocupate ~2 secunde.
     urmareste(grila);
     let i = PRIMELE;
-    const maiDeparte = () => {
-      if (rand !== stare.grilaNr || i >= lista.length) return;
+    if (vazatorGrila) vazatorGrila.disconnect();
+    const maiPune = () => {
       grila.insertAdjacentHTML('beforeend', lista.slice(i, i + BUCATA).map(card).join(''));
       [...grila.children].slice(i).forEach(urmareste);
       i += BUCATA;
-      setTimeout(maiDeparte, 16);
     };
-    setTimeout(maiDeparte, 16);
+    if (!('IntersectionObserver' in window)) { while (i < lista.length) maiPune(); return; }
+    vazatorGrila = new IntersectionObserver(intrari => {
+      if (!intrari.some(x => x.isIntersecting)) return;
+      vazatorGrila.disconnect();
+      if (i >= lista.length) return;
+      maiPune();
+      vazatorGrila.observe(grila.lastElementChild);   // încă aproape? se cheamă din nou singur
+    }, { root: cine(), rootMargin: '3000px 0px' });
+    if (i < lista.length) vazatorGrila.observe(grila.lastElementChild);
   }
 
   // ---------- o mașină din garaj: tuning ----------
@@ -1089,7 +1118,7 @@
     $('c-bani').innerHTML = `
       <p class="label">În fiecare zi</p>
       <ul class="col-bani-l">
-        ${rand('Provocarea zilei', `+${E.mil(E.RECOMPENSE.provocare)} fiecare`, 'Sus sau jos, În ordine, Cursa zilei, Duel de cărți și Geamănul. Pe lângă banii partidei, la final, în afara plafonului. Plus 1 mil. pe zi de serie, cel mult 10.', 'index.html')}
+        ${rand('Provocarea zilei', `+${E.mil(E.RECOMPENSE.provocare)} fiecare`, 'Sus sau jos, În ordine, Startul zilei, Duel de cărți și Geamănul. Pe lângă banii partidei, la final, în afara plafonului. Plus 1 mil. pe zi de serie, cel mult 10.', 'index.html')}
         ${rand('Seria de zile', 'Pachet Sport', `La fiecare ${E.RECOMPENSE.pachetSerie} zile la rând cu provocarea zilei, un pachet de 5 mașini gratis.`, 'index.html')}
         ${rand('Misiunile zilei', `${Math.min(...M)}-${Math.max(...M)} mil.`, 'Pe loc, când termini misiunea.', 'colectie.html#misiuni')}
       </ul>
@@ -1230,7 +1259,7 @@
   $('c-teme').addEventListener('click', laClicLada);
   $('c-sari').addEventListener('click', arata);
   $('c-rev').addEventListener('click', async e => {
-    if (e.target.closest('#c-rev-ok')) { inchide(); return; }
+    if (e.target.closest('#c-rev-ok')) { inchide(true); return; }
     // mașina nouă: o vezi în fișă sau o duci direct pe pistă
     if (e.target.closest('#c-rev-vezi')) {
       const m = stare.cutie && stare.cutie.r && stare.cutie.r.masina;

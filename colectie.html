@@ -6,7 +6,16 @@
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
   <title>Garajul meu | FRQ</title>
-  <meta name="description" content="Colecția ta de mașini din jocurile FRQ: deschizi lăzi cu milioanele câștigate la provocările zilei și strângi toate cele 685 de mașini.">
+  <meta name="description" content="Colecția ta de mașini din jocurile FRQ: deschizi lăzi cu milioanele câștigate la provocările zilei și le strângi pe toate.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jocuri FRQ">
+  <meta property="og:title" content="Garajul meu">
+  <meta property="og:description" content="Deschizi lăzi, strângi mașini reale și alergi cu ele.">
+  <meta property="og:url" content="https://frincu13.github.io/car-higher-lower/colectie.html">
+  <meta property="og:image" content="https://frincu13.github.io/car-higher-lower/img/og-garajul-meu.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://thumb.wikimedia.org" crossorigin>
   <link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,8 +23,8 @@
   <meta name="theme-color" content="#0a0a0c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="img/icon-192.png">
-  <script src="ecran.js?v=272"></script>
-  <link rel="stylesheet" href="styles.css?v=272">
+  <script src="ecran.js?v=273"></script>
+  <link rel="stylesheet" href="styles.css?v=273">
 </head>
 <body class="drg col are-tabbar">
   <main class="ecrane">
@@ -38,16 +47,18 @@
         </div>
         <div class="loc-gazda" id="c-loc"></div>
         <p class="col-puncte" id="c-puncte" hidden></p>
-        <div class="col-fara-semnal" id="c-fara-semnal" role="status" hidden><p><b>Fără semnal.</b> Mașinile și banii tăi sunt în siguranță, pe server; garajul se încarcă când revine internetul.</p><button class="btn btn-ghost" type="button">Încearcă din nou</button></div>
         <p class="col-rost">Mașinile tale aleargă în <a href="cursa.html">Cursă</a> și în <a href="drag.html?online">Startul</a>.</p>
       </header>
 
       <!-- Lada: un buton și la ce folosește mașina; dedesubt mașinile tale, pe file -->
+      <div class="col-loc-lada">
       <a class="col-lada" href="#lazi" id="c-lada">
         <img src="img/hub-garaj-640.webp" alt="" decoding="async">
         <span class="col-lada-gratis" id="c-lada-gratis" hidden></span>
         <span class="col-lada-t"><b>Deschide<br>o ladă</b><span>O mașină reală. Aleargă cu ea în Cursa și joac-o în Duel de cărți.</span><i class="btn btn-primary" id="c-lada-pret">De la 1,5 mil.</i></span>
       </a>
+      <div class="col-fara-semnal" id="c-fara-semnal" role="status" hidden><p><b>Fără semnal.</b> Mașinile și banii tăi sunt în siguranță, pe server; garajul se încarcă când revine internetul.</p><button class="btn btn-ghost" type="button">Încearcă din nou</button></div>
+      </div>
       <div class="col-file" role="tablist" aria-label="Garajul meu" id="c-file">
         <button type="button" role="tab" data-fila="colectie">Mașini</button>
         <button type="button" role="tab" data-fila="seturi">Seturi</button>
@@ -139,20 +150,20 @@
     <div class="pk-act" id="c-pk-act"></div>
   </div>
 
-  <script src="i18n.js?v=272"></script>
-  <script src="data/cars.js?v=272"></script>
-  <script src="data/cursa-scoruri.js?v=272"></script>
-  <script src="cursa-model.js?v=272"></script>
-  <script src="shared.js?v=272"></script>
-  <script src="sponsori.js?v=272"></script>
-  <script src="reguli.js?v=272"></script>
-  <script src="sunete.js?v=272"></script>
-  <script src="drag-model.js?v=272"></script>
-  <script src="carti-model.js?v=272"></script>
-  <script src="economie.js?v=272"></script>
-  <script src="seturi.js?v=272"></script>
-  <script src="frq-cloud.js?v=272"></script>
-  <script src="cont.js?v=272"></script>
-  <script src="colectie.js?v=272"></script>
+  <script src="i18n.js?v=273"></script>
+  <script src="data/cars.js?v=273"></script>
+  <script src="data/cursa-scoruri.js?v=273"></script>
+  <script src="cursa-model.js?v=273"></script>
+  <script src="shared.js?v=273"></script>
+  <script src="sponsori.js?v=273"></script>
+  <script src="reguli.js?v=273"></script>
+  <script src="sunete.js?v=273"></script>
+  <script src="drag-model.js?v=273"></script>
+  <script src="carti-model.js?v=273"></script>
+  <script src="economie.js?v=273"></script>
+  <script src="seturi.js?v=273"></script>
+  <script src="frq-cloud.js?v=273"></script>
+  <script src="cont.js?v=273"></script>
+  <script src="colectie.js?v=273"></script>
 </body>
 </html>

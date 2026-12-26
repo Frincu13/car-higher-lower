@@ -6297,10 +6297,10 @@ body.draft #screen-setup > .start > h1.logo span, body.gsp #screen-setup > .star
 #ecran-meniu:not([hidden]), #ecran-jocuri:not([hidden]), .hub .st:not([hidden]),
 #screen-setup.is-active > .start, #screen-start.is-active > .start,
 body.col .col-wrap, .screen.is-active > .start.drg-end, #screen-results.is-active, #screen-end.is-active, #screen-final.is-active {
-  animation: ecran-in .22s cubic-bezier(.2, .8, .2, 1) both;
+  animation: ecran-in .22s cubic-bezier(.2, .8, .2, 1) backwards;
 }
 /* în Garaj, fiecare pagină dinăuntru intră la fel */
-body.col[data-pas]:not([data-pas=""]) .col-sec { animation: ecran-in .22s cubic-bezier(.2, .8, .2, 1) both; }
+body.col[data-pas]:not([data-pas=""]) .col-sec { animation: ecran-in .22s cubic-bezier(.2, .8, .2, 1) backwards; }
 
 /* Reacția la apăsare: rândurile se luminează, cardurile se strâng puțin */
 .hub-r, .mj-r, .azi-r, .azi-chip, .tabbar a { -webkit-tap-highlight-color: transparent; }
@@ -6395,7 +6395,7 @@ body.are-mf[data-mf="tema"] [data-mf-pas]:not([data-mf-pas~="tema"]) { display: 
 /* în pași nu e nevoie de Start: pornești din meniu */
 body.are-mf #screen-setup .start-actions { display: none !important; }
 body.are-mf:not([data-mf=""]) #screen-setup > .start { padding-top: 16px; }
-body.are-mf:not([data-mf=""]) #screen-setup > .start > [data-mf-pas] { animation: ecran-in .2s ease both; }
+body.are-mf:not([data-mf=""]) #screen-setup > .start > [data-mf-pas] { animation: ecran-in .2s ease backwards; }
 
 /* ================= Lustruire 3 ================= */
 /* camerele cu un prieten: poza jocului sus, ca în meniul lui */
@@ -7254,3 +7254,21 @@ body.cam #screen-setup > .start > .skew-bar { display: none; }
 .premii-act:has([data-lada]) { grid-auto-flow: row; grid-template-columns: auto minmax(0, 1fr); }
 .premii-act:has([data-lada]) .btn { padding-inline: 12px; white-space: nowrap; }
 @media (max-width: 359px) { .premii-act:has([data-lada]) .btn { padding-inline: 8px; font-size: 12px; letter-spacing: .03em; } }
+
+/* ================= Trecerea din 27.12.2026 ================= */
+/* „Fără semnal” ia locul lăzii (fără server nu se poate deschide), așa că nimic nu se mută;
+   în paginile dinăuntru ale Garajului stă fix, deasupra barei de jos. */
+.col-loc-lada { display: grid; margin-top: 12px; max-width: 680px; }
+.col-loc-lada > * { grid-area: 1 / 1; min-width: 0; margin-top: 0; }
+.col-loc-lada:has(> .col-fara-semnal:not([hidden])) > .col-lada { visibility: hidden; }
+.col-loc-lada > .col-fara-semnal { position: relative; z-index: 2; max-width: none; align-content: center; }
+body.col[data-pas=""] .col-loc-lada { max-width: none; }
+body.col:not([data-pas=""]) .col-loc-lada { margin: 0; }
+body.col:not([data-pas=""]) .col-loc-lada > .col-fara-semnal { position: fixed; z-index: 7; left: 16px; right: 16px; bottom: calc(var(--tabbar-tot) + 12px); max-width: 640px; margin-inline: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+@media (min-width: 1000px) and (min-height: 561px), (orientation: landscape) and (max-height: 520px) {
+  body.col[data-pas=""] .col-wrap > .col-loc-lada { grid-column: 2; grid-row: 1; align-self: end; margin-top: 0; }
+}
+/* Camera: antetul are aceeași înălțime cu și fără bara de jos */
+@media (max-width: 760px) { body.cam .brand-bar { height: calc(69px + var(--sa-sus)); padding-top: var(--sa-sus); padding-bottom: 0; } }
+@media (max-width: 760px) and (max-height: 700px) { body.cam .brand-bar { height: calc(55px + var(--sa-sus)); } }
+@media (min-width: 761px) and (min-height: 521px) { body.cam .brand-bar { height: calc(73px + var(--sa-sus)); padding-top: var(--sa-sus); padding-bottom: 0; } }

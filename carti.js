@@ -65,16 +65,16 @@
     const pozaMare = x => (x ? thumbHTML({ ...masina(x), image: String(masina(x).image || '').replace(/\/\d+px-/, '/960px-') }) : Shared.pozaDin('crt'));
     Shared.monteazaHub($('k-meniu'), {
       bara: [
-        { id: 'bot', titlu: 'Botul', val: NIVELE[st.nivel].nume },
+        { id: 'bot', titlu: 'Botul', ales: st.nivel, opt: NIVELE.map((n, i) => ({ v: i, n: n.nume, niv: i + 1 })), alege: v => { st.nivel = v; store.set('crt_bot', v); randeazaMeniu(); } },
         { id: 'cum', titlu: 'Cum se joacă' },
       ],
       loc: { joc: 'carti' },
-      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Duel de cărți', sub: 'Primul la 5 runde', buton: 'Joacă', poza: pozaMare(cap[0]) },
+      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Duel de cărți', sub: 'Primul la 5 runde', buton: 'Joacă', scena: Scene.carti(cap[0] && masina(cap[0]), cap[0] ? cap[0].r : 4) },
       dale: [
-        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine e alt pachet.' : `${bani(2)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · același pachet`, insigna: ziFacuta() ? '' : 'Azi', poza: Shared.pozaDin('crt-zi') },
-        { id: 'pachet', titlu: 'Pachetul tău', sub: p.carti.length ? `${p.carti.length} din garaj${p.imprumut ? `, ${p.imprumut} împrumutate` : ''} · câte 4 pe raritate` : 'Mașini împrumutate până ai garajul tău', poza: pozaMare(cap[1]) },
-        { id: 'online', titlu: 'Contra unui jucător', sub: 'Cineva online, pachet contra pachet', poza: Shared.pozaDin('crt-online') },
-        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Cameră online, fiecare cu pachetul lui', poza: Shared.pozaDin('crt-prieten') },
+        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi' : `${bani(2)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil.`, insigna: ziFacuta() ? '' : 'Azi', poza: Shared.pozaDin('crt-zi') },
+        { id: 'pachet', titlu: 'Pachetul tău', sub: p.carti.length ? `${p.carti.length} din garaj` : 'De împrumut', poza: pozaMare(cap[1]) },
+        { id: 'online', titlu: 'Contra unui jucător', sub: 'Găsește pe cineva', poza: Shared.pozaDin('crt-online') },
+        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Online, cu cod', poza: Shared.pozaDin('crt-prieten') },
       ],
     });
   }

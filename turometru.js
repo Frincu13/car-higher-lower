@@ -452,7 +452,6 @@
     $('stage').className = `turo-stage phase-${state.phase}`;
     $('stage').innerHTML = html;
     wirePhotos($('stage'));
-    $('stage').querySelectorAll('.art-credit a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     const svg = $('stage').querySelector('svg.gauge');
     if (svg) {
       const gauge = Gauge(svg);

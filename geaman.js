@@ -33,17 +33,17 @@
     const poza = () => UI.poza(G.pool[Math.floor(r() * G.pool.length)], 960);
     Shared.monteazaHub($('g-meniu'), {
       bara: [
-        { id: 'bot', titlu: 'Botul', val: NIVELE[st.nivel].nume },
-        { id: 'timp', titlu: 'Timp', val: st.faraTimp ? 'Fără' : '45 s' },
-        { id: 'runde', titlu: 'Runde', val: String(st.runde) },
+        { id: 'bot', titlu: 'Botul', ales: st.nivel, opt: NIVELE.map((n, i) => ({ v: i, n: n.nume, niv: i + 1 })), alege: v => { st.nivel = v; store.set('gm_bot', v); randeazaMeniu(); } },
+        { id: 'timp', titlu: 'Timp', jum: true, ales: st.faraTimp, opt: [{ v: false, n: '45 s' }, { v: true, n: 'Fără' }], alege: v => { st.faraTimp = v; store.set('gm_fara_timp', v); randeazaMeniu(); } },
+        { id: 'runde', titlu: 'Runde', jum: true, ales: st.runde, opt: [{ v: 3, n: '3' }, { v: 5, n: '5' }], alege: v => { st.runde = v; store.set('gm_runde', v); randeazaMeniu(); } },
         { id: 'cum', titlu: 'Cum se joacă' },
       ],
       loc: { joc: 'geaman' },
-      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Geamănul', sub: `${st.runde} mașini, câte trei gemeni`, buton: 'Joacă', poza: poza() },
+      erou: { id: 'joaca', bani: `+${bani(st.nivel)} mil. victoria`, titlu: 'Geamănul', sub: `${st.runde} mașini, câte trei gemeni`, buton: 'Joacă', scena: Scene.geaman() },
       dale: [
-        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi. Mâine alte mașini.' : `${bani(1, GM.RUNDE)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil. · aceleași mașini`, insigna: ziFacuta() ? '' : 'Azi', poza: poza() },
-        { id: 'online', titlu: 'Contra unui jucător', sub: 'Cineva online, aceleași mașini', poza: poza() },
-        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Cameră online, cu cod', poza: poza() },
+        { id: 'zi', titlu: 'Provocarea zilei', sub: ziFacuta() ? 'Făcută azi' : `${bani(1, GM.RUNDE)} + ${window.Economie ? Economie.RECOMPENSE.provocare : 5} mil.`, insigna: ziFacuta() ? '' : 'Azi', poza: poza() },
+        { id: 'online', titlu: 'Contra unui jucător', sub: 'Găsește pe cineva', poza: poza() },
+        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Online, cu cod', poza: poza() },
       ],
     });
   }

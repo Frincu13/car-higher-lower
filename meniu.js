@@ -17,7 +17,7 @@
     if (da && !grila.childElementCount) {
       cards.forEach((card, i) => {
         const a = document.createElement('a');
-        a.href = card.querySelector('.game-cta').href;
+        a.href = (card.querySelector('.game-opt') || card.querySelector('.game-cta')).href;
         const img = document.createElement('img');
         img.alt = '';
         img.src = card.querySelector('source').srcset.split(' ')[0];
@@ -222,7 +222,7 @@
       const PAS = {
         partida: { titlu: 'Sus sau jos', sub: 'Care mașină are mai mult? Un minut.', href: 'sus-sau-jos.html?online&provocare', bani: `+${milT(PROV_MIL)}` },
         lada: { titlu: 'Prima ladă', sub: 'O mașină reală, a ta.', href: 'colectie.html#lazi', buton: 'Deschide', bani: gratis ? 'gratis' : '' },
-        startul: { titlu: 'Cursa', sub: 'Aleargă cu mașina ta.', href: 'cursa.html', buton: 'Aleargă' },
+        startul: { titlu: 'Cursa', sub: 'Aleargă cu mașina ta.', href: 'cursa.html?joaca', buton: 'Aleargă' },
       };
       const EROU_PAS = PAS[urm.id] || { titlu: urm.text, sub: '', href: urm.link };
       puneErou({ k: ['Primul pas', 'Pasul 2', 'Ultimul pas'][i] || 'Primii pași', poza: pozaPentru(EROU_PAS.href), ...EROU_PAS });
@@ -239,12 +239,15 @@
     const zi = Math.floor(Date.now() / 864e5) % PROVOCARI.length;
     const prov = [...PROVOCARI.slice(zi), ...PROVOCARI.slice(0, zi)].find(([k]) => !ziFacuta(k));
     const mis = misiuni.find(m => !m.gata);
+    // butonul mare spune „Joacă”, deci pornește jocul (?joaca, shared.js). Startul rămâne la meniu:
+    // misiunile lui pot cere un duel, nu cursa pe care o pornește butonul de acolo.
+    const direct = l => (/^(cursa|carti|geaman)\.html$/.test(l) ? `${l}?joaca` : /^(sus-sau-jos|ordine)\.html\?online$/.test(l) ? `${l}&joaca` : l);
     const cupa = azi && azi.cupa && azi.cupa.azi && !azi.cupa.inscris;
     const erou = prov ? { id: `p:${prov[0]}`, k: 'Provocarea zilei', titlu: prov[1], sub: 'Aceleași mașini pentru toți', href: prov[2], bani: `+${milT(PROV_MIL)}` }
-      : mis ? { id: `m:${mis.text}`, k: 'Misiunea zilei', titlu: mis.text, sub: '', href: mis.link, bani: `+${milT(mis.mil)}` }
+      : mis ? { id: `m:${mis.text}`, k: 'Misiunea zilei', titlu: mis.text, sub: '', href: direct(mis.link), bani: `+${milT(mis.mil)}` }
         : gratis ? { id: 'lada', k: 'Garajul meu', titlu: gratis === 1 ? 'Lada gratis' : `${gratis} lăzi gratis`, sub: 'O mașină reală, a ta.', href: 'colectie.html#lazi', buton: 'Deschide' }
           : cupa ? { id: 'cupa', k: 'E deschisă azi', titlu: 'Cupa de duminică', sub: 'În Cursa, aceeași mașină pentru toți', href: 'cursa.html#cupa', buton: 'Aleargă' }
-            : { id: 'rec', k: 'Ai făcut tot azi', titlu: 'Sus sau jos', sub: 'Bate-ți recordul', href: 'sus-sau-jos.html?online' };
+            : { id: 'rec', k: 'Ai făcut tot azi', titlu: 'Sus sau jos', sub: 'Bate-ți recordul', href: direct('sus-sau-jos.html?online') };
     puneErou({ ...erou, poza: pozaPentru(erou.href) });
     document.getElementById('azi-t').textContent = 'Azi';
     document.getElementById('azi-nr').textContent = '';

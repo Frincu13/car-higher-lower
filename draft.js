@@ -170,7 +170,6 @@
     const pairKey = state.pair.map(c => c.id).join();
     if (box.dataset.pair !== pairKey) {
       box.dataset.pair = pairKey;
-      // A div, not a <button>: the photo credit link inside must stay a valid link.
       box.innerHTML = state.pair.map((car, i) => `
         <div role="button" tabindex="0" class="pick-card" data-car="${i}">
           ${artHTML(car)}
@@ -182,7 +181,6 @@
           </span>
         </div>`).join('');
       wirePhotos(box);
-      box.querySelectorAll('.art-credit').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     }
     box.className = `pick-cars phase-${state.phase}`;
     box.querySelectorAll('.pick-card').forEach((el, i) => {

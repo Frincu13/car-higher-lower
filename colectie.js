@@ -320,7 +320,6 @@
       <div class="drg-rev-foto"><img class="art-photo" src="${esc(c.image)}" alt="" decoding="async" crossorigin="anonymous" referrerpolicy="no-referrer"></div>
       <p class="drg-rev-n"><b>${esc(brandOf(c.name))}</b> ${esc(modelOf(c.name) || c.name)}</p>
       <p class="drg-rev-t">${rez.noua ? pi(c) : 'O aveai deja.'}</p>
-      <p class="drg-rev-c">Foto: ${esc(c.credit)}, ${esc(c.license)}</p>
       ${rez.noua ? `<div class="col-rev-act"><button class="btn btn-primary" type="button" id="c-rev-cursa">Încearc-o în Cursa</button>
         <div class="col-rev-2"><button class="btn btn-ghost" type="button" id="c-rev-vezi">Vezi mașina</button><button class="btn btn-ghost" type="button" id="c-rev-ok">Mai departe</button></div></div>` : butoaneDublura(c, 'col-dubl-rev')}`;
     wirePhotos($('c-rev'));

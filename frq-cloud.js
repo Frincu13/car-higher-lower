@@ -1097,7 +1097,7 @@ window.FrqCloud = (() => {
   function continutLoc(joc, cat) {
     const x = locuri[`${joc}:${cat}`], stiu = areCont() && x && x.zi === ziua() ? x : null, loc = stiu && stiu.loc;
     return `<span class="loc-i${loc && loc < 4 ? ` is-${loc}` : ''}">${window.Shared ? Shared.icon('cls') : ''}</span>
-      <span class="loc-t"><b>Clasament</b><small>${!loc && (stiu || !areCont()) ? LOC[joc].cum : LOC[joc].ce(cat)}</small></span>
+      <span class="loc-t"><b>Clasament</b><small${loc ? ' class="loc-ce"' : ''}>${!loc && (stiu || !areCont()) ? LOC[joc].cum : LOC[joc].ce(cat)}</small>${loc ? `<small class="loc-mic">Locul ${loc} din ${stiu.total}</small>` : ''}</span>
       ${loc ? `<span class="loc-r"><b>Locul ${loc}</b><small>din ${stiu.total}</small></span>` : ''}
       <svg class="hub-r-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
   }

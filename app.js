@@ -497,23 +497,24 @@
     const best = bestOf(state.choice, ONLINE || state.timed);
     const joaca = {
       id: 'joaca', bani: ONLINE ? '1 mil. la 2 corecte' : '',
-      titlu: numeCat(state.choice), sub: best && best.score ? `Recordul tău: ${best.score}` : 'Care e mai mare? Sus sau jos.', buton: 'Joacă', poza: Shared.pozaDin('ssj'),
+      titlu: numeCat(state.choice), sub: best && best.score ? `Recordul tău: ${best.score}` : 'Mai mult sau mai puțin?', buton: 'Joacă', scena: Scene.susJos(state.choice),
     };
+    const catAles = { id: 'cat', titlu: 'Ce compari', ales: state.choice, opt: [MIX, ...CAT_KEYS].map(k => ({ v: k, n: k === 'accel' ? '0-100' : numeCat(k) })), alege: k => { state.choice = k; store.set('hl_cat', k); renderCategories(); randeazaMeniu(); } };
     Shared.monteazaHub($('hl-meniu'), ONLINE ? {
-      bara: [{ id: 'cat', titlu: 'Categoria', val: numeCat(state.choice) }],
+      bara: [catAles],
       loc: { joc: 'sus-sau-jos', cat: state.choice },
       erou: joaca,
       dale: [
-        { id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil. · aceleași mașini pentru toți', insigna: 'Azi', poza: Shared.pozaDin('ssj-zi') },
-        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil. dacă câștigi', poza: Shared.pozaDin('ssj-prieten') },
-        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Contra botului sau 1 la 1', href: 'sus-sau-jos.html' },
+        { id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil.', insigna: 'Azi', poza: Shared.pozaDin('ssj-zi') },
+        { id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil.', poza: Shared.pozaDin('ssj-prieten') },
+        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Bot sau 1 la 1', href: 'sus-sau-jos.html' },
       ],
     } : {
-      bara: [{ id: 'cat', titlu: 'Categoria', val: numeCat(state.choice) }, { id: 'ceas', titlu: 'Cronometru', val: state.timed ? '10 s' : 'Oprit' }],
+      bara: [catAles, { id: 'ceas', titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: '10 s' }], alege: v => { state.timed = v; store.set('hl_timer', v); renderTimer(); renderCategories(); randeazaMeniu(); } }],
       erou: joaca,
       dale: [
         { id: 'bot', titlu: 'Contra botului', sub: `Pe rând, cu ${BOT}`, poza: Shared.pozaDin('ssj-zi') },
-        { id: 'duo', titlu: '1 la 1', sub: 'Pe rând, pe același telefon', poza: Shared.pozaDin('ssj-duo') },
+        { id: 'duo', titlu: '1 la 1', sub: 'Un telefon, pe rând', poza: Shared.pozaDin('ssj-duo') },
       ],
     });
   }

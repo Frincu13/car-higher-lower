@@ -1440,65 +1440,199 @@ function pozaIntro(joc) {
 // se face pe bucăți, după ce s-a văzut ecranul, iar bara arată cât s-a făcut. Un pas poate adăuga alți pași
 // (`incepe` pune câte unul pe adversar). `min`: între etapele calificării, doar cât e nevoie.
 function cuIncarcare(fa, min) { Shared.incarcare({ joc: 'cursa', titlu: 'Pregătim pista', pasi: [fa], min }); }
-function ecranStart() {
-  opresteIntro(); START = null; WK = null; FANT = null;
-  const g = garajulMeu(), sc = CM.scor(aleasa.c, aleasa.nivel), ture = E ? E.CURSA.ture : 5;
-  const c = PR.cupa, carCupa = c && c.masina && DUPA_CHEIE.get(c.masina);
-  const subCupa = !c ? 'Duminica, fără intrare' : !c.deschisa ? `Duminică · ${E.CUPA.premii[0]} mil. și mașina` : c.eu && c.eu.timp != null ? `Azi · locul ${c.eu.loc} · ${fT(c.eu.timp / 1000)}` : `Azi · ${c.incercari - (c.eu ? c.eu.folosite : 0)} încercări`;
-  $('ov').innerHTML = Shared.hub({
-    loc: E ? { joc: 'cursa', cat: clasaMea() } : null,
-    erou: { id: 'weekend', bani: E ? `până la ${E.CURSA.bani[0]} mil.` : '', titlu: 'Cursa', sub: `${aleasa.c.name} · calificare și ${ture} tururi`, buton: 'Aleargă', poza: fotoMare(aleasa.c) },
-    // trei grupuri: ce mai poți juca, cu ce și contra cui, și ce e online
-    grupuri: [
-      { titlu: 'Joacă', randuri: [
-        { id: 'doarcalif', icon: 'ceas', titlu: 'Doar calificare', sub: 'Fără cursă' },
-        { id: 'antren', icon: 'runde', titlu: 'Antrenament', sub: 'Singur, cu fantoma ta' },
-      ] },
-      { titlu: 'Setări', randuri: [
-        { id: 'masina', icon: 'garaj', titlu: 'Mașina ta', sub: aleasa.imprumut ? 'De împrumut' : `${aleasa.c.name}${aleasa.nivel ? ' · tunată' : ''}`, val: `${sc.clasa} ${sc.v}` },
-        { id: 'dif', icon: 'bot', titlu: 'Adversarii', sub: DIF[dif].sub, val: DIF[dif].n },
-        { id: 'calif', icon: 'ceas', titlu: 'Calificarea', sub: SES.calif === 'lunga' ? 'Ieșiți pe rând de la boxe, cu trafic' : 'Un tur, cu fantoma celui din față', val: SES.calif === 'lunga' ? 'Q1 · Q2 · Q3' : 'Un tur' },
-      ] },
-      { titlu: 'Online', randuri: E ? [
-        { id: 'prieteni', icon: 'prieteni', titlu: 'Cu prietenii', sub: CAMR ? `Camera ${CAMR.cod}` : 'Live sau cu cod' },
-        { id: 'cupa', titlu: 'Cupa de duminică', sub: subCupa, poza: carCupa ? fotoMica(carCupa) : null, icon: 'cupa' },
-        { id: 'sapt', icon: 'zi', titlu: 'Turul săptămânii', sub: aleasa.imprumut ? `Cu mașina ta · ${E.CURSA.sapt.premii[0]} mil. pe clasă` : `Clasa ${clasaMea()} · premii luni` },
-      ] : [] },
-    ],
-  });
-  if (window.Shared && Shared.wirePhotos) Shared.wirePhotos($('ov'));
-  $('ov').classList.add('meniu-hub');
-  $('ov').dataset.ecran = 'meniu'; adresa('');
-  $('ov').style.display = 'flex';
-  $('ov').querySelectorAll('[data-mj]').forEach(x => x.onclick = () => {
-    const k = x.dataset.mj;
-    if (k === 'weekend') { SES.mod = 'complet'; cuIncarcare(incepe); }
-    else if (k === 'doarcalif') { SES.mod = 'calif'; cuIncarcare(incepe); }
-    else if (k === 'antren') { SES.mod = 'antren'; cuIncarcare(incepe); }
-    else if (k === 'calif') { SES.calif = SES.calif === 'lunga' ? 'scurta' : 'lunga'; ecranStart(); }
-    else if (k === 'dif') { dif = (dif + 1) % DIF.length; try { localStorage.setItem('frq_cursa_dif', dif); } catch { /* fără stocare */ } ecranStart(); }
-    else if (k === 'masina') ecranMasini();
-    else if (k === 'prieteni') ecranPrieteni();
-    else if (k === 'cupa') ecranCupa();
-    else if (k === 'sapt') ecranSapt();
-  });
+// ---------- meniul: standul mașinii ----------
+// Nu o listă de rânduri: mașina stă mare sus și o schimbi din săgeți (sau trăgând de ea), cu
+// cifrele ei pe pistă; sub ea cele cinci piese, fiecare cu nivelul ei; apoi cum alergi, cu cine
+// și Aleargă. Jos, ce e online. Fiecare lucru are mereu același loc.
+const ICON_PIESE = [
+  '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+  '<path d="M20 4C12.5 4 7.5 8.5 7 15.5L4 20"/><path d="M20 4c.4 7-4.5 12-12.5 12M10.5 12H16"/>',
+  '<path d="M5 10h3V7h7l3 3h3v7h-4l-2 2H8l-3-3zM2 11v4M8.5 4h6M11.5 4v3"/>',
+  '<circle cx="5" cy="4.5" r="1.8"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="19" cy="4.5" r="1.8"/><circle cx="5" cy="19.5" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><path d="M5 6.3v11.4M12 6.3v11.4M19 6.3V12H5"/>',
+  '<rect x="7" y="8" width="10" height="13" rx="3"/><path d="M10 8V5h4v3M9 3h6M12.8 11l-2.3 3.8h3l-2.3 3.7"/>',
+];
+const ICON_MOD = {
+  cursa: '<path d="M5 21V4M5 4h14v9H5M9.7 4v9M14.3 4v9M5 8.5h14"/>',
+  weekend: '<rect x="4" y="5" width="16" height="15"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2L16 13"/>',
+  calif: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.8M9.5 3h5"/>',
+  antren: '<path d="M4.5 10A8 8 0 0 1 18.4 7.2L20 9M20 4.5V9h-4.5M19.5 14A8 8 0 0 1 5.6 16.8L4 15M4 19.5V15h4.5"/>',
+};
+const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const MODURI = [
+  { id: 'cursa', n: 'Cursă', mod: 'complet', calif: 'scurta', sub: () => (E ? `până la ${E.CURSA.bani[0]} mil.` : '') },
+  { id: 'weekend', n: 'Weekend', mod: 'complet', calif: 'lunga', sub: () => 'Q1, Q2, Q3 și cursa' },
+  { id: 'calif', n: 'Calificare', mod: 'calif', calif: 'scurta', sub: () => 'un tur, fără cursă' },
+  { id: 'antren', n: 'Antrenament', mod: 'antren', calif: 'scurta', sub: () => 'singur, cu fantoma ta' },
+];
+let modAles = 'cursa', piesaD = null;
+const modul = () => MODURI.find(m => m.id === modAles);
+// ce face fiecare piesă, pe scurt, și ce cifră mișcă
+const FACE = ['Virezi și frânezi mai bine', 'Mai ușoară, mai rapidă peste tot', 'Accelerație și viteză maximă', 'Ieși mai repede din viraje lente', 'O secundă de nitro pe nivel'];
+const TUR_REF = CM.circuit(CM.REFERINTA), timpTur = (c, n) => CM.timpTur(CM.parametri(c, n), TUR_REF);
+function cifre(c, niv) {
+  const p = CM.parametri(c, niv); let v = 0, s = 0;
+  while (v < 27.78 && s < 30) { v += Math.max(0, CM.acc(p, v)) * .01; s += .01; }
+  const z = (x, k = 1) => x.toFixed(k).replace('.', VIRG), pr = x => Math.max(6, Math.min(100, x * 100));
+  const vir = Math.min(10, Math.max(0, (p.alat - 10.5) / .85)), fr = Math.min(10, Math.max(0, (p.abr - 8) / .7));
+  return [['km/h', `${Math.round(p.vmax * 3.6)}`, pr((p.vmax * 3.6 - 140) / 300)], ['0-100', `${z(s)} s`, pr((12 - s) / 10)], ['Viraje', z(vir), pr(vir / 10)], ['Frâne', z(fr), pr(fr / 10)]];
 }
-// alegi mașina din garaj (cea mai tunată copie a fiecărei mașini)
+const tablou = (c, niv, urm = null) => {
+  const a = cifre(c, niv), b = urm != null ? cifre(c, urm) : a;
+  return `<span class="cg-cif">${a.map((x, i) => `<span class="${b[i][1] !== x[1] ? 'creste' : ''}"><small>${x[0]}</small><b>${b[i][1]}</b><i><s style="width:${b[i][2]}%"></s><u style="width:${x[2]}%"></u></i></span>`).join('')}</span>`;
+};
+const pipi = n => `<span class="cg-pip">${[0, 1, 2, 3, 4].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
+// scena 3D se reface puțin după ce te-ai oprit din schimbat mașini, ca săgețile să răspundă pe loc
+let scenaT = 0;
+const scenaAcum = () => { if (!scenaT) return; clearTimeout(scenaT); scenaT = 0; soloNou(); scena(); };
+const scenaAmanata = () => { clearTimeout(scenaT); scenaT = setTimeout(scenaAcum, 600); };
+const tineMinte = () => { try { localStorage.setItem('frq_cursa_masina', `${cheieM(aleasa.c)}#${aleasa.nivel}`); } catch { /* fără stocare */ } };
+const loculIn = g => Math.max(0, g.findIndex(x => cheieM(x.c) === cheieM(aleasa.c)));
+function altaMasina(d) {
+  const g = garajulMeu(); if (g.length < 2) return;
+  aleasa = g[(loculIn(g) + d + g.length) % g.length]; tineMinte(); scenaAmanata(); ecranStart(d);
+}
+// Cupa după dată, nu după server: cartonașul arată la fel de la început
+const eDuminica = () => !!E && (PR.cupa ? PR.cupa.deschisa : E.ziDinSaptamana(E.ziua()) === 0);
+function bucatiMeniu() {
+  const g = garajulMeu(), sc = CM.scor(aleasa.c, aleasa.nivel), p = CM.piese(aleasa.nivel || 0), m = modul(), singur = m.id === 'antren';
+  const c = PR.cupa, carCupa = c && c.masina && DUPA_CHEIE.get(c.masina), azi = eDuminica();
+  const subCupa = !azi ? 'Duminica' : !c ? 'Fără intrare' : c.eu && c.eu.timp != null ? `Locul ${c.eu.loc} · ${fT(c.eu.timp / 1000)}` : `${c.incercari - (c.eu ? c.eu.folosite : 0)} încercări`;
+  const cart = (id, icon, t, sub, poza, ins) => `<button type="button" class="hub-c c-${id}" data-mj="${id}">${poza ? `<span class="hub-c-f">${poza}</span>` : ''}<span class="hub-c-i">${icon}</span>${ins ? `<i class="hub-ins">${ins}</i>` : ''}<span class="hub-c-t"><b>${t}</b><small>${sub}</small></span></button>`;
+  return {
+    foto: `<span class="cg-foto">${fotoMare(aleasa.c)}</span>`,
+    sus: `<span class="cg-cls cls-${sc.clasa}"><b>${sc.clasa}</b>${sc.v}</span>${g.length ? `<button type="button" class="cg-toate" data-mj="masina" aria-label="Toate mașinile tale">${ic('<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>')}<b>${loculIn(g) + 1}/${g.length}</b></button>` : '<button type="button" class="cg-toate cg-ia" data-mj="lazi">Ia-ți mașina ta</button>'}`,
+    nume: `<small>${aleasa.imprumut ? 'Mașină de împrumut' : `${Shared.brandOf(aleasa.c.name)} · ${aleasa.c.years}`}</small><b>${aleasa.imprumut ? aleasa.c.name : Shared.modelOf(aleasa.c.name) || aleasa.c.name}</b>${tablou(aleasa.c, aleasa.nivel || 0)}`,
+    piese: CM.PIESE.map((n, i) => `<button type="button" class="cg-p${p[i] ? ' are' : ''}" data-piesa="${i}" aria-label="${n}, nivel ${p[i]} din 5">${ic(ICON_PIESE[i])}<b>${n}</b>${pipi(p[i])}</button>`).join(''),
+    mod: MODURI.map(x => `<button type="button" role="radio" aria-checked="${x.id === m.id}" data-mod="${x.id}">${ic(ICON_MOD[x.id])}<b>${x.n}</b></button>`).join(''),
+    dif: DIF.map((x, i) => `<button type="button" role="radio" aria-checked="${i === dif}" data-dif="${i}"${singur ? ' disabled' : ''}><span class="hub-niv">${DIF.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span><b>${x.n}</b></button>`).join(''),
+    go: `Aleargă<small>${m.sub()}</small>`,
+    ev: `${Cloud() ? Cloud().bandaLoc('cursa', clasaMea()) : ''}${E ? cart('cupa', ic(ICON_MOD.cursa), 'Cupa', subCupa, carCupa ? fotoMica(carCupa) : '', azi ? 'Azi' : '') + cart('sapt', ic(ICON_MOD.calif), 'Turul săptămânii', aleasa.imprumut ? `${E.CURSA.sapt.premii[0]} mil. pe clasă` : `Clasa ${clasaMea()} · premii luni`, '', '') + cart('prieteni', ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.6-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.6c2.6.1 4.6 1.8 5.5 4.9"/>'), 'Cu prietenii', CAMR ? `Camera ${CAMR.cod}` : 'Live sau cu cod', '', '') : ''}`,
+  };
+}
+const puse = {};
+function ecranStart(dir) {
+  opresteIntro(); START = null; WK = null; FANT = null;
+  const ov = $('ov');
+  if (aleasa.imprumut && !PREMIU) { const g = garajulMeu(); if (g.length) { aleasa = g[0]; tineMinte(); scenaAmanata(); } }
+  if (!ov.querySelector('.cg')) {
+    for (const k in puse) delete puse[k];
+    ov.innerHTML = `<div class="cg">
+      <div class="cg-st">
+        <div data-z="foto"></div><div class="cg-sus" data-z="sus"></div>
+        <button type="button" class="cg-s st" data-d="-1" aria-label="Mașina dinainte">${ic('<path d="M15 5l-7 7 7 7"/>')}</button><button type="button" class="cg-s dr" data-d="1" aria-label="Mașina următoare">${ic('<path d="M9 5l7 7-7 7"/>')}</button>
+        <div class="cg-n" data-z="nume"></div>
+      </div>
+      <div class="cg-jos">
+        <p class="cg-t">Tunare</p><div class="cg-ps" data-z="piese"></div>
+        <p class="cg-t">Cum alergi</p><div class="hub-seg cg-mod" role="radiogroup" aria-label="Cum alergi" data-z="mod"></div>
+        <p class="cg-t">Adversari</p><div class="hub-seg cg-dif" role="radiogroup" aria-label="Adversari" data-z="dif"></div>
+        <button type="button" class="cg-go" data-mj="weekend" data-joaca data-z="go"></button>
+        <div class="hub-cs cg-ev" data-z="ev"></div>
+      </div></div>`;
+    const st = ov.querySelector('.cg-st'); let x0 = null;
+    st.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    st.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) altaMasina(e.clientX < x0 ? 1 : -1); x0 = null; });
+    st.addEventListener('pointercancel', () => { x0 = null; });
+  }
+  const b = bucatiMeniu();
+  for (const k in b) if (puse[k] !== b[k]) {
+    const z = ov.querySelector(`[data-z="${k}"]`), f = z.contains(document.activeElement) && document.activeElement;
+    const cheie = f && ['mod', 'dif', 'piesa', 'mj'].map(a => (f.dataset[a] != null ? `[data-${a}="${f.dataset[a]}"]` : '')).join('');
+    puse[k] = b[k]; z.innerHTML = b[k]; if (cheie) { const n = z.querySelector(cheie); if (n) n.focus({ preventScroll: true }); }
+    if (k === 'foto' || k === 'ev') Shared.wirePhotos(z);
+    if (k === 'foto' && (dir === 1 || dir === -1)) z.firstElementChild.classList.add(dir > 0 ? 'vine-dr' : 'vine-st');
+  }
+  ov.querySelectorAll('.cg-s').forEach(x => { x.hidden = garajulMeu().length < 2; });
+  ov.classList.add('meniu-hub'); ov.dataset.ecran = 'meniu'; if (piesaD === null) adresa(''); ov.style.display = 'flex';
+}
+$('ov').addEventListener('click', e => {
+  if ($('ov').dataset.ecran !== 'meniu') return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset, k = d.mj; if (d.loc) return;
+  if (k !== 'weekend') Shared.haptic();
+  if (d.d) { altaMasina(+d.d); return; }
+  if (d.mod) { modAles = d.mod; ecranStart(); return; }
+  if (d.dif) { dif = +d.dif; try { localStorage.setItem('frq_cursa_dif', dif); } catch { /* fără stocare */ } ecranStart(); return; }
+  if (d.piesa) { piesaD = +d.piesa; adresa('#piesa'); foaia(); return; }
+  scenaAcum();
+  if (k === 'weekend') { const m = modul(); SES.mod = m.mod; SES.calif = m.calif; cuIncarcare(incepe); }
+  else if (k === 'masina') ecranMasini();
+  else if (k === 'lazi') Shared.mergi('colectie.html#lazi');
+  else if (k === 'prieteni') ecranPrieteni();
+  else if (k === 'cupa') ecranCupa();
+  else if (k === 'sapt') ecranSapt();
+});
+// ---------- foaia unei piese: ce face, ce câștigi și cât costă ----------
+const RAR_P = ['comune', 'rare', 'epice', 'exotice', 'legendare'];
+let tunez = false, foaieMsg = '';
+function inchideFoaia() { const f = $('cg-f'); piesaD = null; foaieMsg = ''; if (!f) return false; f.remove(); return true; }
+function foaia() {
+  let f = $('cg-f');
+  if (!f) {
+    f = document.createElement('div'); f.id = 'cg-f'; $('ov').parentNode.appendChild(f);
+    f.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (e.target === f || (b && b.dataset.x != null)) { inchideFoaia(); adresa(''); return; }
+      if (!b || b.disabled) return; Shared.haptic();
+      if (b.dataset.piesa) { piesaD = +b.dataset.piesa; foaieMsg = ''; foaia(); }
+      else if (b.dataset.cumpara != null) cumparaPiesa();
+      else if (b.dataset.lazi != null) Shared.mergi('colectie.html#lazi');
+    });
+  }
+  const i = piesaD, c = aleasa.c, niv = aleasa.nivel || 0, p = CM.piese(niv), n = p[i], C0 = Cloud(), w = C0 && C0.portofelSalvat && C0.portofelSalvat();
+  const urm = n < 5 ? CM.codPiese(p.map((x, j) => (j === i ? x + 1 : x))) : null, castig = urm !== null && i !== 4 ? timpTur(c, niv) - timpTur(c, urm) : 0;
+  let jos;
+  if (aleasa.imprumut || !w || !E || !MD) jos = '<p class="cg-f-a">Mașina de împrumut nu se tunează.</p><button type="button" class="cg-go" data-lazi>Ia-ți mașina ta<small>din lăzi</small></button>';
+  else if (n >= 5) jos = '<p class="cg-f-a">Piesa e la maxim.</p><button type="button" class="cg-go" disabled>5 din 5</button>';
+  else {
+    const r = MD.rar(c), bani = E.TUNING.peBani.includes(i), cost = bani ? E.TUNING.mil(r, n) : E.TUNING.puncte(n), am = bani ? (w.portofel && w.portofel.mil) || 0 : ((w.portofel && w.portofel.puncte) || [])[r] || 0, scump = am < cost;
+    jos = `<p class="cg-f-a${foaieMsg ? ' rau' : ''}">${foaieMsg || (bani ? `Ai ${E.mil(am)}` : `Ai ${am} puncte ${RAR_P[r]}${scump ? ', vin din dubluri' : ''}`)}</p><button type="button" class="cg-go" data-cumpara${scump || tunez ? ' disabled' : ''}>Montează<small>${bani ? E.mil(cost) : `${cost} puncte`}</small></button>`;
+  }
+  f.innerHTML = `<div class="cg-f" role="dialog" aria-modal="true" aria-label="Tunare">
+    <div class="cg-ps">${CM.PIESE.map((x, j) => `<button type="button" class="cg-p${p[j] ? ' are' : ''}${j === i ? ' ales' : ''}" data-piesa="${j}" aria-label="${x}, nivel ${p[j]} din 5">${ic(ICON_PIESE[j])}<b>${x}</b>${pipi(p[j])}</button>`).join('')}</div>
+    <div class="cg-f-c"><span class="cg-f-i">${ic(ICON_PIESE[i])}</span><span><b>${CM.PIESE[i]}</b><small>${FACE[i]}</small></span><em>${i === 4 ? (n < 5 ? `${n} → ${n + 1} s` : '5 s') : castig ? `−${castig.toFixed(2).replace('.', VIRG)} s<small>pe tur</small>` : ''}</em></div>
+    ${tablou(c, niv, urm)}${jos}<button type="button" class="cg-x" data-x>Gata</button></div>`;
+}
+async function cumparaPiesa() {
+  if (tunez || piesaD === null) return;
+  const C0 = Cloud(), k = cheieM(aleasa.c), i = piesaD, vechi = aleasa.nivel || 0; tunez = true; foaieMsg = ''; foaia();
+  try {
+    const r = await C0.tuneaza(k, i, aleasa.ex ?? undefined);
+    aleasa = { ...aleasa, nivel: r.nivel, ex: r.exemplar ?? aleasa.ex, scor: scorMasina(aleasa.c, r.nivel) };
+    // copia garajului de pe telefon, ca mașina să fie la zi și în restul aplicației
+    try {
+      const v = JSON.parse(localStorage.getItem('frq_portofel') || 'null'), R = v && v.r;
+      if (R) {
+        const x = (R.exemplare || []).find(q => (r.exemplar != null ? q.id === r.exemplar : q.masina === k && (q.nivel || 0) === vechi)); if (x) x.nivel = r.nivel;
+        const gx = (R.garaj || []).find(q => q.masina === k); if (gx) gx.nivel = r.nivel;
+        R.portofel = { ...R.portofel, mil: r.mil, puncte: r.puncte }; localStorage.setItem('frq_portofel', JSON.stringify(v));
+      }
+    } catch { /* fără stocare */ }
+    Shared.haptic('success');
+  } catch (e) {
+    const cod = await C0.codEroare(e).catch(() => '');
+    foaieMsg = { bani: 'Nu ai destui bani.', puncte: 'Nu ai destule puncte.', blocata: 'E pusă într-un duel.', maxim: 'Piesa e deja la maxim.' }[cod] || 'Tuning-ul nu s-a putut face acum.';
+    // răspunsul se poate pierde după ce serverul a montat piesa: garajul se ia din nou de acolo
+    try { await C0.portofel(); const y = garajulMeu().find(q => cheieM(q.c) === k); if (y) aleasa = y; } catch { /* rămâne ce era */ }
+  }
+  tunez = false; tineMinte(); scenaAmanata();
+  if ($('ov').dataset.ecran === 'meniu' && $('ov').style.display !== 'none') ecranStart();
+  if (piesaD !== null && $('cg-f')) foaia();
+}
+// toate mașinile tale, cu poza lor (cea mai tunată copie a fiecăreia)
 function ecranMasini() {
   const g = garajulMeu();
-  const rand = (x, i) => `<button type="button" class="alm${cheieM(x.c) === cheieM(aleasa.c) && x.nivel === aleasa.nivel ? ' on' : ''}" data-i="${i}">${tok({ c: x.c })}<span><b>${x.c.name}</b> <small>${x.c.years}</small><br>${clsBadge(x.scor)}<small>${x.nivel ? 'tunată' : 'stoc'}</small></span></button>`;
+  const cart = (x, i) => `<button type="button" class="alm${cheieM(x.c) === cheieM(aleasa.c) ? ' on' : ''}" data-i="${i}">${fotoMica(x.c)}${clsBadge(x.scor)}<b>${x.c.name}</b><small>${x.nivel ? 'Tunată' : 'De serie'}</small></button>`;
   $('ov').classList.remove('meniu-hub');
-  $('ov').innerHTML = `${titluOv('Mașina ta')}
-    ${g.length ? `<div class="alg lung">${g.map(rand).join('')}</div>` : '<p class="sub">Deschide Garajul o dată pe telefonul ăsta și mașinile tale apar aici.</p><button type="button" class="go" id="go-garaj">Deschide Garajul</button>'}
+  $('ov').innerHTML = `${titluOv('Alege mașina')}
+    ${g.length ? `<div class="alg lung cg-gr">${g.map(cart).join('')}</div>` : '<p class="sub">Deschide Garajul o dată pe telefonul ăsta și mașinile tale apar aici.</p><button type="button" class="go" id="go-garaj">Deschide Garajul</button>'}
     <button type="button" class="go gh" id="go3">Înapoi</button>`;
-  if ($('go-garaj')) $('go-garaj').onclick = () => { location.href = 'garaj.html'; };
+  Shared.wirePhotos($('ov'));
+  if ($('go-garaj')) $('go-garaj').onclick = () => Shared.mergi('colectie.html');
   $('ov').dataset.ecran = 'masini'; adresa('#masini'); $('ov').style.display = 'flex';
-  $('go3').onclick = ecranStart;
-  $('ov').querySelectorAll('.alm').forEach(x => x.onclick = () => {
-    aleasa = g[+x.dataset.i];
-    try { localStorage.setItem('frq_cursa_masina', `${cheieM(aleasa.c)}#${aleasa.nivel}`); } catch { /* fără stocare */ }
-    soloNou(); scena(); ecranStart();
-  });
+  $('go3').onclick = () => ecranStart();
+  const on = $('ov').querySelector('.alm.on'); if (on) on.scrollIntoView({ block: 'center' });
+  $('ov').querySelectorAll('.alm').forEach(x => x.onclick = () => { aleasa = g[+x.dataset.i]; tineMinte(); soloNou(); scena(); ecranStart(); });
 }
 // „?” din bara de sus: cum se joacă
 function ecranAjutor() {
@@ -1514,7 +1648,7 @@ function ecranAjutor() {
     </div>
     <button type="button" class="go" id="go3">Am înțeles</button>`;
   $('ov').dataset.ecran = 'ajutor'; adresa('#ajutor'); $('ov').style.display = 'flex';
-  $('go3').onclick = ecranStart;
+  $('go3').onclick = () => ecranStart();
 }
 // ---------- cu premii: Cupa de duminică și Turul săptămânii ----------
 // Un tur lansat, refăcut pe server din apăsări (cursa-model.js): Cupa cu mașina cupei (aceeași
@@ -1541,10 +1675,13 @@ async function incarcaPremii() {
   if (!E) return;
   const C0 = Cloud();
   try {
+    // garajul, dacă telefonul nu-l are încă: mașinile tale apar fără să treci întâi prin Garaj
+    if (C0 && C0.areCont() && !C0.portofelSalvat()) C0.portofel().then(() => { if ($('ov').dataset.ecran === 'meniu' && $('ov').style.display !== 'none') ecranStart(); }).catch(() => {});
     if (C0 && C0.areCont()) { const st = await C0.cursa({ actiune: 'stare' }); PR.cupa = st.cupa; PR.sapt = st.sapt; }
     else { PR.cupa = cupaLocal(); PR.sapt = { luni: E.luni(E.ziua()) }; }
   } catch { if (!PR.cupa) PR.cupa = cupaLocal(); }
-  if ($('ov').dataset.ecran === 'meniu' && $('ov').style.display !== 'none') ecranStart();
+  if ($('ov').style.display === 'none') return;
+  if ($('ov').dataset.ecran === 'meniu') ecranStart();
 }
 const clasaMea = () => CM.clasa(scorMasina(aleasa.c, aleasa.nivel));
 function randPremiu(k) {
@@ -1579,7 +1716,7 @@ async function ecranCupa() {
     <button type="button" class="go" id="go"${c.deschisa && ramase > 0 ? '' : ' disabled'}>${buton}</button>
     <button type="button" class="go gh" id="go3">Înapoi</button>`;
   $('ov').style.display = 'flex';
-  $('go3').onclick = ecranStart;
+  $('go3').onclick = () => ecranStart();
   $('go').onclick = () => pornestePremiu('cupa', car, 0);
   const C0 = Cloud(); if (!C0) return;
   try {
@@ -2391,7 +2528,9 @@ window.addEventListener('hashchange', () => {
   if (adresaInterna) return;
   const h = location.hash, cam = /^#camera=([A-Za-z0-9]{5})$/.exec(h);
   if (h.length > 1 && !cam && !['#cupa', '#sapt', '#prieteni'].includes(h)) return;
+  if (h.length <= 1 && inchideFoaia()) return;
   if (h.length <= 1 && $('ov').dataset.ecran === 'meniu') return;
+  inchideFoaia();
   oprireCamera(); inchideLive(); clasaSapt = null; PARTIDA = null; SESIUNE = false;
   if (PREMIU) { aleasa = PREMIU.inapoi; PREMIU = null; }
   soloNou(); scena();

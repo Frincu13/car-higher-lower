@@ -235,7 +235,6 @@
     $('d-pachete').innerHTML = PACHETE.map(pk => cardPachet(pk, poateLua(meci.j[p], pk) && !randBot)).join('');
     clearTimeout(meci.ceasBot);
     if (randBot) meci.ceasBot = setTimeout(alegeBot, 1100);
-    $('d-pk-credit').innerHTML = `<span>Fotografii:</span> ${PACHETE.filter(pk => pk.car).map(pk => `${esc(pk.car.name)} (${esc(pk.car.credit)}, ${esc(pk.car.license)})`).join(' · ')}`;
     $('d-cutie').hidden = true;
     show('screen-shop');
   }
@@ -336,7 +335,6 @@
       <div class="drg-rev-foto"><img class="art-photo" src="${esc(c.image)}" alt="" decoding="async" crossorigin="anonymous" referrerpolicy="no-referrer"></div>
       <p class="drg-rev-n"><b>${esc(brandOf(c.name))}</b> ${esc(modelOf(c.name) || c.name)}</p>
       <p class="drg-rev-t">${pi(c)}</p>
-      <p class="drg-rev-c">Foto: ${esc(c.credit)}, ${esc(c.license)}</p>
       <button class="btn btn-primary" type="button" id="d-rev-ok">Mai departe</button>`;
     wirePhotos($('d-rev'));
     $('d-rev').hidden = false;
@@ -1224,8 +1222,7 @@
           <button class="drg-gaz" type="button" aria-label="Accelerează"><i class="drg-pedala" aria-hidden="true"></i><span>Gaz</span><kbd class="drg-kbd" aria-hidden="true">${p ? 'K' : 'S'}</kbd></button>
           <button class="drg-btn" type="button"><span></span><kbd class="drg-kbd" aria-hidden="true">${p ? 'L' : 'A'}</kbd></button>
         </div>
-      </div>
-      <p class="drg-credit">Foto: ${esc(car.credit)}, ${esc(car.license)}</p>`;
+      </div>`;
     wirePhotos(el);
   }
 
@@ -2663,12 +2660,10 @@
     // intrarea animată, doar la prima afișare
     if (!el.dataset.intrat) { el.dataset.intrat = '1'; el.classList.add('is-intra'); setTimeout(() => el.classList.remove('is-intra'), 900); }
     if (!ONLINE) {
-      el.innerHTML = Shared.hub({
-        bara: [{ id: 'cum', titlu: 'Cum se joacă' }],
-        erou: { id: 'doi', titlu: '2 jucători', sub: 'Unul în stânga, unul în dreapta', buton: 'Joacă', poza: pozaHub('img/hub-drag-640.webp') },
+      Shared.puneHub(el, {
+        erou: { id: 'doi', titlu: '2 jucători', sub: 'Unul în stânga, unul în dreapta', buton: 'Joacă', scena: Scene.startul(pozaHub('img/hub-drag-640.webp')) },
         dale: [{ id: 'ai', titlu: 'Contra botului', sub: 'Ușor, mediu sau greu', lat: true, poza: pozaMare(masinaZilei(`bot-${azi()}`)) }],
       });
-      wirePhotos(el);
       return;
     }
     const car = masinaZilei(azi()), rec = recordAzi(), cs = cupa.stare;
@@ -2678,12 +2673,10 @@
       : `Azi · locul 1 ia ${mil(E.CUPA.premii[0])} și mașina`;
     const nr = dl.garaj.length ? echipaEfectiva().filter(x => x.g).length : null;
     const carCupa = cs && dupaCheie(cs.masina);
-    // Pentru cine e nou, ce cere mașini din garaj se deschide de la 3 mașini: întâi
-    // Startul zilei și primele lăzi, apoi duelurile. Rândurile închise rămân la vedere,
-    // ca omul să vadă ce urmează.
+    // Pentru cine e nou, ce cere mașini din garaj se deschide de la 3 mașini. Până atunci
+    // un singur rând spune ce urmează („Deblochează duelurile”), nu cinci rânduri cu lacăt.
     const MIN = 3, are = dl.garajIncarcat ? dl.garaj.length : 0;
     const inchis = (dl.garajIncarcat || !FrqCloud.areCont()) && are < MIN;
-    const doarCu = sub => (inchis ? `De la ${MIN} mașini` : sub);
     // pozele dalelor: mașinile tale (cele mai rapide), altfel câte una din colecție
     const ale = dl.garaj.map(g => dupaCheie(g.masina)).filter(Boolean);
     const aMea = (i, cheie) => ale[i] || ale[0] || masinaZilei(`${cheie}-${azi()}`);
@@ -2691,28 +2684,27 @@
     const clase = new Set(dl.garaj.map(clasaG));
     const asteapta = (hubInfo.coada || []).filter(x => clase.has(x.clasa)).reduce((s, x) => s + x.n, 0);
     const n = serie();
-    const pana = cs && !cs.deschisa ? Math.round((Date.parse(cs.data) - Date.parse(azi())) / 864e5) : 0;
-    el.innerHTML = Shared.hub({
+    const cupaAzi = cs ? cs.deschisa : E.ziDinSaptamana(E.ziua()) === 0;
+    Shared.puneHub(el, {
       loc: { joc: 'startul' },
-      bara: [
-        { id: 'echipa', titlu: 'Echipa', val: nr == null ? null : `${nr}/5`, dezactivat: inchis },
-        { id: 'ale', titlu: 'Dueluri', insigna: hubInfo.noi ? String(hubInfo.noi) : '', dezactivat: inchis },
-      ],
       erou: {
         id: 'zi', tag: `Startul zilei · alta în ${panaMaine()}`, titlu: modelOf(car.name) || car.name,
         sub: [brandOf(car.name), rec ? `recordul tău ${fmt(rec.t / 1000, 2)} s` : 'aceeași mașină pentru toți', n > 1 ? `serie de ${n} zile` : ''].filter(Boolean).join(' · '),
-        buton: rec ? 'Bate-ți recordul' : 'Aleargă', poza: pozaMare(car),
+        buton: rec ? 'Bate-ți recordul' : 'Aleargă', scena: Scene.startul(pozaMare(car)),
       },
       dale: [
-        ...(inchis ? [{ id: 'garaj', titlu: 'Primele mașini', sub: `Deschide lăzi · ai ${are} din ${MIN}`, lat: true, accent: true, poza: pozaHub('img/hub-garaj-640.webp') }] : []),
-        { id: 'rapid', titlu: 'Duel rapid', sub: doarCu(asteapta ? (asteapta === 1 ? 'O cursă te așteaptă' : `${asteapta} curse te așteaptă`) : 'Pe bani, cu scor apropiat'), insigna: !inchis && asteapta ? 'Live' : '', dezactivat: inchis, poza: pozaMare(aMea(0, 'rapid')) },
-        { id: 'prieteni', titlu: 'Cu un prieten', sub: doarCu('Live sau cu cod'), dezactivat: inchis, poza: pozaMare(aMea(1, 'prieten')) },
-        { id: 'cupa', titlu: 'Cupa de duminică', sub: cs && cs.deschisa ? cupaSub.replace(/^Azi · /, '') : `${pana === 1 ? 'Mâine' : pana > 1 ? `În ${pana} zile` : 'Duminică'} · ${mil(E.CUPA.premii[0])} și mașina`, insigna: cs && cs.deschisa ? 'Azi' : '', poza: carCupa ? pozaMare(carCupa) : '' },
-        { id: 'antr', titlu: 'Antrenament', sub: are || !inchis ? 'Fără miză' : 'Cu prima mașină', dezactivat: inchis && !are, poza: pozaMare(aMea(2, 'antr')) },
-        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: '2 jucători sau contra botului', href: 'drag.html' },
+        ...(inchis ? [{ id: 'garaj', titlu: 'Deblochează duelurile', sub: `Deschide lăzi · ai ${are} din ${MIN}`, accent: true, poza: pozaHub('img/hub-garaj-640.webp') }] : [
+          { id: 'rapid', titlu: 'Duel rapid', sub: asteapta ? (asteapta === 1 ? 'O cursă te așteaptă' : `${asteapta} curse te așteaptă`) : 'Pe bani', insigna: asteapta ? 'Live' : '', poza: pozaMare(aMea(0, 'rapid')) },
+          { id: 'echipa', titlu: 'Echipa', sub: nr == null ? 'Cele cinci mașini' : `${nr} din 5 mașini`, poza: pozaMare(aMea(3, 'echipa')) },
+          { id: 'ale', titlu: 'Duelurile mele', sub: hubInfo.noi ? 'Ai rezultate noi' : 'Trimise și primite', insigna: hubInfo.noi ? String(hubInfo.noi) : '' },
+          { id: 'prieteni', titlu: 'Cu un prieten', sub: 'Live sau cu cod', poza: pozaMare(aMea(1, 'prieten')) },
+        ]),
+        // Cupa se aleargă în Cursa: aici apare doar duminica
+        ...(cupaAzi ? [{ id: 'cupa', titlu: 'Cupa de duminică', sub: cs ? cupaSub.replace(/^Azi · /, '') : 'Fără intrare', insigna: 'Azi', poza: carCupa ? pozaMare(carCupa) : '' }] : []),
+        ...(are || !inchis ? [{ id: 'antr', titlu: 'Antrenament', sub: 'Fără miză', poza: pozaMare(aMea(2, 'antr')) }] : []),
+        { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Doi sau cu botul', href: 'drag.html' },
       ],
     });
-    wirePhotos(el);
   }
   const pasMeniu = () => { if (!ONLINE) document.body.classList.toggle('pas-meniu', location.hash !== '#meci'); };
   window.addEventListener('hashchange', pasMeniu);

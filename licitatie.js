@@ -811,7 +811,6 @@
   function setPhase(k, v) { $('a-phase-k').textContent = k; $('a-phase').textContent = v; }
   function stage(html) {
     $('a-stage').innerHTML = html;
-    $('a-stage').querySelectorAll('.art-credit a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
   }
   // ---------- partida salvată ----------
   // Se scrie la începutul fiecărui pas: lotul, categoriile, așezarea, dezvăluirea.

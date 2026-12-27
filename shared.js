@@ -76,14 +76,13 @@ window.Shared = (() => {
     // (removed in wirePhotos) still leaves a finished-looking card.
     const photo = car.image
       ? `<img class="art-photo" src="${esc(pozaEcran(car.image))}" data-sursa="${esc(car.image)}" alt="${esc(car.name)}" decoding="async" crossorigin="anonymous" referrerpolicy="no-referrer">` : '';
-    // Photo licenses (CC BY / BY-SA) require attribution: a quiet caption under the photo.
-    const credit = car.image
-      ? `<figcaption class="art-credit"><a href="${esc(car.source)}" target="_blank" rel="noopener">Foto: ${esc(car.credit)}, ${esc(car.license)}</a></figcaption>` : '';
+    // Fără credit și fără link pe poză: oamenii apasă pe poze ca să joace și ajungeau pe Wikimedia.
+    // Licențele (CC BY / BY-SA) cer autorul, sursa și licența: toate stau în credite.html (Setări).
     return `<figure class="art-fig">
       <div class="art art-placeholder" style="--hue:${hue}" role="img" aria-label="${esc(car.name)}">
         <span class="art-brand">${esc(brand)}</span>
         ${CAR_SVG}${photo}
-      </div>${credit}
+      </div>
     </figure>`;
   }
 
@@ -117,7 +116,7 @@ window.Shared = (() => {
       if (img.dataset.legat) return;                 // a second wiring must not double the listeners
       img.dataset.legat = '1';
       centreaza(img);
-      const drop = () => { img.closest('.art-fig')?.querySelector('.art-credit')?.remove(); img.remove(); };
+      const drop = () => { img.remove(); };
       // Photos fade in over the placeholder instead of popping in.
       const shown = () => { centreaza(img); img.classList.add('is-loaded'); };
       // One more try before giving up. The photos come from Wikimedia over whatever
@@ -626,7 +625,7 @@ window.Shared = (() => {
   const JOCURI = 'index.html#jocuri';
   const ONL = new URLSearchParams(location.search).has('online');
   const PARINTI = {
-    'index.html': null, 'colectie.html': 'index.html', 'confidentialitate.html': 'index.html#setari', 'termeni.html': 'index.html#setari', 'parteneri.html': 'index.html#setari',
+    'index.html': null, 'colectie.html': 'index.html', 'confidentialitate.html': 'index.html#setari', 'termeni.html': 'index.html#setari', 'parteneri.html': 'index.html#setari', 'credite.html': 'index.html#setari',
     'carti.html': JOCURI,
     // camerele (cu un prieten, ?joc=carti, sau cu un necunoscut, ?cauta) vin din pagina
     // jocului și se întorc acolo
@@ -879,32 +878,52 @@ window.Shared = (() => {
   const vieti = (n, din) => `<span class="vieti" role="img" aria-label="${n} ${n === 1 ? 'viață' : 'vieți'}">${Array.from({ length: din }, (_, i) => `<svg viewBox="0 0 24 24" aria-hidden="true"${i < n ? '' : ' class="is-pierduta"'}>${INIMA}</svg>`).join('')}</span>`;
   // numele jocului din titlul paginii („Duel de cărți: pachetul tău... | FRQ")
   const numeJoc = () => document.title.split(/[:|]/)[0].trim();
-  // Meniul unui joc (v266, același model peste tot): sus poza jocului, numele, un rând și
-  // Joacă, cu ce câștigi pe buton (`erou.bani`); fără etichete cu setări deasupra titlului
-  // (setările se văd în rânduri), doar un `tag` pentru o zi anume („Startul zilei").
-  // Meniul unui joc: sus poza jocului cu numele lui și Joacă (`erou`), dedesubt
-  // setările ca rânduri (`bara`: Botul · Ușor) și celelalte moduri ca rânduri cu o
-  // poză mică (`dale`). Toate au `data-mj`, ca înainte. Cu `grupuri` ([{titlu, randuri}]) rândurile
-  // stau în grupuri cu un titlu mic deasupra, în loc de bara și dale.
-  const rand = (r, poza) => `<button type="button" class="hub-r${r.accent ? ' is-accent' : ''}" data-mj="${esc(r.id)}"${r.href ? ` data-href="${esc(r.href)}"` : ''}${r.dezactivat ? ' disabled' : ''}>
-      <span class="hub-r-i">${poza ? marimi(poza, '64px', true) : icon(r.icon || r.id)}</span>
-      <span class="hub-r-t"><b>${r.dezactivat ? lacatHub : ''}${esc(r.titlu)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
-      ${r.val != null ? `<span class="hub-r-v">${esc(r.val)}</span>` : ''}${r.insigna ? `<i class="hub-ins">${esc(r.insigna)}</i>` : ''}
-      <svg class="hub-r-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  // Meniul unui joc (v274). Sus, `erou`: scena jocului (`scena`, din scene.js: ce faci în el) sau o
+  // poză, numele și Joacă, cu ce câștigi pe buton (`bani`). Dedesubt `bara`, setările: cu `opt`
+  // ([{v, n, niv}]) toate variantele stau la vedere și se aleg pe loc (`ales`, `alege(v)`); fără,
+  // un buton care duce la pagina ei. Apoi `dale`, celelalte moduri: cartonașe cu iconița și
+  // culoarea felului lor (zi, online, prieten...), aceleași în toate jocurile; primul e clasamentul.
+  const seg = r => `<div class="hub-seg${r.opt.length > 5 ? ' lung' : ''}" role="radiogroup" aria-label="${esc(r.titlu)}">${r.opt.map((o, i) => `<button type="button" role="radio" aria-checked="${o.v === r.ales}" data-seg="${esc(r.id)}" data-i="${i}">${o.niv ? `<span class="hub-niv">${Array.from({ length: r.opt.filter(x => x.niv).length }, (_, k) => `<i class="${k < o.niv ? 'on' : ''}"></i>`).join('')}</span>` : ''}<b>${esc(o.n)}</b></button>`).join('')}</div>`;
+  const setare = r => `<div class="hub-a${r.jum ? ' jum' : ''}"><p>${esc(r.titlu)}</p>${r.opt ? seg(r) : `<button type="button" class="hub-pas" data-mj="${esc(r.id)}"><span>${esc(r.val || 'Alege')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>`}</div>`;
+  const cartonas = r => `<button type="button" class="hub-c c-${esc(r.id)}" data-mj="${esc(r.id)}"${r.href ? ` data-href="${esc(r.href)}"` : ''}${r.dezactivat ? ' disabled' : ''}>
+      ${r.poza ? `<span class="hub-c-f">${marimi(r.poza, '200px', true)}</span>` : ''}<span class="hub-c-i">${icon(r.icon || r.id)}</span>
+      ${r.insigna ? `<i class="hub-ins">${esc(r.insigna)}</i>` : ''}<span class="hub-c-t"><b>${esc(r.titlu)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
     </button>`;
-  const hub = ({ bara = [], erou = null, dale = [], grupuri = null, loc = null }) => {
+  const hub = ({ bara = [], erou = null, dale = [], loc = null }) => {
     const nume = numeJoc();
-    const sub = erou && [erou.titlu !== nume ? erou.titlu : '', erou.sub].filter(Boolean).join(' · ');
-    return `
-    ${erou ? `<button type="button" class="hub-erou" data-mj="${esc(erou.id)}">
-      <span class="hub-foto">${marimi(erou.poza, MARIME_LAT)}</span>
+    const sub = erou && [erou.titlu !== nume && !(window.I18n && I18n.t(erou.titlu) === nume) ? erou.titlu : '', erou.sub].filter(Boolean).join(' · ');
+    const banda = loc && window.FrqCloud ? FrqCloud.bandaLoc(loc.joc, loc.cat) : '';
+    return `${erou ? `<button type="button" class="hub-erou${erou.scena ? ' cu-scena' : ''}" data-mj="${esc(erou.id)}">
+      <span class="hub-foto">${erou.scena || marimi(erou.poza, MARIME_LAT)}</span>
       <span class="hub-erou-t">${erou.tag ? `<small class="hub-tag">${esc(erou.tag)}</small>` : ''}<b>${esc(nume || erou.titlu)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>
       <span class="hub-go">${esc(erou.buton || 'Joacă')}${erou.bani ? `<small>${esc(erou.bani)}</small>` : ''}</span>
-    </button>` : ''}
-    ${loc && window.FrqCloud ? FrqCloud.bandaLoc(loc.joc, loc.cat) : ''}
-    ${grupuri ? grupuri.filter(g => g.randuri.length).map(g => `<p class="hub-gt">${esc(g.titlu)}</p><div class="hub-grup">${g.randuri.map(r => rand(r, r.poza)).join('')}</div>`).join('') : `${bara.length ? `<div class="hub-grup">${bara.map(b => rand(b)).join('')}</div>` : ''}
-    ${dale.length ? `<div class="hub-grup">${dale.map(d => rand(d, d.poza)).join('')}</div>` : ''}`}`;
+    </button>` : ''}${bara.length ? `<div class="hub-ales">${bara.map(setare).join('')}</div>` : ''}${banda || dale.length ? `<div class="hub-cs">${banda}${dale.map(cartonas).join('')}</div>` : ''}`;
   };
+  // Redesenarea schimbă doar partea care e alta (capul, setările, cartonașele), ca pozele să nu clipească
+  // și locul apăsat să rămână apăsat.
+  const alegeri = new Map();
+  function puneHub(el, date) {
+    const t = document.createElement('template');
+    t.innerHTML = hub(date);
+    const noi = [...t.content.children], html = noi.map(x => x.outerHTML), vechi = el._hub || [];
+    (date.bara || []).forEach(r => { if (r.opt) alegeri.set(r.id, r); });
+    if (vechi.length !== noi.length || el.children.length !== noi.length) { el.replaceChildren(...noi); wirePhotos(el); } else noi.forEach((n, i) => {
+      if (html[i] === vechi[i]) return;
+      const v = el.children[i], f = v.contains(document.activeElement) ? document.activeElement : null, deru = [...v.querySelectorAll('.hub-seg')].map(x => x.scrollLeft);
+      v.replaceWith(n); wirePhotos(n);
+      n.querySelectorAll('.hub-seg').forEach((x, j) => { x.scrollLeft = deru[j] || 0; });
+      const q = f && (f.dataset.seg ? `[data-seg="${f.dataset.seg}"][data-i="${f.dataset.i}"]` : f.dataset.mj ? `[data-mj="${f.dataset.mj}"]` : ''), g = q && (n.matches(q) ? n : n.querySelector(q));
+      if (g) g.focus({ preventScroll: true });
+    });
+    el._hub = html;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-seg]');
+    if (!b) return;
+    e.stopPropagation();
+    const r = alegeri.get(b.dataset.seg), o = r && r.opt[+b.dataset.i];
+    if (o && o.v !== r.ales) { haptic(); r.alege(o.v); }
+  }, true);
 
   // O poză mare de mașină pentru o dală, aleasă după `cheie` și zi (alta în fiecare zi).
   function pozaDin(cheie) {
@@ -916,7 +935,7 @@ window.Shared = (() => {
   // Un rând cu `href` duce la celălalt mod al jocului (alt fișier): pagina se
   // înlocuiește, ca Înapoi să rămână cel fix. Prins aici, înaintea meniului jocului.
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('.hub-r[data-href]');
+    const b = e.target.closest && e.target.closest('.hub-c[data-href]');
     if (!b || b.disabled) return;
     e.preventDefault(); e.stopImmediatePropagation();
     haptic();
@@ -937,8 +956,7 @@ window.Shared = (() => {
     }
     el.classList.add('hub');
     document.body.classList.add('are-hub');
-    el.innerHTML = hub(date);
-    wirePhotos(el);
+    puneHub(el, date);
     const st = el.closest('.start');
     if (st) requestAnimationFrame(() => st.classList.toggle('is-hub-larg', !!el.offsetParent));
   }
@@ -958,8 +976,8 @@ window.Shared = (() => {
     for (let t = w.nextNode(); t; t = w.nextNode()) {
       const el = t.parentElement;
       if (!el || (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) continue;
-      // locțiitorul de sub poză (role=img) și creditul foto nu sunt de citit în joc
-      if (el.closest('[role="img"], [aria-hidden="true"], .art-credit')) continue;
+      // locțiitorul de sub poză (role=img) nu e de citit în joc
+      if (el.closest('[role="img"], [aria-hidden="true"]')) continue;
       rg.selectNodeContents(t);
       for (const q of rg.getClientRects()) {
         const r = { l: q.left / z, t: q.top / z, r: q.right / z, b: q.bottom / z, g: 3 };
@@ -972,7 +990,7 @@ window.Shared = (() => {
     }
     // butoanele se acoperă greu: sunt ce apasă omul acum
     document.querySelectorAll('button:not(:disabled), a[href], input, select, [role="button"]').forEach(e => {
-      if (fara.contains(e) || !e.getClientRects().length || e.closest('.art-credit')) return;
+      if (fara.contains(e) || !e.getClientRects().length) return;
       const q = e.getBoundingClientRect();
       // cărțile și mașinile pe care apeși sunt butoane mari: acolo contează doar textul lor
       if (q.width < 8 || q.height < 8 || q.height > 72 * z || q.bottom <= 0 || q.top >= innerHeight) return;
@@ -1204,5 +1222,28 @@ window.Shared = (() => {
     }
   }
 
-  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, vieti, incarcare, intraInJoc };
+  // „Joacă” de pe cardul din Jocuri (`?joaca`): pornește direct butonul mare din meniul jocului, cu
+  // setările ținute minte. Cât se desenează meniul, pagina stă ascunsă, ca să nu clipească înaintea
+  // ecranului de încărcare. O partidă lăsată la jumătate nu se pierde: atunci rămâi în meniu, unde
+  // scrie „Continuă”. Adresa se curăță, deci o reîncărcare a paginii duce în meniu.
+  {
+    const q = new URLSearchParams(location.search);
+    if (q.has('joaca') && PAGINA !== 'index.html') {
+      q.delete('joaca');
+      const s = q.toString().replace(/=(?=&|$)/g, '');
+      try { history.replaceState(history.state, '', location.pathname + (s ? `?${s}` : '') + location.hash); urlSus = location.href; } catch { /* rămâne adresa */ }
+      const rad = document.documentElement, arata = () => rad.classList.remove('direct');
+      rad.classList.add('direct');
+      setTimeout(arata, 2500);   // orice s-ar întâmpla, pagina se vede
+      const porneste = () => {
+        const e = [...document.querySelectorAll('.hub-erou, [data-joaca]')].find(x => x.getClientRects().length);
+        if (e && (e.dataset.mj === 'continua' || !document.querySelector('[data-continua]:not([hidden])'))) e.click();
+        requestAnimationFrame(() => requestAnimationFrame(arata));
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(porneste, 0));
+      else setTimeout(porneste, 0);
+    }
+  }
+
+  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, puneHub, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, vieti, incarcare, intraInJoc };
 })();

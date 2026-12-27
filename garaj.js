@@ -86,7 +86,6 @@
         <span class="gsp-bits">${bits}</span>
       </span>`));
     wirePhotos($('g-cars'));
-    $('g-cars').querySelectorAll('.art-credit a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     $('g-done').hidden = false; $('g-done').disabled = true;
     $('g-share').hidden = true; $('g-next').hidden = true;
     sync();

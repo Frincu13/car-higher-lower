@@ -11,8 +11,9 @@
       poza: 'img/hub-licitatie-640.webp', eticheta: 'Pe același telefon · 1 la 1', sub: '12 mașini la licitație, 10 mil. fiecare',
       online: 'camera.html?joc=licitatie',
       porneste: () => document.getElementById('a-form').requestSubmit(),
+      scena: 'licitatie',
       randuri: [
-        { id: 'adversar', icon: 'bot', titlu: 'Adversar', pas: ['#a-adv'], val: () => ales('#a-adv') },
+        { id: 'adversar', titlu: 'Cu cine joci', pas: ['#a-adv'], din: '#a-adv' },
         { id: 'jucatori', icon: 'prieten', titlu: 'Jucători', pas: ['#a-form'], val: () => nume('#a-form input') },
       ],
     },
@@ -20,25 +21,28 @@
       poza: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/1987-11-15_Fiorano_Ferrari_F40_espo.jpg/960px-1987-11-15_Fiorano_Ferrari_F40_espo.jpg', eticheta: 'Pe același telefon · 2 jucători', sub: 'Opt sloturi, o singură mașină perfectă',
       online: 'camera.html?joc=draft',
       porneste: () => document.getElementById('setup-form').requestSubmit(),
+      scena: 'draft',
       randuri: [
-        { id: 'adversar', icon: 'bot', titlu: 'Adversar', pas: ['#d-adv'], val: () => ales('#d-adv') },
-        { id: 'cronometru', icon: 'ceas', titlu: 'Cronometru', pas: ['#d-timer'], val: () => ales('#d-timer') },
+        { id: 'adversar', titlu: 'Cu cine joci', pas: ['#d-adv'], din: '#d-adv' },
+        { id: 'cronometru', titlu: 'Cronometru', pas: ['#d-timer'], din: '#d-timer' },
         { id: 'jucatori', icon: 'prieten', titlu: 'Jucători', pas: ['#setup-form'], val: () => nume('#setup-form input') },
       ],
     },
     'turometru.html': {
       poza: 'img/hub-turometru-640.webp', eticheta: 'Un telefon · 2 sau mai mulți', sub: 'Unul pune o mașină pe turometru, restul ghicesc',
       porneste: () => document.getElementById('setup-form').requestSubmit(),
+      scena: 'turometru',
       randuri: [
-        { id: 'jucatori', icon: 'prieten', titlu: 'Jucători', pas: ['#setup-form'], val: () => nume('#names input') },
-        { id: 'runde', icon: 'cat', titlu: 'Runde', pas: ['#setup-form'], val: () => document.getElementById('rounds').value },
+        { id: 'runde', titlu: 'Runde', pas: ['#setup-form'], din: '#rounds' },
+        { id: 'jucatori', titlu: 'Jucători', pas: ['#setup-form'], val: () => nume('#names input') },
       ],
     },
     'garaj.html': {
       poza: 'img/hub-garaj-640.webp', eticheta: 'Singur sau cu prietenii', sub: 'Una în garaj, una vândută, una la presă',
       porneste: () => document.getElementById('g-start').click(),
+      scena: 'presa',
       randuri: [
-        { id: 'tema', icon: 'cat', titlu: 'Tema', pas: ['#g-themes'], val: () => ales('#g-themes') },
+        { id: 'tema', titlu: 'Ce mașini', pas: ['#g-themes'], din: '#g-themes' },
       ],
     },
   };
@@ -49,12 +53,20 @@
   const start = $('#screen-setup > .start');
   if (!start) return;
 
-  // textul alegerii de acum dintr-o listă de butoane (numele, fără subtitlu)
-  function ales(sel) {
-    const b = document.querySelector(`${sel} .is-on, ${sel} [aria-checked="true"]`);
-    if (!b) return '';
-    const n = b.querySelector('.cat-name');
-    return (n ? n.textContent : b.textContent).trim();
+  // Setarea vine din lista care era deja în pagină (butoane sau select): aceleași variante, la
+  // vedere în meniu; alegerea apasă butonul jocului, deci logica rămâne a lui.
+  function dinPagina(r) {
+    const el = $(r.din), lista = el ? [...(el.options || el.querySelectorAll('[role="radio"]'))] : [];
+    const text = b => ((b.querySelector && b.querySelector('.cat-name')) || b).textContent.trim();
+    let bot = 0;
+    return {
+      ales: lista.findIndex(b => b.selected || b.getAttribute('aria-checked') === 'true'),
+      opt: lista.map((b, v) => { const t = text(b), n = t.replace(/\bbot\b/i, '').trim(); return n !== t ? { v, n: n[0].toUpperCase() + n.slice(1), niv: ++bot } : { v, n: t }; }),
+      alege: v => {
+        if (el.options) { el.selectedIndex = v; el.dispatchEvent(new Event('change', { bubbles: true })); Shared.store.set(`mf_${PAGINA}_${r.id}`, el.value); } else el.querySelectorAll('[role="radio"]')[v].click();
+        randeaza();
+      },
+    };
   }
   // numele jucătorilor (sau cât sunt, dacă sunt mulți)
   function nume(sel) {
@@ -81,15 +93,18 @@
     if (t && t.matches('h2.label')) t.dataset.mfPas = el.dataset.mfPas;
   }));
 
+  // un select din pagină nu-și ține singur minte alegerea
+  cfg.randuri.forEach(r => { const el = r.din && $(r.din), v = el && el.options && Shared.store.get(`mf_${PAGINA}_${r.id}`, null); if (v && [...el.options].some(o => o.value === v)) el.value = v; });
+
   function randeaza() {
     const continua = $('[data-continua]:not([hidden])');
     Shared.monteazaHub(meniu, {
-      erou: { id: 'joaca', titlu: '', sub: cfg.sub, buton: 'Joacă', poza: `<img src="${cfg.poza}" alt="" decoding="async">` },
-      bara: cfg.randuri.map(r => ({ id: r.id, icon: r.icon, titlu: r.titlu, val: r.val() || null })),
+      erou: { id: 'joaca', titlu: '', sub: cfg.sub, buton: 'Joacă', poza: `<img src="${cfg.poza}" alt="" decoding="async">`, scena: Scene[cfg.scena]() },
+      bara: cfg.randuri.map(r => ({ id: r.id, titlu: r.titlu, ...(r.din ? dinPagina(r) : { val: r.val() || null }) })),
       dale: [
         ...(continua ? [{ id: 'continua', titlu: 'Continuă partida', sub: (continua.querySelector('small') || {}).textContent || '', poza: `<img src="${cfg.poza}" alt="">` }] : []),
         // celălalt mod: camera online, fiecare de pe telefonul lui
-        ...(cfg.online ? [{ id: 'online', icon: 'live', titlu: 'Cu un prieten, online', sub: 'Fiecare de pe telefonul lui, cu cod', href: cfg.online }] : []),
+        ...(cfg.online ? [{ id: 'online', icon: 'live', titlu: 'Cu un prieten, online', sub: 'Fiecare pe telefonul lui, cu cod', href: cfg.online }] : []),
       ],
     });
   }

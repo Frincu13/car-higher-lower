@@ -279,7 +279,6 @@
           : `<span><b>Puse</b>${state.placed}</span><span><b>Record</b>${Math.max(state.best, state.placed)}</span>`}
       </div>`;
     wirePhotos($('o-new'));
-    $('o-new').querySelectorAll('.art-credit a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
     preload(c);
     clock.pauseWhenHidden = !state.timed;   // a timed run keeps counting while you are away
     clock.start(state.timed ? TIMER_SECS : 0);   // untimed runs are still measured
@@ -493,26 +492,26 @@
     const continua = cont && !cont.hidden;
     const joaca = {
       id: 'joaca', bani: ONLINE ? '1 mil. pe mașină' : '',
-      titlu: CATS[state.cat].label, sub: best && best.score ? `Recordul tău: ${best.score}` : 'Trei vieți. Cât de lung îl faci?', buton: 'Joacă', poza: Shared.pozaDin('ord'),
+      titlu: CATS[state.cat].label, sub: best && best.score ? `Recordul tău: ${best.score}` : 'Trei vieți. Cât de lung îl faci?', buton: 'Joacă', poza: Shared.pozaDin('ord'), scena: Scene.ordine(state.cat),
     };
     const dale = [];
     // o partidă începută trece pe primul loc; Joacă devine o dală
     if (continua) dale.push({ id: 'joaca', titlu: 'Partidă nouă', sub: CATS[state.cat].label, poza: joaca.poza });
     if (ONLINE) {
-      dale.push({ id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil. · aceleași mașini pentru toți', insigna: 'Azi', poza: Shared.pozaDin('ord-zi') });
-      dale.push({ id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil. dacă câștigi', poza: Shared.pozaDin('ord-prieten') });
-      dale.push({ id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Contra botului sau 1 la 1', href: 'ordine.html' });
+      dale.push({ id: 'zi', titlu: 'Provocarea zilei', sub: '5 mil.', insigna: 'Azi', poza: Shared.pozaDin('ord-zi') });
+      dale.push({ id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil.', poza: Shared.pozaDin('ord-prieten') });
+      dale.push({ id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Bot sau 1 la 1', href: 'ordine.html' });
     } else {
       dale.push({ id: 'bot', titlu: 'Contra botului', sub: `Pe rând, cu ${BOT}`, poza: Shared.pozaDin('ord-zi') });
-      dale.push({ id: 'duo', titlu: '1 la 1', sub: 'Pe rând, pe același telefon', poza: Shared.pozaDin('ord-duo') });
+      dale.push({ id: 'duo', titlu: '1 la 1', sub: 'Un telefon, pe rând', poza: Shared.pozaDin('ord-duo') });
     }
     Shared.monteazaHub($('o-meniu'), {
       bara: [
-        { id: 'cat', titlu: 'Categoria', val: CATS[state.cat].label },
-        ...(ONLINE ? [] : [{ id: 'ceas', titlu: 'Cronometru', val: state.timed ? `${TIMER_SECS} s` : 'Oprit' }]),
+        { id: 'cat', titlu: 'După ce le pui', ales: state.cat, opt: Object.keys(CATS).map(k => ({ v: k, n: k === 'accel' ? '0-100' : CATS[k].label })), alege: k => { state.cat = k; store.set('ord_cat', k); renderSetup(); randeazaMeniuO(); } },
+        ...(ONLINE ? [] : [{ id: 'ceas', titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: `${TIMER_SECS} s` }], alege: v => { state.timed = v; store.set('ord_timer', v); renderSetup(); randeazaMeniuO(); } }]),
       ],
       loc: ONLINE ? { joc: 'ordine', cat: state.cat } : null,
-      erou: continua ? { id: 'continua', tag: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', poza: joaca.poza } : joaca,
+      erou: continua ? { id: 'continua', tag: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', scena: joaca.scena } : joaca,
       dale,
     });
   }

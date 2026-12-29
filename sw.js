@@ -1,7 +1,7 @@
 // Offline support: the game files are cached on install, so the games run with no
 // signal. Pages are fetched from the network first (so a deploy shows up right away)
 // and fall back to the cache; car photos from Wikimedia are kept in a second cache.
-const V = 'frq-v274';
+const V = 'frq-v275';
 const CORE = `${V}-core`;
 const PHOTOS = `${V}-photos`;
 const PHOTO_MAX = 300;
@@ -131,7 +131,7 @@ self.addEventListener('fetch', e => {
   // Restul (poze, fonturi, iconițe): din cache, reîmprospătate în fundal.
   e.respondWith(caches.open(CORE).then(async c => {
     const hit = await c.match(req);
-    const net = fetch(req).then(res => { if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+    const net = fetch(req).then(res => { if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => hit || Response.error());
     return hit || net;
   }));
 });

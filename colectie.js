@@ -85,8 +85,68 @@
     $('c-fara-semnal').hidden = !stare.faraServer;
     $('c-serie').textContent = p && p.serie ? (p.serie === 1 ? '1 zi' : `${p.serie} zile`) : '–';
     const pc = (p && p.puncte) || [0, 0, 0, 0, 0];
+    randeazaStand();
     $('c-puncte').hidden = !p;
     $('c-puncte').innerHTML = `<span>Puncte de upgrade</span>${pc.map((n, r) => `<b class="rar-${r}" title="${E.RARITATI[r]}"><small>${PLURAL_RAR[r]}</small>${n}</b>`).join('')}`;
+  }
+  // ---------- standul: mașina ta, mare, sus ----------
+  // Aceeași mașină ca în Cursa (`frq_cursa_masina`): o schimbi din săgeți sau trăgând de ea.
+  // Fără mașini, garajul gol și lada. Fiecare lucru are locul lui, deci nu se mută nimic.
+  const FATA_M = 'frq_cursa_masina';
+  const minte = { ia: () => { try { return localStorage.getItem(FATA_M) || ''; } catch { return ''; } }, pune: v => { try { localStorage.setItem(FATA_M, v); } catch { /* fără stocare */ } } };
+  const eticheta = g => `${g.masina}#${g.nivel || 0}`;
+  let ordStand = { cheie: '', l: [] };
+  function masiniStand() {
+    const l = [...stare.garaj.values()], cheie = l.map(eticheta).join('~');
+    if (cheie !== ordStand.cheie) ordStand = { cheie, l: l.map(g => ({ g, c: MD.dupaCheie(g.masina) })).filter(x => x.c).map(x => ({ ...x, v: CMod.scor(x.c, x.g.nivel || 0).v })).sort((a, b) => b.v - a.v) };
+    return ordStand.l;
+  }
+  const loculStand = l => Math.max(0, l.findIndex(x => minte.ia().startsWith(x.g.masina + '#')));
+  const fotoLat = c => thumbHTML({ ...c, image: String(c.image || '').replace(/\/\d+px-/, '/960px-') });
+  const tablou = (c, niv, urm = null) => {
+    const a = cifreCursa(c, niv), b = urm == null ? a : cifreCursa(c, urm), f1 = x => String(Math.round(x * 10) / 10).replace('.', VIRG), pr = x => Math.max(6, Math.min(100, x * 100));
+    const r = x => [['km/h', `${Math.round(x.kmh)}`, pr((x.kmh - 140) / 300)], ['0-100', `${f1(x.t100)} s`, pr((12 - x.t100) / 10)], ['Viraje', f1(x.viraje), pr(x.viraje / 10)], ['Frâne', f1(x.frana), pr(x.frana / 10)]];
+    const A = r(a), B = r(b);
+    return `<span class="gj-cif">${A.map((x, i) => `<span class="${B[i][1] !== x[1] ? 'creste' : ''}"><small>${x[0]}</small><b>${B[i][1]}</b><i><s style="width:${B[i][2]}%"></s><u style="width:${x[2]}%"></u></i></span>`).join('')}</span>`;
+  };
+  const pusStand = {};
+  function randeazaStand(dir = 0) {
+    const st = $('g-st'), p = stare.portofel, l = masiniStand(), i = loculStand(l), x = l[i];
+    const b = x ? {
+      foto: `<span class="gj-f">${fotoLat(x.c)}</span>`,
+      cls: pi(x.c, x.g.nivel || 0),
+      nume: `<small><i class="rar-${rar(x.c)}">${E.RARITATI[rar(x.c)]}</i> · ${esc(brandOf(x.c.name))} · ${esc(x.c.years)}</small><b class="gj-m">${esc(modelOf(x.c.name) || x.c.name)}</b>${tablou(x.c, x.g.nivel || 0)}`,
+      act: '<button type="button" class="btn btn-ghost" data-tun>Tunează</button><button type="button" class="btn btn-primary" data-alearga>Aleargă</button>',
+    } : {
+      foto: '<span class="gj-f gj-gol"><img src="img/hub-garaj.webp" alt="" decoding="async"></span>', cls: '',
+      nume: p ? '<small>Prima mașină e la o ladă distanță</small><b class="gj-m">Garajul e gol</b>' : '',
+      act: p ? '<a class="btn btn-primary" href="#lazi">Deschide prima ladă</a>' : '',
+    };
+    for (const k in b) if (pusStand[k] !== b[k]) {
+      const z = st.querySelector(`[data-z="${k}"]`), f = z.contains(document.activeElement);
+      pusStand[k] = b[k]; z.innerHTML = b[k];
+      if (k === 'foto') { wirePhotos(z); if (dir) z.firstElementChild.classList.add(dir > 0 ? 'vine-dr' : 'vine-st'); }
+      if (f) { const n = z.querySelector('button, a'); if (n) n.focus({ preventScroll: true }); }
+    }
+    st.querySelectorAll('.gj-s').forEach(s => { s.hidden = l.length < 2; });
+    $('g-mil').textContent = p ? E.mil(p.mil) : '–';
+    $('g-tot').innerHTML = stare.faraServer ? '' : `<b>${stare.garaj.size}</b> din ${POOL.length}`;
+  }
+  function altaPeStand(d) {
+    const l = masiniStand();
+    if (l.length < 2) return;
+    minte.pune(eticheta(l[(loculStand(l) + d + l.length) % l.length].g));
+    haptic('tick');
+    randeazaStand(d);
+  }
+  // la pistă cu mașina asta: garajul de pe telefon trebuie să o aibă, ca Cursa să o găsească
+  async function laPista(k) {
+    const g = stare.garaj.get(k);
+    minte.pune(g ? eticheta(g) : `${k}#0`);
+    haptic();
+    const s = FrqCloud.portofelSalvat();
+    if (!s || !(s.garaj || []).some(x => x.masina === k)) { try { await FrqCloud.portofel(); } catch { /* pleacă și așa */ } }
+    Shared.mergi('cursa.html');
   }
   // o dublură: bani sau un punct de raritatea ei (serverul hotărăște cât)
   async function schimbaDublura(masina, alegere) {
@@ -346,7 +406,7 @@
     while (stare.cutie || document.querySelector('.premii, .overlay:not([hidden])')) await new Promise(g => setTimeout(g, 500));
     if (store.get(SALVARE, false)) return;
     store.set(SALVARE, true);
-    if (await Shared.intreaba(I18n.t('{m} e acum doar pe telefonul ăsta. Cu mailul, o ai pe orice telefon.', { m: c.name }), { titlu: 'Salvează-ți garajul', da: 'Pune mailul', nu: 'Mai târziu', primar: 'da' })) location.href = 'index.html#profil';
+    if (await Shared.intreaba(I18n.t('{m} e acum doar pe telefonul ăsta. Cu mailul, o ai pe orice telefon.', { m: c.name }), { titlu: 'Salvează-ți garajul', da: 'Pune mailul', nu: 'Mai târziu', primar: 'da' })) location.href = 'index.html?mail#profil';
   }
 
   function inchide(propune = false) {
@@ -554,8 +614,7 @@
   function randeazaFiltre() {
     // fără server nu știm ce ai: „–", nu 0, ca să nu pară că ai pierdut mașinile
     const ale = r => (stare.faraServer && !stare.garaj.size ? '–' : [...stare.garaj.values()].filter(g => r < 0 || g.raritate === r).length);
-    const tot = r => (r < 0 ? POOL.length : PE_RARITATE[r].length);
-    const buton = (r, eticheta) => `<button type="button" role="radio" class="col-f${r >= 0 ? ` rar-${r}` : ''}${stare.filtru === r ? ' is-on' : ''}" aria-checked="${stare.filtru === r}" data-r="${r}"><span>${eticheta}</span><small>${ale(r)}/${tot(r)}</small></button>`;
+    const buton = (r, eticheta) => `<button type="button" role="radio" class="col-f${r >= 0 ? ` rar-${r}` : ''}${stare.filtru === r ? ' is-on' : ''}" aria-checked="${stare.filtru === r}" data-r="${r}"><b>${ale(r)}</b><span>${eticheta}</span></button>`;
     $('c-filtre').innerHTML = buton(-1, 'Toate') + PLURAL_RAR.map((n, r) => buton(r, n)).reverse().join('');
   }
   // o filă a primei pagini (Mașini, Dubluri) se desenează doar când se vede
@@ -634,13 +693,9 @@
   function blocDuel(k, lipsa = false) {
     const d = domina(k);
     if (!d) return '';
-    return `<p class="col-joc-t">În Duel de cărți</p>
-      <table class="col-det-t"><tbody>
-        <tr><th>Domină la</th><td>${esc(d.cat)} · top ${d.top}%</td></tr>
-        <tr><th>În pachetul tău</th><td>${lipsa ? 'Nu o ai încă' : inPachet(k) ? 'Da' : '<a class="col-link" href="carti.html#pachet">Nu · Pachetul tău</a>'}</td></tr>
-      </tbody></table>`;
+    return `<p class="dt-duel"><span>${Shared.icon('pachet')}</span><span><b>Duel de cărți</b><small>${esc(d.cat)} · top ${d.top}%</small></span>${lipsa ? '' : inPachet(k) ? '<em>În pachet</em>' : '<a class="col-link" href="carti.html#pachet">Pachetul tău</a>'}</p>`;
   }
-  // Cursa, ca bare: cât de rapidă e (cu tuningul exemplarului) și ce a adus tuningul, mai deschis
+  // cifrele mașinii pe pistă, cu tuningul exemplarului
   let circ = null;
   const turul = (c, niv) => CMod.timpTur(CMod.parametri(c, niv), circ || (circ = CMod.circuit(CMod.REFERINTA)));
   function cifreCursa(c, niv) {
@@ -648,19 +703,15 @@
     let v = 0, t = 0; while (v < 27.78 && t < 30) { v += Math.max(0, CMod.acc(p, v)) * .01; t += .01; }
     return { kmh: p.vmax * 3.6, t100: t, viraje: Math.min(10, Math.max(0, (p.alat - 10.5) / .85)), frana: Math.min(10, Math.max(0, (p.abr - 8) / .7)) };
   }
-  function blocCursa(c, niv) {
-    const a = cifreCursa(c, niv), s = niv ? cifreCursa(c, 0) : a, f1 = x => String(Math.round(x * 10) / 10).replace('.', VIRG);
-    const prc = x => Math.max(4, Math.min(100, x * 100));
-    const bara = (et, val, x, x0) => `<div class="col-st"><span>${et}</span><i><u style="width:${prc(x0)}%"></u>${x > x0 + .005 ? `<s style="left:${prc(x0)}%;width:${prc(x) - prc(x0)}%"></s>` : ''}</i><b>${val}</b></div>`;
-    const tur = turul(c, niv), m = Math.floor(tur / 60);
-    return `<div class="col-cursa">
-      <p class="col-cursa-h"><span>În Cursă</span>${pi(c, niv)}<small>${m}:${(tur - m * 60).toFixed(2).padStart(5, '0').replace('.', VIRG)} pe tur</small></p>
-      ${bara('Viteză', `${Math.round(a.kmh)} km/h`, (a.kmh - 140) / 300, (s.kmh - 140) / 300)}
-      ${bara('0-100', `${f1(a.t100)} s`, (12 - a.t100) / 10, (12 - s.t100) / 10)}
-      ${bara('Viraje', f1(a.viraje), a.viraje / 10, s.viraje / 10)}
-      ${bara('Frânare', f1(a.frana), a.frana / 10, s.frana / 10)}
-    </div>`;
-  }
+  // capul fișei: poza cu clasa pe ea, numele și cifrele
+  const capFisa = (c, niv, urm, sub) => `
+      <div class="dt-f">${fotoLat(c)}<span class="gj-cls">${pi(c, niv)}</span><button class="dt-x" type="button" data-inchide aria-label="Închide">&times;</button>
+        <div class="dt-n"><small><i class="rar-${rar(c)}">${E.RARITATI[rar(c)]}</i>${sub}</small><h2 class="gj-m" id="c-det-t"><span>${esc(brandOf(c.name))}</span> ${esc(modelOf(c.name) || c.name)}</h2></div></div>
+      ${tablou(c, niv, urm)}`;
+  const FACE = ['Virezi și frânezi mai bine', 'Mai ușoară, mai rapidă peste tot', 'Accelerație și viteză maximă', 'Ieși mai repede din viraje lente', 'O celulă de nitro pe nivel'];
+  let piesaD = 0, fisaCheie = '', fisaFoto = '';
+  // Fișa: cele cinci piese, fiecare cu nivelul ei; cea aleasă spune ce face, ce câștigi și cât
+  // costă, iar cifrele de sus arată cum ar fi cu ea. La fel ca foaia pieselor din Cursa.
   function randeazaDetaliu() {
     const g = stare.garaj.get(detaliu);
     if (!g) { randeazaVitrina(); return; }
@@ -670,51 +721,36 @@
     const lista = ordine(exemplare(g.masina));
     const ex = lista.find(e => e.id != null && e.id === detaliuEx) || lista[0] || { id: null, nivel: g.nivel || 0, blocat: g.blocat };
     detaliuEx = ex.id;
-    const niv = ex.nivel || 0, max = E.TUNING.max, p = CMod.piese(niv);
-    const sc = CMod.scor(c, niv), clasa = sc.k;
-    const ai = ((stare.portofel && stare.portofel.puncte) || [0, 0, 0, 0, 0])[rar(c)];
-    // cele patru piese: nivelul, ce face, cât costă următorul și unde ajunge scorul
-    const randPiesa = (i, ce) => {
-      const n = p[i], bani = E.TUNING.peBani.includes(i);
-      const cost = n >= max ? 0 : bani ? E.TUNING.mil(rar(c), n) : E.TUNING.puncte(n);
-      const urm = n < max ? CMod.codPiese(p.map((x, j) => (j === i ? x + 1 : x))) : null;
-      // Nitro nu mută scorul: arată ce primești la nivelul următor
-      const nx = i === 4 && CMod.nitro(Math.min(max, n + 1));
-      const cel = k => (k === 1 ? '1 celulă' : `${k} celule`);
-      const castig = urm != null && i !== 4 ? turul(c, niv) - turul(c, urm) : 0;
-      const efect = n >= max ? (i === 4 ? cel(CMod.nitro(n).celule) : 'Maxim') : i === 4 ? (n ? `${CMod.nitro(n).celule} &rarr; ${cel(nx.celule)}` : `Fără &rarr; ${cel(nx.celule)}`) : `&rarr; ${pi(c, urm)} <em>−${castig.toFixed(2).replace('.', VIRG)} s</em>`;
-      const poate = n < max && !ex.blocat && (bani ? ((stare.portofel && stare.portofel.mil) || 0) : ai) >= cost;
-      return `<li class="col-piesa">
-        <span class="col-piesa-t"><b>${CMod.PIESE[i]}</b><small>${ce}</small></span>
-        <span class="col-piesa-n" aria-label="Nivel ${n} din ${max}">${Array.from({ length: max }, (_, k) => `<i class="${k < n ? 'is-on' : ''}"></i>`).join('')}</span>
-        <span class="col-piesa-e">${efect}</span>
-        <button class="btn ${poate ? 'btn-primary' : 'btn-ghost'}" type="button" data-piesa="${i}"${poate ? '' : ' disabled'}>${n >= max ? '5/5' : `+1 · ${bani ? E.mil(cost) : `${cost} pct.`}`}</button>
-      </li>`;
-    };
-    $('c-det-in').className = `modal col-det-in rar-${clasa}`;
-    $('c-det-in').innerHTML = `
-      <div class="col-det-f">${poza(c)}</div>
-      <p class="col-det-r">${E.RARITATI[rar(c)]}</p>
-      <h2 class="col-det-n" id="c-det-t"><b>${esc(brandOf(c.name))}</b> ${esc(modelOf(c.name) || c.name)}</h2>
-      <p class="col-det-spec">${[c.hp ? `${c.hp} CP` : '', c.weight ? `${c.weight} kg` : '', c.engine ? esc(c.engine) : ''].filter(Boolean).join(' &middot; ')}</p>
-      ${blocDuel(g.masina)}
-      ${blocCursa(c, niv)}
+    const niv = ex.nivel || 0, max = E.TUNING.max, p = CMod.piese(niv), r = rar(c);
+    // la altă mașină, prima piesă care mai are loc de crescut
+    if (fisaCheie !== detaliu) { fisaCheie = detaliu; piesaD = Math.max(0, p.findIndex(n => n < max)); }
+    const i = piesaD, n = p[i], bani = E.TUNING.peBani.includes(i);
+    const am = bani ? (stare.portofel && stare.portofel.mil) || 0 : ((stare.portofel && stare.portofel.puncte) || [])[r] || 0;
+    const cost = n >= max ? 0 : bani ? E.TUNING.mil(r, n) : E.TUNING.puncte(n), urm = n < max ? CMod.codPiese(p.map((x, j) => (j === i ? x + 1 : x))) : null;
+    const castig = urm != null && i !== 4 ? turul(c, niv) - turul(c, urm) : 0, scump = am < cost, poate = n < max && !ex.blocat && !scump;
+    const nota = ex.blocat ? 'E pus într-un duel: îl tunezi după.' : n >= max ? 'Piesa e la maxim.' : `Ai ${bani ? E.mil(am) : puncteText(am, r)}${!bani && scump ? ', vin din dubluri' : ''}`;
+    $('c-det-in').className = `modal col-det-in dt rar-${r}`;
+    $('c-det-in').innerHTML = `${capFisa(c, niv, poate || scump ? urm : null, [c.hp ? ` · ${c.hp} CP` : '', c.weight ? ` · ${c.weight} kg` : ''].join(''))}
+      <div class="dt-c">
       ${blocExemplare(c, lista, ex)}
-      <p class="label col-piese-t">Tuning pentru Cursă<span>${puncteText(ai, rar(c))} · ${E.mil((stare.portofel && stare.portofel.mil) || 0)}</span></p>
-      <ul class="col-piese">
-        ${randPiesa(0, 'Viraje și frânare, frâna mai iertătoare')}
-        ${randPiesa(1, 'Mai ușoară: puțin peste tot')}
-        ${randPiesa(2, 'Accelerație și viteză maximă')}
-        ${randPiesa(3, 'Ieșirea din virajele lente')}
-        ${randPiesa(4, 'Fără ea n-ai nitro. O celulă pe nivel')}
-      </ul>
-      ${ex.blocat ? '<p class="col-nota">E pus într-un duel: îl tunezi după.</p>' : ai < 2 ? `<p class="col-nota">Punctele ${PLURAL_RAR[rar(c)].toLowerCase()} le iei din dubluri.</p>` : ''}
-      <div class="modal-actions col-det-act">
-        ${nrDubluriMasina(g.masina) ? `<button class="btn btn-ghost" type="button" data-dubl="puncte">+1 punct ${PUNCT_SG[rar(c)]}</button>` : ''}
-        <button class="btn btn-ghost" type="button" data-vinde${ex.id == null || ex.blocat ? ' disabled' : ''}>Vinde · +${E.mil(E.valoareExemplar(valoare(g.masina), rar(c), niv))}</button>
-        <button class="btn btn-ghost" type="button" data-inchide>Închide</button>
+      <div class="dt-ps" role="radiogroup" aria-label="Tuning">${CMod.PIESE.map((x, j) => `<button type="button" role="radio" aria-checked="${j === i}" class="dt-p${p[j] ? ' are' : ''}" data-pz="${j}" aria-label="${x}, nivel ${p[j]} din ${max}"><svg viewBox="0 0 24 24" aria-hidden="true">${Shared.ICON_PIESE[j]}</svg><b>${x}</b><span>${Array.from({ length: max }, (_, k) => `<i class="${k < p[j] ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</div>
+      <div class="dt-pf"><p><b>${CMod.PIESE[i]}</b><small>${FACE[i]}</small></p><em>${n >= max ? '' : i === 4 ? `${n} → ${n + 1}` : `−${castig.toFixed(2).replace('.', VIRG)} s<small>pe tur</small>`}</em>
+        <button class="btn ${poate ? 'btn-primary' : 'btn-ghost'}" type="button" data-piesa="${i}"${poate ? '' : ' disabled'}>${n >= max ? '5 din 5' : `<span>Montează</span> <small>${bani ? E.mil(cost) : `${cost} puncte`}</small>`}</button><small class="dt-ai">${nota}</small></div>
+      ${blocDuel(g.masina)}
+      </div>
+      <div class="modal-actions dt-act">
+        <button class="btn btn-ghost" type="button" data-vinde${ex.id == null || ex.blocat ? ' disabled' : ''}><span>Vinde</span> <small>+${E.mil(E.valoareExemplar(valoare(g.masina), r, niv))}</small></button>
+        ${nrDubluriMasina(g.masina) ? `<button class="btn btn-ghost" type="button" data-dubl="puncte"><span>Dublura</span> <small>+1 punct</small></button>` : ''}
+        <button class="btn btn-primary" type="button" data-alearga>Aleargă</button>
       </div>`;
-    wirePhotos($('c-det-in'));
+    aratFisa(c);
+  }
+  // aceeași mașină redesenată (altă piesă, piesă montată): poza rămâne, nu clipește, și nici derularea nu sare
+  let fotoFisa = null;
+  function aratFisa(c) {
+    const noua = $('c-det-in').querySelector('.dt-f > .art');
+    if (fotoFisa && fisaFoto === c.name && !$('c-det').hidden) noua.replaceWith(fotoFisa); else { wirePhotos($('c-det-in')); fotoFisa = noua; $('c-det-in').scrollTop = 0; }
+    fisaFoto = c.name;
     $('c-det').hidden = false;
   }
   // Exemplarele mașinii, pe mașină: câte unul pentru fiecare tunat (sau pus într-un duel),
@@ -768,21 +804,18 @@
     if (!c) { $('c-det').hidden = true; return; }
     const r = rar(c), pret = E.VITRINA[r], bani = stare.portofel ? stare.portofel.mil : 0;
     const seturi = SETURI.filter(x => x.chei.includes(detaliu)).map(x => x.nume);
-    $('c-det-in').className = `modal col-det-in rar-${r}`;
-    $('c-det-in').innerHTML = `
-      <div class="col-det-f">${poza(c)}</div>
-      <p class="col-det-r">${E.RARITATI[r]} &middot; nu o ai încă</p>
-      <h2 class="col-det-n" id="c-det-t"><b>${esc(brandOf(c.name))}</b> ${esc(modelOf(c.name) || c.name)}</h2>
+    $('c-det-in').className = `modal col-det-in dt rar-${r}`;
+    $('c-det-in').innerHTML = `${capFisa(c, 0, null, ' · nu o ai încă')}
+      <div class="dt-c">
       ${blocDuel(detaliu, true)}
-      ${blocCursa(c, 0)}
-      ${seturi.length ? `<table class="col-det-t"><tbody><tr><th>În seturile</th><td class="col-det-set">${seturi.map(esc).join(', ')}</td></tr></tbody></table>` : ''}
-      <p class="col-nota">Din Vitrina iei exact mașina asta. O ladă e mai ieftină, dar e la noroc.${stare.portofel && bani < pret ? ` Îți trebuie ${E.mil(pret)}.` : ''}</p>
-      <div class="modal-actions">
-        <button class="btn btn-primary" type="button" id="c-cumpara"${stare.portofel && bani >= pret ? '' : ' disabled'}>Cumpără: ${E.mil(pret)}</button>
-        <button class="btn btn-ghost" type="button" data-inchide>Închide</button>
+      ${seturi.length ? `<p class="dt-duel"><span>${Shared.icon('seturi')}</span><span><b>În seturile</b><small>${seturi.map(esc).join(', ')}</small></span></p>` : ''}
+      <p class="col-nota">Din Vitrina iei exact mașina asta. O ladă e mai ieftină, dar e la noroc.${stare.portofel && bani < pret ? ` Ai ${E.mil(bani)}` : ''}</p>
+      </div>
+      <div class="modal-actions dt-act">
+        <a class="btn btn-ghost" href="#lazi" data-la-lazi>Lăzi</a>
+        <button class="btn btn-primary" type="button" id="c-cumpara"${stare.portofel && bani >= pret ? '' : ' disabled'}><span>Cumpără</span> <small>${E.mil(pret)}</small></button>
       </div>`;
-    wirePhotos($('c-det-in'));
-    $('c-det').hidden = false;
+    aratFisa(c);
   }
   async function cumpara() {
     const b = $('c-cumpara');
@@ -811,12 +844,18 @@
     randeazaDetaliu();
   }
 
+  // poza jocului spre care duce un rând (misiuni, bani)
+  const POZE_JOC = { 'cursa.html': 'cursa', 'sus-sau-jos.html': 'sus-sau-jos', 'ordine.html': 'ordine', 'carti.html': 'carti', 'geaman.html': 'samsar', 'drag.html': 'drag', 'licitatie.html': 'licitatie', 'colectie.html': 'garaj', 'index.html': 'sus-sau-jos' };
+  const pozaJoc = link => `<span class="gj-poza" aria-hidden="true"><img src="img/hub-${POZE_JOC[String(link || '').split(/[?#]/)[0]] || 'garaj'}-640.${/^cursa/.test(link || '') ? 'jpg' : 'webp'}" alt="" loading="lazy" decoding="async"></span>`;
   // ---------- misiunile zilei ----------
   function randeazaMisiuni() {
     const l = stare.misiuni;
     $('c-mis-sec').hidden = !l || !l.length;
+    const gata = l ? l.filter(m => m.gata).length : 0, cat = l ? l.filter(m => !m.gata).reduce((s, m) => s + m.mil, 0) : 0;
+    $('g-mis-s').textContent = !l || !l.length ? 'Bani în fiecare zi' : cat ? `${gata} din ${l.length} · +${E.mil(cat)}` : 'Toate făcute azi';
     if (!l) return;
     $('c-mis').innerHTML = l.map(m => `<li class="${m.gata ? 'is-gata' : ''}">
+      ${pozaJoc(m.link)}
       <span class="col-mis-t">${esc(m.text)}</span>
       <span class="col-mis-b" aria-hidden="true"><i style="width:${Math.round((100 * m.progres) / m.n)}%"></i></span>
       <span class="col-mis-p">${m.gata ? '&#10003;' : `${m.progres}/${m.n}`}</span>
@@ -835,13 +874,16 @@
     const arata = stare.toateSeturile ? lista : lista.slice(0, 6);
     $('c-seturi').innerHTML = arata.map(x => {
       const gata = x.ai === x.chei.length;
-      return `<button type="button" class="col-set${gata ? ' is-gata' : ''}${stare.set === x.id ? ' is-on' : ''}" data-set="${esc(x.id)}">
-        <span class="col-set-t">${esc(x.nume)}</span>
-        <span class="col-mis-b" aria-hidden="true"><i style="width:${Math.round((100 * x.ai) / x.chei.length)}%"></i></span>
-        <span class="col-set-p">${x.ai}/${x.chei.length}</span>
+      const c = x.chei.map(k => MD.dupaCheie(k)).filter(Boolean).sort((a, b) => are(M.cheieMasina(b)) - are(M.cheieMasina(a)) || rar(b) - rar(a) || TIMP.get(a) - TIMP.get(b))[0];
+      return `<button type="button" class="col-set${gata ? ' is-gata' : ''}${stare.set === x.id ? ' is-on' : ''}${x.ai ? '' : ' is-gol'}" data-set="${esc(x.id)}">
+        <span class="col-set-f">${c ? poza(c).replace('<img ', '<img loading="lazy" ') : ''}</span>
         <span class="col-set-r">${gata ? 'Luat &#10003;' : `+${esc(E.mil(x.premiu))}`}</span>
+        <span class="col-set-t">${esc(x.nume)}</span>
+        <span class="col-set-p">${x.ai}/${x.chei.length}</span>
+        <span class="col-mis-b" aria-hidden="true"><i style="width:${Math.round((100 * x.ai) / x.chei.length)}%"></i></span>
       </button>`;
     }).join('');
+    wirePhotos($('c-seturi'));
     $('c-set-tot').textContent = stare.toateSeturile ? 'Mai puține' : 'Toate seturile';
   }
   $('c-seturi').addEventListener('click', e => {
@@ -920,6 +962,10 @@
     randeazaDetaliu();
   });
   $('c-det').addEventListener('click', e => {
+    const pz = e.target.closest('[data-pz]');
+    if (pz) { piesaD = +pz.dataset.pz; haptic('tick'); randeazaDetaliu(); const f = $('c-det-in').querySelector(`[data-pz="${piesaD}"]`); if (f) f.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-alearga]')) { laPista(detaliu); return; }
+    if (e.target.closest('[data-la-lazi]')) { $('c-det').hidden = true; return; }
     const tp = e.target.closest('[data-piesa]');
     if (tp) { tuneaza(+tp.dataset.piesa); return; }
     if (e.target.closest('#c-cumpara')) { cumpara(); return; }
@@ -1097,9 +1143,7 @@
   function randeazaMeniuG() {
     FrqCloud.puneLoc();
     const p = stare.portofel, gratis = p ? p.lazi_gratis : 0, nd = stare.faraServer ? 0 : nrDubluri();
-    $('c-lada-gratis').hidden = !gratis;
-    $('c-lada-gratis').textContent = gratis === 1 ? '1 gratis' : `${gratis} gratis`;
-    $('c-lada-pret').textContent = gratis ? 'Deschide gratis' : `De la ${E.mil(E.LAZI[0].pret)}`;
+    $('c-lada-pret').textContent = gratis ? (gratis === 1 ? '1 gratis' : `${gratis} gratis`) : `De la ${E.mil(E.LAZI[0].pret)}`;
     $('c-file-dubl').hidden = !nd;
     $('c-file-dubl').textContent = nd;
     document.querySelectorAll('#c-file [data-fila]').forEach(b => {
@@ -1112,14 +1156,14 @@
   // Toate sursele, cât dă fiecare și când intră; cifrele vin din economie.js.
   function randeazaBani() {
     const M = Object.values(E.MISIUNI).map(x => x.mil), C = E.CASTIG, azi = stare.dinJocuri;
-    const rand = (titlu, cat, cand, link) => `<li>${link ? `<a href="${link}">` : '<div>'}<b>${titlu}</b><span class="col-bani-v">${cat}</span><small>${cand}</small>${link ? '</a>' : '</div>'}</li>`;
+    const rand = (titlu, cat, cand, link, poza = link) => `<li>${link ? `<a href="${link}">` : '<div>'}${pozaJoc(poza)}<b>${titlu}</b><span class="col-bani-v">${cat}</span><small>${cand}</small>${link ? '</a>' : '</div>'}</li>`;
     const pct = azi == null ? 0 : Math.min(100, Math.round(100 * azi / C.plafon));
     $('c-bani').innerHTML = `
       <p class="label">În fiecare zi</p>
       <ul class="col-bani-l">
         ${rand('Provocarea zilei', `+${E.mil(E.RECOMPENSE.provocare)} fiecare`, 'Sus sau jos, În ordine, Startul zilei, Duel de cărți și Geamănul. Pe lângă banii partidei, la final, în afara plafonului. Plus 1 mil. pe zi de serie, cel mult 10.', 'index.html')}
-        ${rand('Seria de zile', 'Pachet Sport', `La fiecare ${E.RECOMPENSE.pachetSerie} zile la rând cu provocarea zilei, un pachet de 5 mașini gratis.`, 'index.html')}
-        ${rand('Misiunile zilei', `${Math.min(...M)}-${Math.max(...M)} mil.`, 'Pe loc, când termini misiunea.', 'colectie.html#misiuni')}
+        ${rand('Seria de zile', 'Pachet Sport', `La fiecare ${E.RECOMPENSE.pachetSerie} zile la rând cu provocarea zilei, un pachet de 5 mașini gratis.`, 'index.html', 'colectie.html')}
+        ${rand('Misiunile zilei', `${Math.min(...M)}-${Math.max(...M)} mil.`, 'Pe loc, când termini misiunea.', 'colectie.html#misiuni', 'geaman.html')}
       </ul>
       <p class="label">Din partide · cel mult ${E.mil(C.plafon)} pe zi</p>
       ${azi != null ? `<div class="col-bani-azi"><span>Azi: <b>${azi} din ${C.plafon} mil.</b>${azi >= C.plafon ? ' Acum se umplu lăzile de bonus.' : ''}</span><i style="--p:${pct}%"></i></div>` : ''}
@@ -1136,7 +1180,7 @@
         ${rand('Dueluri în Startul', 'Miza celuilalt', 'Câștigi potul, minus 10% comision.', 'drag.html?online')}
         ${rand('Cupa de duminică', `${E.CUPA.premii.join(' / ')} mil.`, `Un tur în Cursa. Primii trei; oricine aleargă ia ${E.CUPA.participare} mil. Se plătesc luni.`, 'cursa.html#cupa')}
         ${rand('Turul săptămânii', `${E.CURSA.sapt.premii.join(' / ')} mil.`, 'Primii trei din fiecare clasă, în Cursa. Se plătesc luni.', 'cursa.html#sapt')}
-        ${rand('Clasamentul săptămânii', `${E.SAPTAMANA.premii.join(' / ')} mil.`, 'Primii trei la Sus sau jos și În ordine. Se plătesc luni.', null)}
+        ${rand('Clasamentul săptămânii', `${E.SAPTAMANA.premii.join(' / ')} mil.`, 'Primii trei la Sus sau jos și În ordine. Se plătesc luni.', null, 'ordine.html')}
         ${rand('Seturi complete', 'Premiul setului', 'Pe loc, când ai toate mașinile setului.', 'colectie.html#seturi')}
         ${rand('Invită un prieten', E.mil(E.INVITATII.premiu), `După ce joacă ${E.INVITATII.zile} zile.`, 'colectie.html#invita')}
       </ul>
@@ -1197,8 +1241,22 @@
     arataFila();
     randeazaMeniuG();
   });
-  // locul tău între garaje, sub portofel
+  // locul tău între garaje, lângă lăzi
   $('c-loc').innerHTML = FrqCloud.bandaLoc('garaj');
+  $('g-lada-i').innerHTML = Shared.icon('lada');
+  $('g-mis-i').innerHTML = Shared.icon('misiuni');
+  {
+    const st = $('g-st'); let x0 = null;
+    st.addEventListener('click', e => {
+      const d = e.target.closest('[data-d]'), x = masiniStand()[loculStand(masiniStand())];
+      if (d) altaPeStand(+d.dataset.d);
+      else if (x && e.target.closest('[data-tun]')) { detaliu = x.g.masina; detaliuEx = null; haptic(); randeazaDetaliu(); }
+      else if (x && e.target.closest('[data-alearga]')) laPista(x.g.masina);
+    });
+    st.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    st.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) altaPeStand(e.clientX < x0 ? 1 : -1); x0 = null; });
+    st.addEventListener('pointercancel', () => { x0 = null; });
+  }
 
   $('c-fara-semnal').addEventListener('click', e => {
     if (!e.target.closest('button')) return;

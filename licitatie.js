@@ -332,6 +332,8 @@
     }
     if (solo) $('a-price-k').textContent = `${nameOf(full)} are deja 4 mașini`;
     else if (forced()) $('a-price-k').textContent = left() === 1 ? 'Ultima mașină' : `Ultimele ${left()}, se vând toate`;
+    // celălalt are deja 4 mașini: licitezi singur, deci numărătoarea nu mai are rost
+    if (solo) { syncLot(); startTimer(); return; }
     // A few seconds to look at the car before the first bid.
     state.bid.wait = true;
     syncLot();

@@ -156,7 +156,7 @@
     const p = current();
     if (state.phase === 'pick') setTimeout(() => Shared.indiciu($('pick-cars'), 'Ia o mașină și pune-o unde ia nota cea mai mare. Cealaltă e a celuilalt.', 'draft'), 400);
     $('round-label').textContent = `${state.round + 1} / ${ROUNDS}`;
-    $('turn-label').innerHTML = `<span class="hud-k">Rândul lui</span><span class="turn-name p${p}">${esc(nameOf(p))}</span>`;
+    $('turn-label').innerHTML = `<span class="hud-k">La rând</span><span class="turn-name p${p}">${esc(nameOf(p))}</span>`;
     $('draft-grid').className = `draft-grid turn-${p}`;
 
     $('pick-prompt').innerHTML = state.phase === 'pick'

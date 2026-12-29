@@ -43,6 +43,7 @@
       scena: 'presa',
       randuri: [
         { id: 'tema', titlu: 'Ce mașini', pas: ['#g-themes'], din: '#g-themes' },
+        { id: 'cate', titlu: 'Runde', pas: ['#g-runde'], din: '#g-runde' },
       ],
     },
   };

@@ -1444,13 +1444,7 @@ function cuIncarcare(fa, min) { Shared.incarcare({ joc: 'cursa', titlu: 'Pregăt
 // Nu o listă de rânduri: mașina stă mare sus și o schimbi din săgeți (sau trăgând de ea), cu
 // cifrele ei pe pistă; sub ea cele cinci piese, fiecare cu nivelul ei; apoi cum alergi, cu cine
 // și Aleargă. Jos, ce e online. Fiecare lucru are mereu același loc.
-const ICON_PIESE = [
-  '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
-  '<path d="M20 4C12.5 4 7.5 8.5 7 15.5L4 20"/><path d="M20 4c.4 7-4.5 12-12.5 12M10.5 12H16"/>',
-  '<path d="M5 10h3V7h7l3 3h3v7h-4l-2 2H8l-3-3zM2 11v4M8.5 4h6M11.5 4v3"/>',
-  '<circle cx="5" cy="4.5" r="1.8"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="19" cy="4.5" r="1.8"/><circle cx="5" cy="19.5" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><path d="M5 6.3v11.4M12 6.3v11.4M19 6.3V12H5"/>',
-  '<rect x="7" y="8" width="10" height="13" rx="3"/><path d="M10 8V5h4v3M9 3h6M12.8 11l-2.3 3.8h3l-2.3 3.7"/>',
-];
+const ICON_PIESE = Shared.ICON_PIESE;   // aceleași în Garaj
 const ICON_MOD = {
   cursa: '<path d="M5 21V4M5 4h14v9H5M9.7 4v9M14.3 4v9M5 8.5h14"/>',
   weekend: '<rect x="4" y="5" width="16" height="15"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2L16 13"/>',

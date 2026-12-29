@@ -2053,7 +2053,7 @@
     randeazaDuel();
   }
   const cerLegare = () => `<p class="drg-dl-nota">Duelurile cu miză cer garajul salvat pe mail, ca nimeni să nu-și facă conturi noi ca să-și treacă bani sau mașini.</p>
-    <a class="btn btn-primary" href="index.html#profil">Salvează-ți garajul</a>`;
+    <a class="btn btn-primary" href="index.html?mail#profil">Salvează-ți garajul</a>`;
   // câte curse rapide ale altora așteaptă adversar la clasa și miza asta
   const inCoada = (g, miza) => (g && dl.coada ? dl.coada.filter(x => x.miza === miza && Math.abs(x.scor - scorG(g)) <= E.INTERVAL_DUEL).length : 0);
   function randeazaDuel() {
@@ -2653,6 +2653,7 @@
       if (e) e.textContent = `Startul zilei · alta în ${panaMaine()}`;
     }, 30000);
   }
+  const numeLocalD = p => (p === 1 && meci.mod === 'ai' ? BOT : (meci.nume[p] || '').trim() || `Jucător ${p + 1}`);
   function randeazaMeniuD() {
     const el = $('d-meniu');
     el.classList.add('hub');
@@ -2661,8 +2662,16 @@
     if (!el.dataset.intrat) { el.dataset.intrat = '1'; el.classList.add('is-intra'); setTimeout(() => el.classList.remove('is-intra'), 900); }
     if (!ONLINE) {
       Shared.puneHub(el, {
-        erou: { id: 'doi', titlu: '2 jucători', sub: 'Unul în stânga, unul în dreapta', buton: 'Joacă', scena: Scene.startul(pozaHub('img/hub-drag-640.webp')) },
-        dale: [{ id: 'ai', titlu: 'Contra botului', sub: 'Ușor, mediu sau greu', lat: true, poza: pozaMare(masinaZilei(`bot-${azi()}`)) }],
+        erou: { id: 'joaca', titlu: '', sub: meci.mod === 'ai' ? `Tu în stânga, ${BOT} în dreapta` : 'Unul în stânga, unul în dreapta', buton: 'Joacă', scena: Scene.startul(pozaHub('img/hub-drag-640.webp')) },
+        bara: [
+          { id: 'cine', titlu: 'Cu cine joci', ales: meci.mod === 'ai' ? meci.nivel : 'doi', opt: [{ v: 'doi', n: 'Un prieten' }, ...['Ușor', 'Mediu', 'Greu'].map((n, i) => ({ v: i, n, niv: i + 1 }))], alege: v => {
+            meci.mod = v === 'doi' ? 'doi' : 'ai'; store.set('drg_mod', meci.mod);
+            if (v !== 'doi') { meci.nivel = v; store.set('drg_nivel', v); }
+            arataMod(); randeazaMeniuD();
+          } },
+          { id: 'runde', titlu: 'Runde', ales: meci.runde, opt: [1, 2, 3, 4, 5].map(v => ({ v, n: String(v) })), alege: v => { meci.runde = v; store.set('drg_runde', v); randeazaMeniuD(); } },
+          { id: 'nume', titlu: 'Jucători', val: [0, 1].map(numeLocalD).join(', ') },
+        ],
       });
       return;
     }
@@ -2715,11 +2724,8 @@
     haptic();
     const id = r.dataset.mj;
     if (id === 'cum') { document.querySelector('#screen-setup [data-how]').click(); return; }
-    if (id === 'doi' || id === 'ai') {
-      meci.mod = id; store.set('drg_mod', id); arataMod();
-      Shared.mergi('#meci');
-      return;
-    }
+    if (id === 'joaca') { $('d-form').requestSubmit(); return; }
+    if (id === 'nume') { Shared.mergi('#meci'); return; }
     if (id === 'zi') $('d-zi-go').click();
     if (id === 'rapid') $('d-dl-rapid').click();
     if (id === 'live') deschideLive();

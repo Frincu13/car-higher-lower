@@ -8,10 +8,11 @@
   const OPTS = [['keep', 'Garaj'], ['sell', 'Vânzare'], ['crush', 'Presă']];
   const OPT_LABEL = Object.fromEntries(OPTS);
   const THEMES = [['mix', 'Amestec'], ...KINDS];
+  const RUNDE = [3, 5, 10];
 
   const $ = id => document.getElementById(id);
   const state = {
-    theme: store.get('gsp_theme', 'mix'),
+    theme: store.get('gsp_theme', 'mix'), runde: store.get('gsp_runde', 5), soarta: { keep: [], sell: [], crush: [] },
     round: 1, cars: [], next: null, pick: {}, used: new Set(), done: false,
   };
   const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-active', s.id === id));
@@ -22,18 +23,29 @@
     $('g-themes').innerHTML = THEMES.map(([k, label]) =>
       `<button type="button" class="gsp-theme${k === state.theme ? ' is-on' : ''}" role="radio" aria-checked="${k === state.theme}" data-theme="${k}">${esc(label)}</button>`).join('');
   }
+  function renderRunde() {
+    if (!RUNDE.includes(state.runde)) state.runde = 5;
+    $('g-runde').innerHTML = RUNDE.map(n => `<button type="button" class="gsp-theme${n === state.runde ? ' is-on' : ''}" role="radio" aria-checked="${n === state.runde}" data-runde="${n}">${n}</button>`).join('');
+  }
+  $('g-runde').addEventListener('click', e => {
+    const b = e.target.closest('[data-runde]'); if (!b) return;
+    state.runde = +b.dataset.runde; store.set('gsp_runde', state.runde); haptic(); renderRunde();
+  });
   $('g-themes').addEventListener('click', e => {
     const b = e.target.closest('[data-theme]'); if (!b) return;
     state.theme = b.dataset.theme; store.set('gsp_theme', state.theme); haptic(); renderThemes();
   });
-  $('g-start').addEventListener('click', () => {
-    state.round = 1; state.used = new Set(); state.next = null;
+  // o partidă nouă: `iar` = din final, cu mașini pe care nu le-ai văzut încă
+  function porneste(iar) {
+    state.round = 1; state.next = iar ? state.next : null; state.soarta = { keep: [], sell: [], crush: [] };
+    if (!iar) state.used = new Set();
     $('g-theme').textContent = THEMES.find(([k]) => k === state.theme)[1];
     show('screen-play');
     newRound();
     // cine vine din Garajul meu: aici e doar o discuție, mașinile tale nu pleacă nicăieri
     setTimeout(() => Shared.indiciu(document.querySelector('#g-cars .gsp-opts'), 'Doar de joacă: garajul tău nu se schimbă.', 'gsp-garaj'), 700);
-  });
+  }
+  $('g-start').addEventListener('click', () => porneste(false));
 
   // ---------- cars ----------
   // Three cars of the chosen kind; in "Amestec", three different kinds.
@@ -59,7 +71,8 @@
     state.next = drawThree();
     state.next.forEach(preload);   // next round's photos load while this one is played
     state.pick = {}; state.done = false;
-    $('g-round').textContent = state.round;
+    $('g-round').textContent = `${state.round}/${state.runde}`;
+    $('g-next').textContent = state.round < state.runde ? 'Mai departe' : 'Vezi garajul';
     $('g-cars').className = 'gsp-cars';
     $('g-cars').innerHTML = state.cars.map((c, i) => `
       <article class="gsp-card" data-i="${i}" style="--d:${i * 70}ms">
@@ -130,6 +143,7 @@
   $('g-done').addEventListener('click', () => {
     if (Object.keys(state.pick).length < 3 || state.done) return;
     state.done = true;
+    for (const [k] of OPTS) state.soarta[k].push(state.cars[state.pick[k]]);
     const gen = state.gen;
     const pas = f => () => { if (state.gen === gen) f(); };
     const box = $('g-cars');
@@ -168,8 +182,31 @@
       $('g-share').hidden = false; $('g-next').hidden = false; $('g-next').focus({ preventScroll: true });
     }), 3500);
   });
-  $('g-next').addEventListener('click', () => { state.round++; newRound(); });
-  $('g-quit').addEventListener('click', () => { state.gen = (state.gen || 0) + 1; renderThemes(); show('screen-setup'); });
+  $('g-next').addEventListener('click', () => { if (state.round >= state.runde) { arataFinal(); return; } state.round++; newRound(); });
+  function laMeniu() { state.gen = (state.gen || 0) + 1; renderThemes(); renderRunde(); show('screen-setup'); }
+  $('g-quit').addEventListener('click', laMeniu);
+
+  // ---------- finalul ----------
+  // Nu există răspuns corect, deci nici scor: vezi garajul pe care ți l-ai făcut, câți cai ai
+  // strâns în el și ce ai dat la presă. Cea mai puternică mașină păstrată stă mare, sus.
+  const cai = l => l.reduce((s, c) => s + (c.hp || 0), 0), dupaCai = l => l.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0));
+  const nr = n => window.Shared.fmt(n, 0);
+  function arataFinal() {
+    state.gen = (state.gen || 0) + 1;
+    const { keep, sell, crush } = state.soarta;
+    $('g-fin-cp').innerHTML = `<b>${nr(cai(keep))}</b> <span>CP în garaj</span>`;
+    $('g-fin-gar').className = `gsf-gar n${keep.length}`;
+    $('g-fin-gar').innerHTML = dupaCai(keep).map(c => `<div class="gsf-c">${window.Shared.thumbHTML(c)}<span><b>${esc(modelOf(c.name) || c.name)}</b><small><i>${esc(brandOf(c.name))}${c.hp ? ' · ' : ''}</i>${c.hp ? `<span>${nr(c.hp)} CP</span>` : ''}</small></span></div>`).join('');
+    const rand = (k, titlu, l) => `<section class="gsf-r r-${k}"><p><b>${titlu}</b><small>${nr(cai(l))} CP</small></p><div>${dupaCai(l).map(c => window.Shared.thumbHTML({ ...c, image: String(c.image).replace(/\/\d+px-/, '/330px-') })).join('')}</div><small class="gsf-top">${esc(dupaCai(l)[0].name)}</small></section>`;
+    $('g-fin-rest').innerHTML = rand('sell', 'Vândute', sell) + rand('crush', 'La presă', crush);
+    wirePhotos($('screen-final'));
+    show('screen-final');
+    $('screen-final').scrollTop = 0; document.body.scrollTo(0, 0);
+    $('g-fin-t').focus({ preventScroll: true });
+    haptic('success'); window.Sunete && Sunete.victorie();
+  }
+  $('g-fin-meniu').addEventListener('click', laMeniu);
+  $('g-fin-iar').addEventListener('click', () => { haptic(); porneste(true); });
 
   // ---------- share ----------
   // A 1080x1350 card with the three photos and their stamps, shared as an image
@@ -226,10 +263,45 @@
     g.fillText('frincu13.github.io/car-higher-lower', W / 2, H - 34);
     return new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch { res(null); } });
   }
+  async function imagineGaraj() {
+    const l = dupaCai(state.soarta.keep), W = 1080, H = 1350, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    cv.width = W; cv.height = H;
+    g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, W, H);
+    const [logo, ...poze] = await Promise.all([loadImg('img/frq-logo.png'), ...l.map(c => loadImg(c.image))]);
+    if (logo) g.drawImage(logo, 60, 56, 164, 40);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = '#ffffff'; g.font = '900 84px "Big Shoulders Display", Arial'; g.fillText(I18n.t('Garajul meu').toUpperCase(), 58, 196);
+    g.fillStyle = '#2ecc71'; g.textAlign = 'right'; g.font = '900 60px "Big Shoulders Display", Arial'; g.fillText(I18n.t(`${nr(cai(l))} CP`), W - 60, 196);
+    // prima, pe toată lățimea; celelalte, câte două (la 10 runde, câte trei)
+    const cols = l.length > 5 ? 3 : 2, randuri = Math.ceil((l.length - 1) / cols), spatiu = 14, sus = 230, jos = 1270, mare = randuri > 1 ? 380 : 500;
+    const inalt = (jos - sus - mare - spatiu * randuri) / randuri, lat = (W - 120 - spatiu * (cols - 1)) / cols;
+    l.forEach((c, i) => {
+      const x = i ? 60 + ((i - 1) % cols) * (lat + spatiu) : 60, y = i ? sus + mare + spatiu + Math.floor((i - 1) / cols) * (inalt + spatiu) : sus, w = i ? lat : W - 120, h = i ? inalt : mare, img = poze[i];
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.fillStyle = `hsl(${hashStr(brandOf(c.name)) % 360} 42% 21%)`; g.fillRect(x, y, w, h);
+      if (img) { const s = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * s) / 2, y + (h - img.height * s) / 2, img.width * s, img.height * s); }
+      const u = g.createLinearGradient(0, y + h * .45, 0, y + h); u.addColorStop(0, 'rgba(10,10,12,0)'); u.addColorStop(1, 'rgba(10,10,12,.92)'); g.fillStyle = u; g.fillRect(x, y, w, h);
+      let m = i ? 38 : 64; const t = (modelOf(c.name) || c.name).toUpperCase(); g.textAlign = 'left'; g.fillStyle = '#ffffff';
+      do { g.font = `900 ${m}px "Big Shoulders Display", Arial`; } while (g.measureText(t).width > w - 36 && --m > 16);
+      g.fillText(t, x + 18, y + h - 20);
+      g.restore();
+    });
+    g.fillStyle = '#9aa0a9'; g.font = '500 22px Archivo, Arial'; g.textAlign = 'center'; g.fillText('frincu13.github.io/car-higher-lower', W / 2, H - 34);
+    return new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch { res(null); } });
+  }
+  $('g-fin-share').addEventListener('click', () => {
+    haptic();
+    const l = dupaCai(state.soarta.keep);
+    return trimite(imagineGaraj, `${I18n.t('Garajul meu')}: ${l.map(c => c.name).join(', ')}\n${I18n.t('Garaj sau presă')}, ${I18n.t('Jocuri FRQ')}`, $('g-fin-share'));
+  });
   $('g-share').addEventListener('click', async () => {
     haptic();
     const text = OPTS.map(([k]) => `${I18n.t(OPT_LABEL[k])}: ${state.cars[state.pick[k]].name}`).join('\n') + `\n${I18n.t('Garaj sau presă')}, ${I18n.t('Jocuri FRQ')}`;
-    const blob = await shareCard();
+    return trimite(shareCard, text, $('g-share'));
+  });
+  // imaginea merge pe foaia de distribuire a telefonului; fără ea se descarcă
+  async function trimite(imagine, text, buton) {
+    const blob = await imagine();
     const file = blob && new File([blob], 'garaj-sau-presa.png', { type: 'image/png' });
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text });
@@ -240,9 +312,10 @@
       a.href = URL.createObjectURL(file); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } else {
-      try { await navigator.clipboard.writeText(text); $('g-share').textContent = 'Copiat'; } catch { /* nothing else to try */ }
+      try { await navigator.clipboard.writeText(text); buton.textContent = 'Copiat'; } catch { /* nothing else to try */ }
     }
-  });
+  }
 
   renderThemes();
+  renderRunde();
 })();

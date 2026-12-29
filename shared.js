@@ -872,6 +872,14 @@ window.Shared = (() => {
     runde: '<path d="M4.5 10A8 8 0 0 1 18.4 7.2L20 9M20 4.5V9h-4.5M19.5 14A8 8 0 0 1 5.6 16.8L4 15M4 19.5V15h4.5"/>',
   };
   Object.assign(ICON, { ai: ICON.bot, timp: ICON.ceas, cupa: ICON.cls, prieteni: ICON.prieten, duo: ICON.prieten, live: ICON.prieten, continua: '<path d="M8 5v14l11-7z"/>', antr: ICON.ceas, lazi: ICON.lada, bani: ICON.bani });
+  // piesele mașinii (Cursa și Garaj), în ordinea din CursaModel.PIESE
+  const ICON_PIESE = [
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+    '<path d="M20 4C12.5 4 7.5 8.5 7 15.5L4 20"/><path d="M20 4c.4 7-4.5 12-12.5 12M10.5 12H16"/>',
+    '<path d="M5 10h3V7h7l3 3h3v7h-4l-2 2H8l-3-3zM2 11v4M8.5 4h6M11.5 4v3"/>',
+    '<circle cx="5" cy="4.5" r="1.8"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="19" cy="4.5" r="1.8"/><circle cx="5" cy="19.5" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><path d="M5 6.3v11.4M12 6.3v11.4M19 6.3V12H5"/>',
+    '<rect x="7" y="8" width="10" height="13" rx="3"/><path d="M10 8V5h4v3M9 3h6M12.8 11l-2.3 3.8h3l-2.3 3.7"/>',
+  ];
   const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || '<circle cx="12" cy="12" r="3"/>'}</svg>`;
   // Viețile (În ordine): toate inimile pe loc, cele pierdute stinse, ca rândul să nu se miște.
   const INIMA = '<path d="M12 20.5 4.2 12.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 7.8 6.3z"/>';
@@ -884,7 +892,7 @@ window.Shared = (() => {
   // un buton care duce la pagina ei. Apoi `dale`, celelalte moduri: cartonașe cu iconița și
   // culoarea felului lor (zi, online, prieten...), aceleași în toate jocurile; primul e clasamentul.
   const seg = r => `<div class="hub-seg${r.opt.length > 5 ? ' lung' : ''}" role="radiogroup" aria-label="${esc(r.titlu)}">${r.opt.map((o, i) => `<button type="button" role="radio" aria-checked="${o.v === r.ales}" data-seg="${esc(r.id)}" data-i="${i}">${o.niv ? `<span class="hub-niv">${Array.from({ length: r.opt.filter(x => x.niv).length }, (_, k) => `<i class="${k < o.niv ? 'on' : ''}"></i>`).join('')}</span>` : ''}<b>${esc(o.n)}</b></button>`).join('')}</div>`;
-  const setare = r => `<div class="hub-a${r.jum ? ' jum' : ''}"><p>${esc(r.titlu)}</p>${r.opt ? seg(r) : `<button type="button" class="hub-pas" data-mj="${esc(r.id)}"><span>${esc(r.val || 'Alege')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>`}</div>`;
+  const setare = r => `<div class="hub-a${r.jum ? ' jum' : ''}"><p>${esc(r.titlu)}</p>${r.opt ? seg(r) : `<button type="button" class="hub-pas" data-mj="${esc(r.id)}"${r.dezactivat ? ' disabled' : ''}><span>${esc(r.val || 'Alege')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>`}</div>`;
   const cartonas = r => `<button type="button" class="hub-c c-${esc(r.id)}" data-mj="${esc(r.id)}"${r.href ? ` data-href="${esc(r.href)}"` : ''}${r.dezactivat ? ' disabled' : ''}>
       ${r.poza ? `<span class="hub-c-f">${marimi(r.poza, '200px', true)}</span>` : ''}<span class="hub-c-i">${icon(r.icon || r.id)}</span>
       ${r.insigna ? `<i class="hub-ins">${esc(r.insigna)}</i>` : ''}<span class="hub-c-t"><b>${esc(r.titlu)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
@@ -1165,11 +1173,11 @@ window.Shared = (() => {
   // start (Enter din nume) și butoanele pe care le apasă Acasă (Provocarea zilei). Apăsarea e
   // oprită, vine ecranul, apoi aceeași apăsare trece; ecranul stă până se vede jocul.
   const PORNIRI = {
-    'sus-sau-jos.html': { joc: 'sus-sau-jos', clic: '#hl-meniu [data-mj="joaca"], #hl-meniu [data-mj="zi"], #hl-bot-niv [data-mj], #btn-daily', form: '#hl-duo' },
-    'ordine.html': { joc: 'ordine', clic: '#o-meniu [data-mj="joaca"], #o-meniu [data-mj="zi"], #o-meniu [data-mj="continua"], #o-bot-niv [data-mj], #o-daily', form: '#ord-form' },
+    'sus-sau-jos.html': { joc: 'sus-sau-jos', clic: '#hl-meniu [data-mj="joaca"], #hl-meniu [data-mj="zi"], #btn-daily', form: '#hl-duo' },
+    'ordine.html': { joc: 'ordine', clic: '#o-meniu [data-mj="joaca"], #o-meniu [data-mj="zi"], #o-meniu [data-mj="continua"], #o-daily', form: '#ord-form' },
     'carti.html': { joc: 'carti', clic: '#k-meniu [data-mj="joaca"], #k-meniu [data-mj="zi"]' },
     'geaman.html': { joc: 'geaman', clic: '#g-meniu [data-mj="joaca"], #g-meniu [data-mj="zi"]' },
-    'drag.html': { joc: 'startul', clic: '#d-meniu [data-mj="zi"]', form: '#d-form' },
+    'drag.html': { joc: 'startul', clic: '#d-meniu [data-mj="zi"], #d-meniu [data-mj="joaca"]', form: '#d-form' },
     'licitatie.html': { joc: 'licitatie', clic: '#mf-meniu [data-mj="joaca"], #mf-meniu [data-mj="continua"]', form: '#a-form' },
     'draft.html': { joc: 'draft', clic: '#mf-meniu [data-mj="joaca"], #mf-meniu [data-mj="continua"]', form: '#setup-form' },
     'turometru.html': { joc: 'turometru', clic: '#mf-meniu [data-mj="joaca"], #mf-meniu [data-mj="continua"]', form: '#setup-form' },
@@ -1245,5 +1253,5 @@ window.Shared = (() => {
     }
   }
 
-  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, puneHub, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, vieti, incarcare, intraInJoc };
+  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, puneHub, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, ICON_PIESE, vieti, incarcare, intraInJoc };
 })();

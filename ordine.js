@@ -255,7 +255,7 @@
 
   function renderHud() {
     $('o-hud-right').innerHTML = state.mode === 'duo'
-      ? `<div class="hud-turn"><span class="hud-k">Rândul lui</span><span class="turn-name p${state.turn}">${esc(nameOf(state.turn))}</span></div>`
+      ? `<div class="hud-turn"><span class="hud-k">La rând</span><span class="turn-name p${state.turn}">${esc(nameOf(state.turn))}</span></div>`
       : `<div><span class="hud-k">Scor</span><span class="hud-v">${state.placed}</span></div>
          <div><span class="hud-k">Record</span><span class="hud-v">${Math.max(state.best, state.placed)}</span></div>`;
   }
@@ -275,7 +275,7 @@
       <div class="ord-meta">
         <span><b>${esc(cat().label)}</b>${esc(cat().top)}</span>
         ${state.mode === 'duo'
-          ? `<span><b>Rândul lui</b><i class="p${state.turn}">${esc(nameOf(state.turn))}</i></span>`
+          ? `<span><b>La rând</b><i class="p${state.turn}">${esc(nameOf(state.turn))}</i></span>`
           : `<span><b>Puse</b>${state.placed}</span><span><b>Record</b>${Math.max(state.best, state.placed)}</span>`}
       </div>`;
     wirePhotos($('o-new'));
@@ -463,7 +463,6 @@
   const toMenu = () => {
     salvata.sterge(); clock.hide(); $('o-over').hidden = true;
     state.bot = null;
-    if (location.hash === '#bot') Shared.inapoi('#');
     // după Provocarea zilei, meniul arată iar alegerile tale
     state.cat = store.get('ord_cat', 'hp'); state.mode = modLocal(); state.timed = ceasLocal();
     state.daily = false;
@@ -486,13 +485,17 @@
   // Rânduri mari: Continuă (dacă ai o partidă începută), Joacă, 1 la 1 (local, cu
   // numele pe pagina lor), Provocarea zilei și Clasamentul (online), Categoria,
   // Cronometrul (local). Fiecare pagină are adresa ei, deci Înapoi duce în meniu.
+  // Pe același telefon: singur, 1 la 1 sau contra botului (nivelul lui), alese din meniu
+  let cu = ONLINE ? 'solo' : store.get('ord_cu', store.get('ord_mode', 'solo'));
+  if (!['solo', 'duo', 0, 1, 2].includes(cu)) cu = 'solo';
+  const numeDoi = () => { const n = store.get('ord_names', ['', '']); return [0, 1].map(i => (n[i] || '').trim() || `Jucător ${i + 1}`).join(', '); };
   function randeazaMeniuO() {
     const best = Scores.load(boardOf(state.cat, ONLINE || state.timed, false));
     const cont = document.querySelector('#ord-form [data-continua]');
     const continua = cont && !cont.hidden;
     const joaca = {
       id: 'joaca', bani: ONLINE ? '1 mil. pe mașină' : '',
-      titlu: CATS[state.cat].label, sub: best && best.score ? `Recordul tău: ${best.score}` : 'Trei vieți. Cât de lung îl faci?', buton: 'Joacă', poza: Shared.pozaDin('ord'), scena: Scene.ordine(state.cat),
+      titlu: CATS[state.cat].label, sub: cu === 'duo' ? 'Un telefon, pe rând' : cu !== 'solo' ? `Pe rând, cu ${BOT}` : best && best.score ? `Recordul tău: ${best.score}` : 'Trei vieți. Cât de lung îl faci?', buton: 'Joacă', poza: Shared.pozaDin('ord'), scena: Scene.ordine(state.cat),
     };
     const dale = [];
     // o partidă începută trece pe primul loc; Joacă devine o dală
@@ -502,13 +505,14 @@
       dale.push({ id: 'prieten', titlu: 'Cu un prieten', sub: 'Live · 10 mil.', poza: Shared.pozaDin('ord-prieten') });
       dale.push({ id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Bot sau 1 la 1', href: 'ordine.html' });
     } else {
-      dale.push({ id: 'bot', titlu: 'Contra botului', sub: `Pe rând, cu ${BOT}`, poza: Shared.pozaDin('ord-zi') });
-      dale.push({ id: 'duo', titlu: '1 la 1', sub: 'Un telefon, pe rând', poza: Shared.pozaDin('ord-duo') });
+      dale.push({ id: 'prieten', icon: 'live', titlu: 'Cu un prieten, online', sub: 'Fiecare pe telefonul lui, cu cod' });
     }
     Shared.monteazaHub($('o-meniu'), {
       bara: [
         { id: 'cat', titlu: 'După ce le pui', ales: state.cat, opt: Object.keys(CATS).map(k => ({ v: k, n: k === 'accel' ? '0-100' : CATS[k].label })), alege: k => { state.cat = k; store.set('ord_cat', k); renderSetup(); randeazaMeniuO(); } },
-        ...(ONLINE ? [] : [{ id: 'ceas', titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: `${TIMER_SECS} s` }], alege: v => { state.timed = v; store.set('ord_timer', v); renderSetup(); randeazaMeniuO(); } }]),
+        ...(ONLINE ? [] : [{ id: 'cine', titlu: 'Cu cine joci', ales: cu, opt: [{ v: 'solo', n: 'Singur' }, { v: 'duo', n: '1 la 1' }, ...NIVELE_BOT.map((n, i) => ({ v: i, n: n.nume, niv: i + 1 }))], alege: v => { cu = v; store.set('ord_cu', v); randeazaMeniuO(); } },
+        { id: 'ceas', jum: true, titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: `${TIMER_SECS} s` }], alege: v => { state.timed = v; store.set('ord_timer', v); renderSetup(); randeazaMeniuO(); } },
+        { id: 'duo', jum: true, titlu: 'Jucători', val: cu === 'duo' ? numeDoi() : cu === 'solo' ? 'Doar tu' : 'Tu și botul', dezactivat: cu !== 'duo' }]),
       ],
       loc: ONLINE ? { joc: 'ordine', cat: state.cat } : null,
       erou: continua ? { id: 'continua', tag: 'Partida ta', titlu: 'Continuă', sub: cont.querySelector('small').textContent, buton: 'Continuă', scena: joaca.scena } : joaca,
@@ -519,24 +523,15 @@
     const s = $('screen-setup');
     s.classList.toggle('pas-cat', location.hash === '#categorie');
     s.classList.toggle('pas-nume', location.hash === '#nume');
-    s.classList.toggle('pas-bot', location.hash === '#bot');
-    if (location.hash === '#bot') {
-      const SUB = ['Greșește des. Bun ca să înveți mașinile', 'Știe bine mașinile', 'Aproape nu greșește'];
-      $('o-bot-niv').innerHTML = Shared.randuriMeniu(NIVELE_BOT.map((n, i) => ({ id: `n${i}`, titlu: n.nume, sub: SUB[i], primar: i === store.get('ord_bot', 1) })));
-    }
     randeazaMeniuO();
   };
-  $('o-bot-niv').addEventListener('click', e => {
-    const r = e.target.closest('[data-mj]');
-    if (!r) return;
-    haptic();
-    const nivel = +r.dataset.mj.slice(1);
+  function pornesteBot(nivel) {
     store.set('ord_bot', nivel);
     state.mode = 'duo';
     state.bot = nivel;
     state.names = [(window.FrqCloud && FrqCloud.numeLocal()) || 'Tu', BOT];
     start();
-  });
+  }
   window.addEventListener('hashchange', pasO);
   $('o-pas-inapoi').addEventListener('click', () => Shared.inapoi('#'));
   $('o-meniu').addEventListener('click', e => {
@@ -545,9 +540,9 @@
     haptic();
     const id = r.dataset.mj;
     if (id === 'continua') document.querySelector('#ord-form [data-continua]').click();
-    if (id === 'joaca') { state.bot = null; state.mode = 'solo'; if (!ONLINE) store.set('ord_mode', 'solo'); renderSetup(); $('ord-form').requestSubmit(); }
-    if (id === 'duo') { state.bot = null; state.mode = 'duo'; store.set('ord_mode', 'duo'); renderSetup(); Shared.mergi('#nume'); }
-    if (id === 'bot') Shared.mergi('#bot');
+    if (id === 'joaca' && typeof cu === 'number') pornesteBot(cu);
+    else if (id === 'joaca') { state.bot = null; state.mode = cu; state.names = store.get('ord_names', ['', '']); if (!ONLINE) store.set('ord_mode', cu); renderSetup(); $('ord-form').requestSubmit(); }
+    if (id === 'duo') { state.bot = null; state.mode = 'duo'; state.names = store.get('ord_names', ['', '']); store.set('ord_mode', 'duo'); renderSetup(); Shared.mergi('#nume'); }
     if (id === 'zi') $('o-daily').click();
     if (id === 'prieten') location.replace('camera.html?joc=ordine');
     if (id === 'cat') Shared.mergi('#categorie');

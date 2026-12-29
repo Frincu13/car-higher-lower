@@ -297,6 +297,7 @@
   if (window.FrqCloud && FrqCloud.areCont() && location.hash.length > 1) FrqCloud.portofel().then(puneBani).catch(() => {});
 
   // ---------- contul, în Profil (cont.js) ----------
+  let pentruMail = new URLSearchParams(location.search).has('mail');
   const cont = window.FrqCont ? FrqCont.monteaza(document.getElementById('c-cont'), {
     // un cont fără mail are de obicei deja un garaj pe telefon (se înlocuiește dacă intri în altul)
     areGaraj: () => FrqCloud.areCont(),
@@ -322,7 +323,7 @@
     if (!c.legat) {
       if (v.aratat) return;
       FrqCloud.tinePrietenDinLink({ ...v, nume: c.nume, aratat: true });
-      if (await Shared.intreaba(I18n.t('Ca să fii prieten cu {n}, salvează-ți garajul pe mail.', { n: c.nume }), { titlu: I18n.t('Prieteni'), da: 'Salvează-ți garajul', nu: 'Mai târziu', primar: 'da' })) Shared.mergi('#profil');
+      if (await Shared.intreaba(I18n.t('Ca să fii prieten cu {n}, salvează-ți garajul pe mail.', { n: c.nume }), { titlu: I18n.t('Prieteni'), da: 'Salvează-ți garajul', nu: 'Mai târziu', primar: 'da' })) { pentruMail = true; Shared.mergi('#profil'); }
       return;
     }
     const da = await Shared.intreaba(I18n.t('Adaugi pe {n} la prieteni?', { n: c.nume }), { titlu: I18n.t('Prieteni'), da: 'Adaugă', nu: 'Nu', primar: 'da' });
@@ -502,26 +503,26 @@
   // din ele, fiecare cu progresul spre țintă: aproape de țintă, omul trage mai tare.
   const CAT_N = { mix: 'Mixt', hp: 'Cai putere', weight: 'Greutate', accel: '0-100 km/h' };
   const REALIZARI = [
-    ['Prima provocare', 'Termină o Provocare a zilei', p => p.provocari, 1],
-    ['O săptămână', 'Joacă provocări în 7 zile diferite', p => p.zile, 7],
-    ['O lună pe pistă', 'Joacă provocări în 30 de zile diferite', p => p.zile, 30],
-    ['Colecționar', 'Strânge 50 de mașini', p => p.garaj.masini, 50],
-    ['Garaj plin', 'Strânge 200 de mașini', p => p.garaj.masini, 200],
-    ['Toate', 'Strânge toate cele 685 de mașini', p => p.garaj.masini, 685],
-    ['Legendar', 'Scoate o mașină legendară', p => p.garaj.legendare, 1],
-    ['Primul set', 'Completează un set', p => p.seturi, 1],
-    ['Zece seturi', 'Completează 10 seturi', p => p.seturi, 10],
-    ['Ochi de expert', 'Fă 15 în Sus sau jos, cu cronometru', p => bestJoc(p, 'sus-sau-jos'), 15],
-    ['Enciclopedie', 'Fă 25 în Sus sau jos, cu cronometru', p => bestJoc(p, 'sus-sau-jos'), 25],
-    ['Ordine perfectă', 'Pune 10 mașini la locul lor în În ordine', p => bestJoc(p, 'ordine'), 10],
-    ['Primul duel', 'Câștigă un duel în Startul', p => p.dueluri.castigate, 1],
-    ['Pilot de duel', 'Câștigă 25 de dueluri', p => p.dueluri.castigate, 25],
-    ['Pe acte', 'Câștigă o mașină într-un duel pe acte', p => p.dueluri.acte, 1],
-    ['Cu gașca', 'Câștigă 10 partide cu prietenii', p => (p.stat.camere_castigate || 0) + (p.stat.live_castigate || 0), 10],
-    ['Mecanic', 'Duce o piesă a unei mașini la nivelul 5', p => p.garaj.nivel5, 1],
-    ['Pilot de test', 'Fă un record cu 25 de mașini', p => p.recorduri, 25],
-    ['Om de încredere', 'Termină 50 de misiuni', p => p.misiuni, 50],
-    ['Pe podium', 'Un loc 1-3 la premiile săptămânii sau la Cupă', p => p.podium_saptamana + p.podium_cupa, 1],
+    ['Prima provocare', 'Termină o Provocare a zilei', p => p.provocari, 1, 'zi'],
+    ['O săptămână', 'Joacă provocări în 7 zile diferite', p => p.zile, 7, 'zi'],
+    ['O lună pe pistă', 'Joacă provocări în 30 de zile diferite', p => p.zile, 30, 'ale'],
+    ['Colecționar', 'Strânge 50 de mașini', p => p.garaj.masini, 50, 'colectie'],
+    ['Garaj plin', 'Strânge 200 de mașini', p => p.garaj.masini, 200, 'garaj'],
+    ['Toate', 'Strânge toate mașinile', p => p.garaj.masini, 714, 'garaj'],
+    ['Legendar', 'Scoate o mașină legendară', p => p.garaj.legendare, 1, 'rapid'],
+    ['Primul set', 'Completează un set', p => p.seturi, 1, 'seturi'],
+    ['Zece seturi', 'Completează 10 seturi', p => p.seturi, 10, 'seturi'],
+    ['Ochi de expert', 'Fă 15 în Sus sau jos, cu cronometru', p => bestJoc(p, 'sus-sau-jos'), 15, 'misiuni'],
+    ['Enciclopedie', 'Fă 25 în Sus sau jos, cu cronometru', p => bestJoc(p, 'sus-sau-jos'), 25, 'misiuni'],
+    ['Ordine perfectă', 'Pune 10 mașini la locul lor în În ordine', p => bestJoc(p, 'ordine'), 10, 'cat'],
+    ['Primul duel', 'Câștigă un duel în Startul', p => p.dueluri.castigate, 1, 'cls'],
+    ['Pilot de duel', 'Câștigă 25 de dueluri', p => p.dueluri.castigate, 25, 'cls'],
+    ['Pe acte', 'Câștigă o mașină într-un duel pe acte', p => p.dueluri.acte, 1, 'cod'],
+    ['Cu gașca', 'Câștigă 10 partide cu prietenii', p => (p.stat.camere_castigate || 0) + (p.stat.live_castigate || 0), 10, 'prieten'],
+    ['Mecanic', 'Duce o piesă a unei mașini la nivelul 5', p => p.garaj.nivel5, 1, 'setari'],
+    ['Pilot de test', 'Fă un record cu 25 de mașini', p => p.recorduri, 25, 'ceas'],
+    ['Om de încredere', 'Termină 50 de misiuni', p => p.misiuni, 50, 'cum'],
+    ['Pe podium', 'Un loc 1-3 la premiile săptămânii sau la Cupă', p => p.podium_saptamana + p.podium_cupa, 1, 'cls'],
   ];
   // fără recordurile mutate deoparte (cat cu „:”, ca În ordine dinainte de vieți)
   function bestJoc(p, joc) { return Math.max(0, ...(p.general || []).filter(x => x.joc === joc && !x.cat.includes(':')).map(x => x.scor)); }
@@ -537,12 +538,19 @@
     p.stat = p.stat || {};
     return p;
   }
+  // o realizare, ca medalie: se umple cu aur de jos în sus, cât ai făcut din ea
+  const cat = (v, t, p) => Math.min((p && v(p)) || 0, t);
+  const medalie = ([t, d, v, tinta, ic], p, lunga) => {
+    const x = cat(v, tinta, p), gata = x >= tinta;
+    return `<span class="md${gata ? ' is-gata' : ''}" style="--p:${Math.round((100 * x) / tinta)}%">${Shared.icon(ic)}</span><span class="md-t"><b>${t}</b>${lunga ? `<small>${d}</small>` : ''}<em>${gata ? 'Gata' : `${x} din ${tinta}`}</em></span>`;
+  };
+  // Profil: cele trei realizări cele mai aproape de gata, apoi Recorduri și Setări
   function randeazaMeniuProfil(p) {
-    const facute = p ? REALIZARI.filter(([, , v, t]) => v(p) >= t).length : 0;
-    document.getElementById('pf-meniu').innerHTML = Shared.randuriMeniu([
-      { id: 'recorduri', icon: 'recorduri', titlu: 'Recorduri și realizări', sub: p ? `${facute} din ${REALIZARI.length} realizări` : 'Apar după prima partidă online' },
-      { id: 'setari', icon: 'setari', titlu: 'Setări', sub: 'Limbă, sunet, notificări' },
-    ]);
+    const ramase = REALIZARI.filter(([, , v, t]) => cat(v, t, p) < t).sort((a, b) => cat(b[2], b[3], p) / b[3] - cat(a[2], a[3], p) / a[3]).slice(0, 3);
+    const l = ramase.length === 3 ? ramase : [...ramase, ...REALIZARI.slice(-3)].slice(0, 3), facute = REALIZARI.length - REALIZARI.filter(([, , v, t]) => cat(v, t, p) < t).length;
+    document.getElementById('pf-meniu').innerHTML = `<button type="button" class="pf-md3" data-mj="recorduri" aria-label="Realizări">${l.map(r => `<span>${medalie(r, p)}</span>`).join('')}</button>
+      <div class="hub-cs"><button type="button" class="hub-c c-recorduri" data-mj="recorduri"><span class="hub-c-i">${Shared.icon('recorduri')}</span><span class="hub-c-t"><b>Recorduri</b><small>${facute} din ${REALIZARI.length} realizări</small></span></button>
+      <button type="button" class="hub-c c-setari" data-mj="setari"><span class="hub-c-i">${Shared.icon('setari')}</span><span class="hub-c-t"><b>Setări</b><small>Limbă și sunet</small></span></button></div>`;
   }
   document.getElementById('pf-meniu').addEventListener('click', e => {
     const r = e.target.closest('[data-mj]');
@@ -550,24 +558,48 @@
   });
   // intrarea în Profil: contul și antetul; după o schimbare în cont, doar antetul (contul și-a scris deja mesajul)
   function randeazaProfil() { if (cont) cont.randeaza(); capProfil(); randeazaPrieteni(); }
-  // Sus: cine ești (numele, ID-ul, câte mașini ai) și „Schimbă". Se desenează pe loc din ce
-  // știe telefonul; profilul de pe server completează cifrele.
+  // Cartea de pilot: mașina ta (aceeași ca în Garaj și Cursa) în spate, numele și patru cifre.
+  // Se desenează pe loc din ce știe telefonul; profilul de pe server completează cifrele.
   function capulProfilului(p) {
-    const el = document.getElementById('pf-in'), e = Shared.esc;
+    const e = Shared.esc, cap = document.getElementById('pf-cap');
     const nume = (p && p.nume && !/^Jucător /.test(p.nume) && p.nume) || (window.FrqCloud && FrqCloud.numeLocal()) || '';
     const salvat = window.FrqCloud ? FrqCloud.portofelSalvat() : null;
-    const masini = p ? p.garaj.masini : salvat && salvat.garaj ? salvat.garaj.length : null;
-    const sub = masini != null ? `${masini} ${masini === 1 ? 'mașină' : 'mașini'}` : '';
-    el.innerHTML = `<div class="pf-cap"><span class="pf-av" aria-hidden="true">${nume ? e(nume.trim().charAt(0).toUpperCase()) : Shared.icon('prieten')}</span>
-      <div class="pf-cap-t">${nume ? `<p class="pf-nume">${e(nume)}</p>` : '<button class="pf-nume pf-nume-alege" type="button" id="pf-schimba">Alege-ți numele</button>'}${sub ? `<p class="pf-din">${e(sub)}</p>` : ''}</div>
-      ${nume ? '<button class="pf-schimba" type="button" id="pf-schimba">Schimbă</button>' : ''}</div>`;
+    const masini = p ? p.garaj.masini : salvat && salvat.garaj ? salvat.garaj.length : 0;
+    const h = `<span class="pf-av" aria-hidden="true">${nume ? e(nume.trim().charAt(0).toUpperCase()) : Shared.icon('echipa')}</span>
+      ${nume ? `<p class="pf-nume">${e(nume)}</p><button class="pf-schimba" type="button" id="pf-schimba" aria-label="Schimbă numele"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>` : '<button class="pf-nume pf-nume-alege" type="button" id="pf-schimba">Alege-ți numele</button>'}`;
+    if (cap.dataset.h !== h) { cap.dataset.h = h; cap.innerHTML = h; }
+    const castigate = p ? p.dueluri.castigate + (p.stat.camere_castigate || 0) + (p.stat.live_castigate || 0) : 0;
+    document.getElementById('pf-cifre').innerHTML = [['Mașini', masini], ['Zile jucate', p ? p.zile : 0], ['Victorii', castigate], ['Seturi', p ? p.seturi : 0]].map(([t, n]) => `<span><b>${n || 0}</b><small>${t}</small></span>`).join('');
+    masinaProfil(salvat);
+  }
+  // Poza mașinii tale: datele mașinilor se iau doar acum, aici sunt singurul lucru care le cere.
+  let pozaPusa = '', dateMasini = null;
+  async function masinaProfil(salvat) {
+    const g = (salvat && salvat.garaj) || [];
+    if (!g.length) return;
+    let k = '';
+    try { k = (localStorage.getItem('frq_cursa_masina') || '').split('#')[0]; } catch { /* fără stocare */ }
+    if (!g.some(x => x.masina === k)) k = g.slice().sort((a, b) => b.raritate - a.raritate || (b.nivel || 0) - (a.nivel || 0))[0].masina;
+    if (k === pozaPusa) return;
+    pozaPusa = k;
+    if (!window.CARS) dateMasini = dateMasini || new Promise(gata => { const s = document.createElement('script'); s.src = 'data/cars.js?v=' + versiune; s.onload = s.onerror = gata; document.head.appendChild(s); });
+    await dateMasini;
+    const c = (window.CARS || []).find(x => `${x.name}|${x.years}` === k);
+    if (!c || pozaPusa !== k) return;
+    const el = document.getElementById('pf-foto');
+    el.querySelectorAll('.art').forEach(x => x.remove());
+    el.insertAdjacentHTML('beforeend', Shared.thumbHTML(c));
+    Shared.wirePhotos(el);
   }
   document.getElementById('pf-in').addEventListener('click', e => {
     if (!e.target.closest('#pf-schimba') || !cont) return;
     Shared.haptic();
     cont.schimbaNume();
   });
+  // venit pentru mail sau cu un cod de scris: căsuța contului stă imediat sub mașina ta
   async function capProfil() {
+    const eu = window.FrqCloud;
+    document.getElementById('ecran-profil').classList.toggle('mail-sus', !!(pentruMail || (eu && (eu.codAsteptat() || eu.codDinLink()))));
     randeazaMeniuProfil(profilCache);
     capulProfilului(profilCache);
     if (!window.FrqCloud || !FrqCloud.areCont()) return;
@@ -577,60 +609,28 @@
     capulProfilului(p);
     randeazaMeniuProfil(p);
   }
+  // Trei jocuri cu recordul lor mare, cifrele tale, apoi medaliile: întâi cele luate, apoi
+  // cele mai aproape. Fără cont, același ecran, gol.
+  const GOL = { general: [], garaj: { masini: 0, legendare: 0, nivel5: 0 }, dueluri: { jucate: 0, castigate: 0, acte: 0 }, stat: {}, provocari: 0, zile: 0, seturi: 0, recorduri: 0, misiuni: 0, lazi: 0, podium_saptamana: 0, podium_cupa: 0 };
   async function randeazaRecorduri() {
-    const el = document.getElementById('rec-in');
-    if (!window.FrqCloud || !FrqCloud.areCont()) {
-      el.innerHTML = `<p class="pf-gol">Recordurile, duelurile și realizările apar aici după prima ta partidă online.</p>
-        <ul class="azi-lista rec-start">
-          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'sus-sau-jos.html?online', text: 'Sus sau jos', sub: 'Compară două mașini contra cronometru' })}
-          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('recorduri') + '</span>', href: 'ordine.html?online', text: 'În ordine', sub: 'Așază mașinile înainte să pierzi cele trei vieți' })}
-          ${randAzi({ semn: '<span class="azi-i">' + Shared.icon('zi') + '</span>', href: 'drag.html?online&provocare', text: 'Startul zilei', sub: 'Stabilește primul tău timp în Startul' })}
-        </ul>`;
-      return;
-    }
-    if (!profilCache) el.innerHTML = Shared.schelet(6);
-    const p = await incarcaProfil();
+    const el = document.getElementById('rec-in'), areCont = window.FrqCloud && FrqCloud.areCont();
+    if (areCont && !profilCache) el.innerHTML = Shared.schelet(6);
+    const p = areCont ? await incarcaProfil() : GOL;
     if (location.hash !== '#recorduri') return;
     if (!p) { el.innerHTML = '<p class="pf-gol">Recordurile nu se pot încărca acum.</p><button class="btn btn-ghost iar-b" type="button">Încearcă din nou</button>'; el.querySelector('.iar-b').onclick = randeazaRecorduri; return; }
-    const e = Shared.esc, f = Shared.fmt;
-    const rec = (joc, cats) => cats.map(k => {
-      const r = (p.general || []).find(x => x.joc === joc && x.cat === k);
-      return `<li><span>${CAT_N[k]}</span><b>${r ? r.scor : '–'}</b></li>`;
-    }).join('');
-    const facute = REALIZARI.filter(([, , v, t]) => v(p) >= t).length;
+    const f = Shared.fmt, scor = (joc, k) => { const r = (p.general || []).find(x => x.joc === joc && x.cat === k); return r ? r.scor : 0; };
+    const joc = (href, poza, nume, mare, sub, alte) => `<a class="rc" href="${href}"><img src="img/hub-${poza}-640.webp" alt="" loading="lazy" decoding="async"><span class="rc-t"><b>${nume}</b><small>${sub}</small></span><strong>${mare || '–'}</strong>${alte.length ? `<span class="rc-a">${alte.map(([t, v]) => `<span><small>${t}</small><b>${v || '–'}</b></span>`).join('')}</span>` : ''}</a>`;
+    const cuCat = (id, cats) => { const l = cats.map(k => [CAT_N[k], scor(id, k)]), m = l.reduce((a, b) => (b[1] > a[1] ? b : a)); return [m[1], m[1] ? m[0] : 'Fără record încă', l]; };
+    const s = cuCat('sus-sau-jos', ['mix', 'hp', 'weight', 'accel']), o = cuCat('ordine', ['hp', 'weight', 'accel']);
     const prieteni = (p.stat.camere_castigate || 0) + (p.stat.live_castigate || 0);
+    const cifre = [['Provocări', p.provocari], ['Misiuni', p.misiuni], ['Lăzi deschise', p.lazi], ['Podiumuri', p.podium_saptamana + p.podium_cupa], ['Dueluri câștigate', p.dueluri.castigate], ['Luate pe acte', p.dueluri.acte], ['Cu prietenii', prieteni], ['Zile jucate', p.zile]];
+    const parte = r => cat(r[2], r[3], p) / r[3], ord = REALIZARI.slice().sort((a, b) => (parte(b) >= 1) - (parte(a) >= 1) || parte(b) - parte(a)), facute = ord.filter(r => parte(r) >= 1).length;
     el.innerHTML = `
-      <div class="pf-grila">
-        <section class="pf-bloc"><h3>Sus sau jos</h3><ul>${rec('sus-sau-jos', ['mix', 'hp', 'weight', 'accel'])}</ul></section>
-        <section class="pf-bloc"><h3>În ordine</h3><ul>${rec('ordine', ['hp', 'weight', 'accel'])}</ul></section>
-        <section class="pf-bloc"><h3>Startul</h3><ul>
-          <li><span>Startul zilei</span><b>${p.cursa_zilei ? `${f(p.cursa_zilei / 1000, 3)} s` : '–'}</b></li>
-          <li><span>Mașini cu record</span><b>${p.recorduri}</b></li>
-        </ul></section>
-      </div>
-      <p class="col-nota rec-nota">Aici intră partidele online cu cronometru și Startul zilei. Ce joci pe același telefon nu se salvează.</p>
-      <h2 class="label">Întreceri</h2>
-      <div class="pf-grila">
-        <section class="pf-bloc"><ul>
-          <li><span>Dueluri câștigate</span><b>${p.dueluri.castigate} din ${p.dueluri.jucate}</b></li>
-          <li><span>Mașini luate pe acte</span><b>${p.dueluri.acte}</b></li>
-          <li><span>Partide câștigate cu prietenii</span><b>${prieteni}${p.stat.camere_jucate ? ` din ${p.stat.camere_jucate}` : ''}</b></li>
-          <li><span>Podiumuri (săptămâna, Cupa)</span><b>${p.podium_saptamana + p.podium_cupa}</b></li>
-        </ul></section>
-        <section class="pf-bloc"><ul>
-          <li><span>Provocări ale zilei</span><b>${p.provocari}</b></li>
-          <li><span>Zile jucate</span><b>${p.zile}</b></li>
-          <li><span>Misiuni terminate</span><b>${p.misiuni}</b></li>
-          <li><span>Lăzi deschise</span><b>${p.lazi}</b></li>
-        </ul></section>
-      </div>
-      <h2 class="label">Realizări · ${facute} din ${REALIZARI.length}</h2>
-      <ul class="pf-real">${REALIZARI.map(([t, d, v, tinta]) => {
-        const x = Math.min(v(p) || 0, tinta), gata = x >= tinta;
-        return `<li class="${gata ? 'is-gata' : ''}"><b>${e(t)}</b><small>${e(d)}</small>
-          <span class="pf-bara" aria-hidden="true"><i style="width:${Math.round((100 * x) / tinta)}%"></i></span>
-          <em>${gata ? 'Gata' : `${x} din ${tinta}`}</em></li>`;
-      }).join('')}</ul>`;
+      <div class="rc-l">${joc('sus-sau-jos.html?online', 'sus-sau-jos', 'Sus sau jos', s[0], s[1], s[2])}${joc('ordine.html?online', 'ordine', 'În ordine', o[0], o[1], o[2])}
+        ${joc('drag.html?online', 'drag', 'Startul', p.cursa_zilei ? `${f(p.cursa_zilei / 1000, 3)} s` : 0, p.cursa_zilei ? 'Startul zilei' : 'Fără record încă', [])}</div>
+      <div class="rc-n">${cifre.map(([t, n]) => `<span><b>${n || 0}</b><small>${t}</small></span>`).join('')}</div>
+      <h3 class="rc-h">Realizări <span>${facute} din ${REALIZARI.length}</span></h3>
+      <ul class="rc-md">${ord.map(r => `<li>${medalie(r, p, true)}</li>`).join('')}</ul>`;
   }
 
   // Testerul vede exact datele copiate sau trimise către meniul de distribuire.

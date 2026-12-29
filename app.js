@@ -199,7 +199,7 @@
     $('hud-score').textContent = state.score;
     $('hud-best').textContent = state.bestAtStart;
     if (state.duo) {
-      $('hud-cat').innerHTML = `<span class="hud-k">Rândul lui</span><span class="hud-cat-name hl-rand p${state.turn}">${esc(numeDuo(state.turn))}</span>`;
+      $('hud-cat').innerHTML = `<span class="hud-k">La rând</span><span class="hud-cat-name hl-rand p${state.turn}">${esc(numeDuo(state.turn))}</span>`;
       $('hud-score').textContent = state.puncte[0];
       $('hud-best').textContent = state.puncte[1];
       $('hud-score').previousElementSibling.textContent = numeDuo(0);
@@ -493,11 +493,15 @@
   // Clasamentul (online). Categoria se alege pe pagina ei (#categorie), ca Înapoi-ul
   // telefonului să te întoarcă în meniu.
   const numeCat = k => (k === MIX ? 'Mixt' : CATEGORIES[k].label);
+  // Pe același telefon: singur, 1 la 1 sau contra botului (nivelul lui), alese din meniu
+  let cu = ONLINE ? 'solo' : store.get('hl_cu', 'solo');
+  if (!['solo', 'duo', 0, 1, 2].includes(cu)) cu = 'solo';
+  const numeDoi = () => { const n = store.get('hl_names', ['', '']); return [0, 1].map(i => (n[i] || '').trim() || `Jucător ${i + 1}`).join(', '); };
   function randeazaMeniu() {
     const best = bestOf(state.choice, ONLINE || state.timed);
     const joaca = {
       id: 'joaca', bani: ONLINE ? '1 mil. la 2 corecte' : '',
-      titlu: numeCat(state.choice), sub: best && best.score ? `Recordul tău: ${best.score}` : 'Mai mult sau mai puțin?', buton: 'Joacă', scena: Scene.susJos(state.choice),
+      titlu: numeCat(state.choice), sub: cu === 'duo' ? 'Un telefon, pe rând' : cu !== 'solo' ? `Pe rând, cu ${BOT}` : best && best.score ? `Recordul tău: ${best.score}` : 'Mai mult sau mai puțin?', buton: 'Joacă', scena: Scene.susJos(state.choice),
     };
     const catAles = { id: 'cat', titlu: 'Ce compari', ales: state.choice, opt: [MIX, ...CAT_KEYS].map(k => ({ v: k, n: k === 'accel' ? '0-100' : numeCat(k) })), alege: k => { state.choice = k; store.set('hl_cat', k); renderCategories(); randeazaMeniu(); } };
     Shared.monteazaHub($('hl-meniu'), ONLINE ? {
@@ -510,57 +514,50 @@
         { id: 'local', icon: 'duo', titlu: 'Pe același telefon', sub: 'Bot sau 1 la 1', href: 'sus-sau-jos.html' },
       ],
     } : {
-      bara: [catAles, { id: 'ceas', titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: '10 s' }], alege: v => { state.timed = v; store.set('hl_timer', v); renderTimer(); renderCategories(); randeazaMeniu(); } }],
+      bara: [catAles,
+        { id: 'cine', titlu: 'Cu cine joci', ales: cu, opt: [{ v: 'solo', n: 'Singur' }, { v: 'duo', n: '1 la 1' }, ...NIVELE_BOT.map((n, i) => ({ v: i, n: n.nume, niv: i + 1 }))], alege: v => { cu = v; store.set('hl_cu', v); randeazaMeniu(); } },
+        { id: 'ceas', jum: true, titlu: 'Cronometru', ales: state.timed, opt: [{ v: false, n: 'Fără' }, { v: true, n: '10 s' }], alege: v => { state.timed = v; store.set('hl_timer', v); renderTimer(); renderCategories(); randeazaMeniu(); } },
+        { id: 'duo', jum: true, titlu: 'Jucători', val: cu === 'duo' ? numeDoi() : cu === 'solo' ? 'Doar tu' : 'Tu și botul', dezactivat: cu !== 'duo' }],
       erou: joaca,
-      dale: [
-        { id: 'bot', titlu: 'Contra botului', sub: `Pe rând, cu ${BOT}`, poza: Shared.pozaDin('ssj-zi') },
-        { id: 'duo', titlu: '1 la 1', sub: 'Un telefon, pe rând', poza: Shared.pozaDin('ssj-duo') },
-      ],
+      dale: [{ id: 'prieten', icon: 'live', titlu: 'Cu un prieten, online', sub: 'Fiecare pe telefonul lui, cu cod', lat: true }],
     });
   }
   const pas = () => {
     $('screen-start').classList.toggle('pas-cat', location.hash === '#categorie');
     $('screen-start').classList.toggle('pas-nume', location.hash === '#nume');
-    $('screen-start').classList.toggle('pas-bot', location.hash === '#bot');
-    if (location.hash === '#bot') randeazaNiveleBot();
     randeazaMeniu();
   };
   window.addEventListener('hashchange', pas);
   $('hl-pas-inapoi').addEventListener('click', () => Shared.inapoi('#'));
-  // pasul „Contra botului": nivelul, pe trei rânduri mari; apeși și începe
-  function randeazaNiveleBot() {
-    const SUB = ['Greșește des. Bun ca să înveți mașinile', 'Știe bine mașinile', 'Aproape nu greșește'];
-    $('hl-bot-niv').innerHTML = Shared.randuriMeniu(NIVELE_BOT.map((n, i) => ({ id: `n${i}`, titlu: n.nume, sub: SUB[i], primar: i === state.nivelBot })));
-  }
-  $('hl-bot-niv').addEventListener('click', e => {
-    const r = e.target.closest('[data-mj]');
-    if (!r) return;
-    haptic();
-    state.nivelBot = +r.dataset.mj.slice(1);
-    store.set('hl_bot', state.nivelBot);
+  function pornesteBot(nivel) {
+    state.nivelBot = nivel;
+    store.set('hl_bot', nivel);
     state.duo = true;
-    state.bot = state.nivelBot;
+    state.bot = nivel;
     state.names = [(window.FrqCloud && FrqCloud.numeLocal()) || 'Tu', BOT];
     state.primul = 0;
     startGame(false);
-  });
-  $('hl-duo').addEventListener('submit', e => {
-    e.preventDefault();
+  }
+  function pornesteDuo(nume) {
     state.bot = null;
-    state.names = [0, 1].map(i => $(`hl-name-${i}`).value.trim());
-    store.set('hl_names', state.names);
+    state.names = nume;
     state.duo = true;
     state.primul = 0;
     startGame(false);
+  }
+  $('hl-duo').addEventListener('submit', e => {
+    e.preventDefault();
+    const nume = [0, 1].map(i => $(`hl-name-${i}`).value.trim());
+    store.set('hl_names', nume);
+    pornesteDuo(nume);
   });
   $('hl-meniu').addEventListener('click', e => {
     const r = e.target.closest('[data-mj]');
     if (!r) return;
     haptic();
     const id = r.dataset.mj;
-    if (id === 'joaca') { state.duo = false; state.bot = null; $('btn-play').click(); }
+    if (id === 'joaca') { if (cu === 'solo') { state.duo = false; state.bot = null; $('btn-play').click(); } else if (cu === 'duo') pornesteDuo(store.get('hl_names', ['', ''])); else pornesteBot(cu); }
     if (id === 'duo') { state.bot = null; state.names = store.get('hl_names', ['', '']); [0, 1].forEach(i => { $(`hl-name-${i}`).value = state.names[i] || ''; }); Shared.mergi('#nume'); }
-    if (id === 'bot') Shared.mergi('#bot');
     if (id === 'zi') $('btn-daily').click();
     if (id === 'prieten') location.replace('camera.html?joc=sus-sau-jos');
     if (id === 'cat') Shared.mergi('#categorie');

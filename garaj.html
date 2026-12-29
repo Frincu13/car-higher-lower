@@ -27,8 +27,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FRQ">
-  <script src="ecran.js?v=274"></script>
-  <link rel="stylesheet" href="styles.css?v=274">
+  <script src="ecran.js?v=275"></script>
+  <link rel="stylesheet" href="styles.css?v=275">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Garaj sau presă", "description": "Trei mașini: una o păstrezi, una o vinzi, una merge la presă.", "url": "https://frincu13.github.io/car-higher-lower/garaj.html", "image": "https://frincu13.github.io/car-higher-lower/img/og-garaj.jpg", "inLanguage": "ro", "genre": ["Joc cu mașini", "Quiz"], "gamePlatform": "Browser web", "applicationCategory": "Game", "operatingSystem": "Orice", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "FRQ", "url": "https://frincu13.github.io/car-higher-lower/"}}</script>
 </head>
 <body class="gsp are-tabbar">
@@ -49,6 +49,9 @@
 
       <h2 class="label">Tema</h2>
       <div class="gsp-themes" id="g-themes" role="radiogroup" aria-label="Tema"></div>
+
+      <h2 class="label">Runde</h2>
+      <div class="gsp-themes" id="g-runde" role="radiogroup" aria-label="Runde"></div>
 
       <div class="start-actions">
         <button class="btn btn-primary" id="g-start" type="button">Start</button>
@@ -72,21 +75,37 @@
       <div class="gsp-actions">
         <button class="btn btn-primary" id="g-done" type="button" disabled>Gata</button>
         <button class="btn btn-ghost" id="g-share" type="button" hidden>Distribuie</button>
-        <button class="btn btn-primary" id="g-next" type="button" hidden>Încă 3</button>
+        <button class="btn btn-primary" id="g-next" type="button" hidden>Mai departe</button>
       </div>
+    </div>
+  </section>
+
+  <!-- Finalul: garajul pe care ți l-ai făcut, apoi ce ai vândut și ce a ajuns la presă -->
+  <section id="screen-final" class="screen" aria-labelledby="g-fin-t">
+    <header class="hud">
+      <div class="hud-left">
+        <img class="hud-logo" src="img/frq-logo.png" alt="FRQ" width="82" height="20">
+        <button class="back-btn" id="g-fin-meniu" type="button" aria-label="Înapoi la meniul jocului">&larr; Meniu</button>
+      </div>
+    </header>
+    <div class="gsf">
+      <div class="gsf-cap"><h2 class="gsf-t" id="g-fin-t" tabindex="-1">Garajul tău</h2><p class="gsf-cp" id="g-fin-cp"></p></div>
+      <div class="gsf-gar" id="g-fin-gar"></div>
+      <div class="gsf-rest" id="g-fin-rest"></div>
+      <div class="gsf-act"><button class="btn btn-ghost" id="g-fin-share" type="button">Distribuie</button><button class="btn btn-primary" id="g-fin-iar" type="button">Încă o partidă</button></div>
     </div>
   </section>
   </main>
 
-  <script src="i18n.js?v=274"></script>
-  <script src="data/cars.js?v=274"></script>
-  <script src="shared.js?v=274"></script>
-  <script src="scene.js?v=274"></script>
-  <script src="sponsori.js?v=274"></script>
-  <script src="reguli.js?v=274"></script>
-  <script src="sunete.js?v=274"></script>
-  <script src="kinds.js?v=274"></script>
-  <script src="garaj.js?v=274"></script>
-  <script src="meniu-formular.js?v=274"></script>
+  <script src="i18n.js?v=275"></script>
+  <script src="data/cars.js?v=275"></script>
+  <script src="shared.js?v=275"></script>
+  <script src="scene.js?v=275"></script>
+  <script src="sponsori.js?v=275"></script>
+  <script src="reguli.js?v=275"></script>
+  <script src="sunete.js?v=275"></script>
+  <script src="kinds.js?v=275"></script>
+  <script src="garaj.js?v=275"></script>
+  <script src="meniu-formular.js?v=275"></script>
 </body>
 </html>

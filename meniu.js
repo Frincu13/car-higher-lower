@@ -228,9 +228,11 @@
       puneErou({ k: ['Primul pas', 'Pasul 2', 'Ultimul pas'][i] || 'Primii pași', poza: pozaPentru(EROU_PAS.href), ...EROU_PAS });
       document.getElementById('azi-t').textContent = 'Primii pași';
       document.getElementById('azi-nr').textContent = 'Pachet Sport gratis la final';
+      // pasul de acum e deja butonul mare; aici rămân ceilalți
       ul.innerHTML = pasi.map((x, j) => {
+        if (j === i) return '';
         const [t, sb] = PASI_TEXT[x.id] || [x.text, ''];
-        return randAzi({ semn: `<span class="azi-pas${x.gata ? ' is-gata' : j === i ? ' is-acum' : ''}">${x.gata ? BIFA : j + 1}</span>`, gata: x.gata, href: (PAS[x.id] || x).href || x.link, text: t, sub: sb });
+        return randAzi({ semn: `<span class="azi-pas${x.gata ? ' is-gata' : ''}">${x.gata ? BIFA : j + 1}</span>`, gata: x.gata, href: (PAS[x.id] || x).href || x.link, text: t, sub: sb });
       }).join('') + randAzi({ semn: `<span class="azi-i">${Shared.icon('zi')}</span>`, href: '#provocari', text: 'Provocările zilei', sub: provFacute < PROVOCARI.length ? `Următoarea: ${(PROVOCARI.find(([k]) => !ziFacuta(k)) || PROVOCARI[0])[1]}` : 'Toate gata azi', bani: `${provFacute} din ${PROVOCARI.length}` });
       return;
     }

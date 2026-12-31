@@ -230,12 +230,13 @@
     tine('intro');
     setPhase('Start', 'Categorii');
     stage(`<div class="auc-center">
-      <span class="skew-bar" aria-hidden="true"></span>
+      <div class="ec-sc">${window.Scene ? Scene.licitatie() : ''}</div>
       <h2 class="auc-big">Se joacă pe</h2>
       <div class="auc-cats">${state.cats.map((k, i) => catCard(k, i >= state.known, i)).join('')}</div>
       <p class="auc-note">Două categorii le știți. Celelalte două apar după licitație. <button class="reg-link" type="button" data-reguli>Ce pot fi?</button></p>
       <button class="btn btn-primary" id="a-go" type="button">Începe licitația</button>
     </div>`);
+    wirePhotos($('a-stage'));
     $('a-go').addEventListener('click', () => { haptic(); startLot(); });
   }
 

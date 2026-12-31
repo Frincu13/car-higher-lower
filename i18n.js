@@ -231,6 +231,9 @@ window.I18n = (() => {
     'Mai rapidă': 'Faster',
     'Se schimbă din mers': 'Changes as you go',
     'Final de cursă': 'Race over',
+    'Final de partidă': 'Game over',
+    'Cu cât e mai aproape, cu atât iei mai multe puncte': 'The closer it is, the more points you get',
+    'Prima cursă, fără calificare.': 'First race, no qualifying.',
     'Copiază scorul': 'Copy score',
 
     // ---- Mașina perfectă ----
@@ -2500,6 +2503,7 @@ window.I18n = (() => {
     [/^(\d+) piloți · primii (\d+) trec mai departe$/, '$1 drivers · the top $2 go through'],
     [/^Ieșiți pe rând de la boxe: tu ești al (\d+)-lea\. Un tur de lansare, turul rapid, apoi înapoi\. Cine nu e pe tur rapid se dă la o parte\.$/, 'You leave the pits one by one: you are number $1. An out lap, the fast lap, then back in. Anyone not on a fast lap moves aside.'],
     [/^· primii (\d+) trec mai departe$/, '· the top $1 go through'],
+    [/^(\d+) piloți · ordinea face grila$/, '$1 drivers · the order sets the grid'],
     [/^(\d+) piloți(.*)$/, '$1 drivers$2'],
     [/^la (.+) s$/, 'at $1 s'],
     [/^Ai ieșit în (.+)\.$/, 'You came out in $1.'],
@@ -2578,6 +2582,7 @@ window.I18n = (() => {
     [/^Victorii contra botului greu, săptămâna de la (.+)\.$/, 'Wins against the hard bot, week of $1.'],
     [/^Cât a crescut scorul garajului în săptămâna de la (.+): mașini noi și tuning\.$/, 'How much the garage score grew in the week of $1: new cars and tuning.'],
     [/^Cupa din (\S+): (\d+) de înscriși\. Premiile s-au dat\.$/, 'Cup of $1: $2 entrants. Prizes have been paid.'],
+    [/^Geamăn la (.+) CP$/, 'Twin for $1 HP'],
     [/^Geamăn la (.+)$/, 'Twin for $1'],
     [/^(\d+) mașini, câte trei gemeni$/, '$1 cars, three twins each'],
     [/^(.+) \+ (.+) mil\. · aceleași mașini$/, '$1 + $2 mil. · the same cars'],

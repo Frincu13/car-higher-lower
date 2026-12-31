@@ -1532,7 +1532,7 @@ function ecranStart(dir) {
   for (const k in b) if (puse[k] !== b[k]) {
     const z = ov.querySelector(`[data-z="${k}"]`), f = z.contains(document.activeElement) && document.activeElement;
     const cheie = f && ['mod', 'dif', 'piesa', 'mj'].map(a => (f.dataset[a] != null ? `[data-${a}="${f.dataset[a]}"]` : '')).join('');
-    puse[k] = b[k]; z.innerHTML = b[k]; if (cheie) { const n = z.querySelector(cheie); if (n) n.focus({ preventScroll: true }); }
+    const al = Shared.segAles(z); puse[k] = b[k]; z.innerHTML = b[k]; Shared.aluneca(al, z); if (cheie) { const n = z.querySelector(cheie); if (n) n.focus({ preventScroll: true }); }
     if (k === 'foto' || k === 'ev') Shared.wirePhotos(z);
     if (k === 'foto' && (dir === 1 || dir === -1)) z.firstElementChild.classList.add(dir > 0 ? 'vine-dr' : 'vine-st');
   }
@@ -2201,6 +2201,15 @@ function finalLive() {
 }
 function inchideLive() { if (!LIVE) return; clearInterval(LIVE.hb); clearTimeout(LIVE.tmo); try { LIVE.canal && LIVE.canal.opreste(); } catch { /* deja închis */ } LIVE = null; }
 // ---------- weekendul ----------
+// Cine n-a mai condus (n-a frânat niciodată) pleacă direct în cursă, de la mijlocul grilei: calificarea
+// vine de la a doua cursă. Weekendul lung, ales anume, rămâne întreg.
+const primaCursa = () => { if (SES.mod !== 'complet' || SES.calif !== 'scurta') return false; try { return !+localStorage.getItem('frq_cursa_ghid'); } catch { return false; } };
+function directPeGrila() {
+  const boti = WK.in.filter(d => !d.eu).sort((a, b) => DINAINTE.get(a).timp - DINAINTE.get(b).timp);
+  DINAINTE.clear();
+  boti.splice(Math.floor(boti.length / 2), 0, WK.in.find(d => d.eu)); WK.grila = boti;
+  ecranGrila(true);
+}
 const ETAPE_LUNGI = [['Q1', 10, 7], ['Q2', 7, 5], ['Q3', 5, 5]];
 function incepe(pasi) {
   if (SES.mod === 'antren') { $('ov').dataset.ecran = 'antren'; adresa('#antrenament'); antrenament(); return; }
@@ -2220,7 +2229,7 @@ function incepe(pasi) {
   const laSfarsit = () => {
     WK = weekend();
     if (WK.etape.length === 1) WK.in.forEach(d => { if (!d.eu) pasi.push(() => { DINAINTE.set(d, turSolo(d)); }); });
-    pasi.push(etapa);
+    pasi.push(primaCursa() ? directPeGrila : etapa);
   };
 }
 // tururile adversarilor făcute dinainte, cât stă ecranul de încărcare
@@ -2293,10 +2302,10 @@ function rezultatCalif() {
     <button type="button" class="go" id="go">Meniu</button>`;
   $('ov').style.display = 'flex'; $('go').onclick = () => { soloNou(); scena(); ecranStart(); };
 }
-function ecranGrila() {
+function ecranGrila(prima) {
   cursaNoua(WK.grila); scena();
   const p = C.indexOf(eu) + 1;
-  $('ov').innerHTML = `${titluOv(SP_PRINCIPAL ? `Marele Premiu ${Sponsori.esc(SP_PRINCIPAL.nume)} · ${TURURI} tururi` : `Cursa · ${TURURI} tururi`)}<p class="d" style="font-size:56px">Pleci P${p}</p>
+  $('ov').innerHTML = `${titluOv(SP_PRINCIPAL ? `Marele Premiu ${Sponsori.esc(SP_PRINCIPAL.nume)} · ${TURURI} tururi` : `Cursa · ${TURURI} tururi`)}<p class="d" style="font-size:56px">Pleci P${p}</p>${prima ? '\n    <p class="sub">Prima cursă, fără calificare.</p>' : ''}
     <div class="qt">${C.map((d, i) => randQ(d, i, '', '')).join('')}</div>
     <div class="pneu-al" role="radiogroup" aria-label="Pneuri">${Object.keys(PNEU).map(k => `<button type="button" class="pn${k === pneuStart ? ' on' : ''}" data-c="${k}" style="--c:${PNEU[k].col}" role="radio" aria-checked="${k === pneuStart}"><b>${k}</b><small>${PNEU[k].n}</small></button>`).join('')}</div>
     <button type="button" class="go" id="go">Pe grilă</button>`;

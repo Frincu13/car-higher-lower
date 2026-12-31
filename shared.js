@@ -910,6 +910,17 @@ window.Shared = (() => {
   // Redesenarea schimbă doar partea care e alta (capul, setările, cartonașele), ca pozele să nu clipească
   // și locul apăsat să rămână apăsat.
   const alegeri = new Map();
+  // Marcajul alb al unei setări alunecă spre varianta aleasă: fața pleacă prima, spatele o ajunge.
+  // Doar vopsea (pseudo-elementul butonului ales); butoanele nu se mișcă.
+  const segAles = s => { const b = s.querySelector('[aria-checked="true"]'); return b ? { i: [...s.children].indexOf(b), l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth } : null; };
+  function aluneca(v, s) {
+    const n = segAles(s);
+    if (!v || !n || v.i === n.i || v.t !== n.t || !v.w || !n.w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const st = v.l - n.l, dr = n.l + n.w - v.l - v.w, spre = st < 0;
+    try {
+      s.children[n.i].animate([{ left: `${st}px`, right: `${dr}px` }, { left: `${spre ? st * .45 : 0}px`, right: `${spre ? 0 : dr * .45}px`, offset: .5 }, { left: 0, right: 0 }], { duration: 220, easing: 'cubic-bezier(.2, .7, .3, 1)', pseudoElement: '::before' });
+    } catch { /* browser vechi: marcajul apare direct la locul lui */ }
+  }
   function puneHub(el, date) {
     const t = document.createElement('template');
     t.innerHTML = hub(date);
@@ -917,9 +928,9 @@ window.Shared = (() => {
     (date.bara || []).forEach(r => { if (r.opt) alegeri.set(r.id, r); });
     if (vechi.length !== noi.length || el.children.length !== noi.length) { el.replaceChildren(...noi); wirePhotos(el); } else noi.forEach((n, i) => {
       if (html[i] === vechi[i]) return;
-      const v = el.children[i], f = v.contains(document.activeElement) ? document.activeElement : null, deru = [...v.querySelectorAll('.hub-seg')].map(x => x.scrollLeft);
+      const v = el.children[i], f = v.contains(document.activeElement) ? document.activeElement : null, deru = [...v.querySelectorAll('.hub-seg')].map(x => x.scrollLeft), ales = new Map([...v.querySelectorAll('.hub-seg')].map(x => [x.getAttribute('aria-label'), segAles(x)]));
       v.replaceWith(n); wirePhotos(n);
-      n.querySelectorAll('.hub-seg').forEach((x, j) => { x.scrollLeft = deru[j] || 0; });
+      n.querySelectorAll('.hub-seg').forEach((x, j) => { x.scrollLeft = deru[j] || 0; aluneca(ales.get(x.getAttribute('aria-label')), x); });
       const q = f && (f.dataset.seg ? `[data-seg="${f.dataset.seg}"][data-i="${f.dataset.i}"]` : f.dataset.mj ? `[data-mj="${f.dataset.mj}"]` : ''), g = q && (n.matches(q) ? n : n.querySelector(q));
       if (g) g.focus({ preventScroll: true });
     });
@@ -1253,5 +1264,5 @@ window.Shared = (() => {
     }
   }
 
-  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, puneHub, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, ICON_PIESE, vieti, incarcare, intraInJoc };
+  return { store, mulberry32, hashStr, fmt, brandOf, modelOf, esc, artHTML, thumbHTML, wirePhotos, intreaba, partida, reintrare, preload, haptic, shuffle, makeTimer, randuriMeniu, hub, pozaDin, monteazaHub, puneHub, segAles, aluneca, indiciu, schelet, bateMa, inapoi, deUnde, parinteAcum, mergi, cadruLinistit, cuSageata, icon, ICON_PIESE, vieti, incarcare, intraInJoc };
 })();

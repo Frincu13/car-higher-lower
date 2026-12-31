@@ -391,7 +391,7 @@
     switch (state.phase) {
       case 'handoff':
         html = `<div class="turo-handoff">
-          <span class="skew-bar" aria-hidden="true"></span>
+          <div class="ec-sc">${window.Scene ? Scene.turometru() : ''}</div>
           <p class="eyebrow">Runda ${state.round + 1}</p>
           <h2 class="turo-big">Telefonul la <em>${g}</em></h2>
           <p class="turo-cine">Doar ${g} se uită: alege mașina și pune acul. Ceilalți nu văd.</p>
@@ -418,7 +418,7 @@
 
       case 'pass':
         html = `<div class="turo-handoff">
-          <span class="skew-bar" aria-hidden="true"></span>
+          <div class="ec-sc">${window.Scene ? Scene.turometru() : ''}</div>
           <p class="eyebrow">Runda ${state.round + 1}</p>
           <h2 class="turo-big">Telefonul la <em>echipă</em></h2>
           <p class="turo-cine">Acul lui ${g} e ascuns. Ghiciți împreună unde l-a pus.</p>

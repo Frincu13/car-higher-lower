@@ -42,7 +42,7 @@
     let activ = 0, oprit = false;
     el.innerHTML = `<div class="gm-locuri" role="radiogroup" aria-label="Categoriile">${VAL.map((v, i) => `<button type="button" class="gm-loc" role="radio" data-loc="${i}">
         <small>${v.n} <b>${v.f(t)}</b></small><span>Alege</span></button>`).join('')}</div>
-      <p class="gm-trepte">Fiecare: <b>100</b> minus diferența în procente, <b>+${GM.BONUS}</b> la valoare exactă</p>
+      <p class="gm-trepte">Cu cât e mai aproape, cu atât iei mai multe puncte</p>
       <div class="gm-cauta"><input type="search" placeholder="Caută o mașină" aria-label="Caută o mașină" autocomplete="off" spellcheck="false"><small class="gm-nr">${cand.length} mașini · fără ${esc(brandOf(t.name))}</small></div>
       <div class="gm-lista" role="listbox" aria-label="Mașinile">${cand.map(c => `<button type="button" class="gm-r" role="option" tabindex="-1" data-id="${c.id}" data-c="${esc(fara(`${c.name} ${c.years}`))}">
         <span class="gm-r-f">${poza(c, 330, true)}</span><span class="gm-r-t"><b>${esc(scurt(c))}</b><small>${esc(brandOf(c.name))} · ${esc(c.years)}</small></span><i class="gm-r-in" aria-hidden="true"></i></button>`).join('')}

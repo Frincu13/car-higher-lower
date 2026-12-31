@@ -149,6 +149,8 @@
     state.ziua = todayKey();
     state.rng = daily ? SM.rngZilei(state.ziua) : state.partida ? SM.rngDin(state.partida.seed) : Math.random;
     state.gen = SM.joc({ cars: CARS, rng: state.rng, mod: daily ? MIX : state.choice });
+    nrPartida++;
+    $('arena').classList.remove('is-advancing');
     state.raspunsuri = [];
     state.score = 0;
     state.puncte = [0, 0];
@@ -178,6 +180,11 @@
     $('arena').appendChild(toast);
     setTimeout(() => toast.remove(), 1800);
   }
+
+  // Tot ce urmează după un răspuns (runda nouă, finalul, botul) ține de partida lui: dacă ai ieșit în
+  // meniu sau ai început alta, nu se mai întâmplă (altfel finalul se deschidea peste meniu).
+  let nrPartida = 0;
+  const dupa = (f, ms) => { const p = nrPartida; setTimeout(() => { if (p === nrPartida) f(); }, ms); };
 
   function renderRound(animateIn) {
     // primele două runde din viața jucătorului: ce are de făcut, deasupra butoanelor
@@ -288,7 +295,7 @@
     const dif = Math.abs(b - a) / Math.max(Math.abs(a), Math.abs(b), 1e-9);
     const sansa = Math.min(0.98, Math.max(0.5, NIVELE_BOT[state.bot].sansa + (dif > 0.3 ? 0.06 : dif < 0.08 ? -0.15 : 0)));
     const dir = Math.random() < sansa ? bun : bun === 'up' ? 'down' : 'up';
-    setTimeout(() => { if (state.duo && state.turn === 1 && !state.locked && $('screen-game').classList.contains('is-active')) guess(dir); }, 900 + Math.random() * 900);
+    dupa(() => { if (state.duo && state.turn === 1 && !state.locked && $('screen-game').classList.contains('is-active')) guess(dir); }, 900 + Math.random() * 900);
   }
 
   // `dir` is null when the clock runs out: same as answering wrong.
@@ -312,7 +319,9 @@
     const reveal = $('reveal');
     reveal.classList.remove('stat-hidden');
 
+    const partida = nrPartida;
     countUp($('reveal-num'), b, cat.decimals, 750, () => {
+      if (partida !== nrPartida) return;
       haptic(correct ? 'success' : 'error');
       window.Sunete && Sunete[correct ? 'corect' : 'gresit']();
       card.classList.add(correct ? 'is-right' : 'is-wrong');
@@ -326,9 +335,9 @@
         if (!state.duo && state.score > state.bestAtStart) $('hud-best').textContent = state.score;
         state.next = pickNext();
         preload(state.next.right);
-        setTimeout(advance, 850);
+        dupa(advance, 850);
       } else {
-        setTimeout(gameOver, 1100);
+        dupa(gameOver, 1100);
       }
     });
   }
@@ -354,7 +363,7 @@
   function advance() {
     const arena = $('arena');
     arena.classList.add('is-advancing');
-    setTimeout(() => {
+    dupa(() => {
       // Put the cards back at rest with transitions off, otherwise they visibly
       // slide back to their original place before the new content shows up.
       arena.classList.add('is-resetting');
@@ -376,7 +385,7 @@
     const cat = CATEGORIES[state.cat];
     const { record, best } = Scores.finish(state.run, state.score);
     const a = state.left, b = state.right;
-    $('over-kicker').textContent = state.daily ? `Provocarea zilei · ${new Date().toLocaleDateString(window.I18n && I18n.lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' })}` : 'Final de cursă';
+    $('over-kicker').textContent = state.daily ? `Provocarea zilei · ${new Date().toLocaleDateString(window.I18n && I18n.lang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' })}` : 'Final de partidă';
     $('over-title').textContent = state.score;
     // cât de aproape ai fost de record: lângă țintă, omul încearcă din nou
     const lipsa = best && !record ? best.score - state.score : null;
@@ -464,6 +473,7 @@
   });
   $('btn-share').addEventListener('click', share);
   const toMenu = () => {
+    nrPartida++;
     clock.hide(); $('overlay').hidden = true;
     // după 1 la 1, etichetele de sus revin la Scor / Record
     $('hud-score').previousElementSibling.textContent = I18n.t('Scor');

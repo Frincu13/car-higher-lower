@@ -118,6 +118,11 @@
     setTimeout(() => $('o-daily').click(), 0);
   }
 
+  // Tot ce urmează după un răspuns (runda nouă, finalul, botul) ține de partida lui: dacă ai ieșit în
+  // meniu sau ai început alta, nu se mai întâmplă (altfel finalul se deschidea peste meniu).
+  let nrPartida = 0;
+  const dupa = (f, ms) => { const p = nrPartida; setTimeout(() => { if (p === nrPartida) f(); }, ms); };
+
   // ---------- cars ----------
   // Which cars come in and which place is right: ordine-model.js, shared with the server.
   // A timed solo run counts for the overall leaderboard: the server hands out the seed
@@ -171,6 +176,8 @@
 
   // Ecranul de joc pentru starea curentă: aceeași cale la pornire și la reluare.
   function intraInJoc(gap) {
+    nrPartida++;
+    $('o-place').disabled = false;
     $('o-over').hidden = true;
     show('screen-play');
     $('o-cat').textContent = cat().label;
@@ -180,7 +187,7 @@
     renderCard(true);
     renderLadder();
     requestAnimationFrame(() => centerGap(gap, false));
-    setTimeout(turaBotului, 500);
+    dupa(turaBotului, 500);
   }
 
   // ---------- contra botului ----------
@@ -209,10 +216,10 @@
     const pas = () => {
       if (!$('screen-play').classList.contains('is-active') || state.mode !== 'duo') return;
       // derularea lină nu mută ținta cât jocul e blocat: o mutăm noi, pas cu pas
-      if (state.gap !== k) { const urm = state.gap + Math.sign(k - state.gap); centerGap(urm); state.gap = urm; markGap(); setTimeout(pas, 200); return; }
-      setTimeout(() => { $('o-place').disabled = false; state.locked = false; place(); }, 550);
+      if (state.gap !== k) { const urm = state.gap + Math.sign(k - state.gap); centerGap(urm); state.gap = urm; markGap(); dupa(pas, 200); return; }
+      dupa(() => { $('o-place').disabled = false; state.locked = false; place(); }, 550);
     };
-    setTimeout(pas, 700);
+    dupa(pas, 700);
   }
 
   // ---------- partida salvată ----------
@@ -247,7 +254,7 @@
     intraInJoc(state.gap);
     // Cu cronometru, timpul mașinii a curs și cât ai lipsit: dacă s-a terminat, mașina
     // e pierdută (altfel ai fi putut căuta locul ei între timp și relua).
-    if (state.timed && s.salvatLa && Date.now() - s.salvatLa > TIMER_SECS * 1000) setTimeout(() => place(true), 600);
+    if (state.timed && s.salvatLa && Date.now() - s.salvatLa > TIMER_SECS * 1000) dupa(() => place(true), 600);
   }
 
   // ---------- render ----------
@@ -365,7 +372,7 @@
     if (ok) {
       haptic('success');
       window.Sunete && Sunete.corect();
-      setTimeout(() => {
+      dupa(() => {
         L.splice(k, 0, state.next);
         state.placed++;
         renderLadder(k);
@@ -376,7 +383,7 @@
         tine();
         renderHud();
         card.classList.add('is-leaving');
-        setTimeout(() => { renderCard(true); state.locked = false; turaBotului(); }, 220);
+        dupa(() => { renderCard(true); state.locked = false; turaBotului(); }, 220);
       }, 650);
       return;
     }
@@ -385,7 +392,7 @@
     window.Sunete && Sunete.gresit();
     const correct = state.gen.locCorect(L, state.next), p = state.turn;
     state.vieti[p]--;
-    setTimeout(() => {
+    dupa(() => {
       centerGap(correct);
       gaps()[correct]?.classList.add('is-correct');
       gaps()[k]?.classList.add('is-miss');
@@ -394,7 +401,7 @@
       card.querySelectorAll('.vieti svg')[state.vieti[p]]?.classList.add('is-pierduta');
     }, 700);
     // fără vieți, partida s-a terminat chiar acum: fără „Continuă" la aceeași mașină
-    if (state.vieti[p] <= 0) { salvata.sterge(); setTimeout(end, 2100); return; }
+    if (state.vieti[p] <= 0) { salvata.sterge(); dupa(end, 2100); return; }
     // Mai are vieți: mașina intră la locul ei corect. Starea se schimbă și se salvează
     // acum (o ieșire în pauza asta nu dă mașina înapoi); ecranul, după ce s-a văzut locul.
     const noua = state.next;
@@ -402,14 +409,14 @@
     if (state.mode === 'duo') state.turn = 1 - state.turn;
     state.next = state.gen.urmatoarea(L);
     tine();
-    setTimeout(() => {
+    dupa(() => {
       if (!$('screen-play').classList.contains('is-active')) return;
       renderLadder(correct);
       state.arataLoc = false;
       state.gap = correct + 1; centerGap(correct + 1, false);
       renderHud();
       card.classList.add('is-leaving');
-      setTimeout(() => { renderCard(true); state.locked = false; turaBotului(); }, 220);
+      dupa(() => { renderCard(true); state.locked = false; turaBotului(); }, 220);
     }, 2100);
   }
   $('o-place').addEventListener('click', () => place());
@@ -461,6 +468,7 @@
   }
   $('o-again').addEventListener('click', () => start(state.daily));
   const toMenu = () => {
+    nrPartida++;
     salvata.sterge(); clock.hide(); $('o-over').hidden = true;
     state.bot = null;
     // după Provocarea zilei, meniul arată iar alegerile tale

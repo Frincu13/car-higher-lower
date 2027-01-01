@@ -1,7 +1,7 @@
 // Offline support: the game files are cached on install, so the games run with no
 // signal. Pages are fetched from the network first (so a deploy shows up right away)
 // and fall back to the cache; car photos from Wikimedia are kept in a second cache.
-const V = 'frq-v276';
+const V = 'frq-v278';
 const CORE = `${V}-core`;
 const PHOTOS = `${V}-photos`;
 const PHOTO_MAX = 300;
@@ -16,6 +16,7 @@ const FILES = [
   'app.js', 'draft.js', 'turometru.js', 'ordine.js', 'garaj.js', 'licitatie.js', 'licitatie-model.js', 'draft-model.js', 'startul-live-model.js', 'rand-model.js', 'camera.js', 'camera.html',
   'meniu.js', 'meniu-formular.js', 'confidentialitate.js', 'geaman.html', 'geaman.js', 'geaman-model.js', 'geaman-ui.js', 'carti.html', 'carti.js', 'carti-model.js', 'carti-mana.js', 'samsar.js', 'data/samsar.js', 'drag.js', 'drag-sunet.js', 'drag-model.js', 'frq-cloud.js', 'cont.js', 'economie.js', 'seturi.js', 'colectie.html', 'colectie.js', 'sus-model.js', 'ordine-model.js', 'confidentialitate.html', 'termeni.html', 'notificari.js', 'reguli.js', 'sunete.js', 'img/badge-96.png',
   'sponsori.js', 'parteneri.html', 'parteneri.js', 'credite.html', 'credite.js', 'cursa.html', 'cursa.js', 'cursa.css', 'vendor/three-0.128.0.min.js', 'cursa-model.js', 'data/cursa-scoruri.js', 'img/hub-cursa-640.jpg',
+  'ultimul-tur.html', 'tur/joc.css', 'tur/sim.js', 'tur/ao-date.js', 'tur/masina.js', 'tur/lumina.js', 'tur/grafica.js', 'tur/joc.js', 'img/hub-tur-640.webp',
   'fonts/archivo-var.woff2', 'fonts/big-shoulders.woff2',
   'favicon.svg', 'manifest.webmanifest', 'img/frq-logo.png',
   'img/icon-192.png', 'img/icon-512.png',

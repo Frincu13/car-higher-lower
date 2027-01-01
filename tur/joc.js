@@ -1,0 +1,102 @@
+// Ultimul tur: stări, comenzi, sunet, afișaj. Regulile sunt în sim.js, desenul în grafica.js.
+(async () => {
+  const U = window.UT, $ = id => document.getElementById(id), { clamp, DT, START, FINISH, LAT, LUNG } = U;
+  const Q = new URLSearchParams(location.search), BRAND = (Q.get('brand') || '').slice(0, 16).toUpperCase(), BCOL = /^[0-9a-f]{6}$/i.test(Q.get('culoare') || '') ? '#' + Q.get('culoare') : '#ffffff';
+  const REDUS = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tine = { ia: (k, d) => { try { return JSON.parse(localStorage.getItem('ut_' + k)) ?? d; } catch { return d; } }, pune: (k, v) => { try { localStorage.setItem('ut_' + k, JSON.stringify(v)); } catch { /* fără stocare */ } } };
+  let cal = Q.has('q') ? +Q.get('q') : 2; // calitatea: 2 tot, 1 fără oglindire pe asfalt, 0 și rezoluție mică
+  // textele de pe panouri se desenează cu fontul jocului, deci îl aștept (cel mult 2 secunde)
+  if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('900 40px "Big Shoulders Display"').catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+  const G = window.UTG({ gazda: $('vw'), BRAND, BCOL, REDUS, fara: new Set((Q.get('fara') || '').split(',').filter(Boolean)) });
+
+  // ---------- sunet ----------
+  let AC = null, sun = tine.ia('sunet', true), mot = null;
+  function pornesteSunet() {
+    if (AC) { AC.state === 'suspended' && AC.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { AC = new C(); } catch { return; }
+    const g = AC.createGain(), f = AC.createBiquadFilter(), o1 = AC.createOscillator(), o2 = AC.createOscillator(), g2 = AC.createGain(), m = AC.createGain(); f.type = 'lowpass'; f.Q.value = 3; o1.type = 'sawtooth'; o2.type = 'square'; g2.gain.value = .35; o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(m); g.gain.value = 0;
+    const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain(); n.buffer = b; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 900; nf.Q.value = .7; ng.gain.value = 0; n.connect(nf); nf.connect(ng); ng.connect(m);
+    const cmp = AC.createDynamicsCompressor(); m.connect(cmp); cmp.connect(AC.destination); m.gain.value = sun ? 1 : 0; o1.start(); o2.start(); n.start(); mot = { g, f, o1, o2, nf, ng, m, b };
+  }
+  const ton = (f0, f1, d, v, tip = 'sine', intarz = 0) => { if (!AC || !sun) return; const t = AC.currentTime + intarz, o = AC.createOscillator(), g = AC.createGain(); o.type = tip; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(mot.m); o.start(t); o.stop(t + d + .02); };
+  const suier = (f, d, v, pan = 0) => { if (!AC || !sun) return; const t = AC.currentTime, n = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = mot.b; b.type = 'bandpass'; b.Q.value = 1.4; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f * .32, t + d); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(v, t + d * .25); g.gain.exponentialRampToValueAtTime(.001, t + d); n.connect(b); b.connect(g); if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(mot.m); } else g.connect(mot.m); n.start(t, Math.random()); n.stop(t + d + .05); };
+  const vibra = p => { try { navigator.vibrate && sun && navigator.vibrate(p); } catch { /* nu toate telefoanele au */ } };
+
+  // ---------- stare ----------
+  let S = U.nou(1), mod = 'start', tx = 0, robot = null, acu = 0, ult = 0, prev = null, tremur = 0, intro = 0, tFin = 0, clip = 0;
+  const zi = () => { const d = new Date(); return d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); }, samanta = +Q.get('s') || zi();
+  let stiu = tine.ia('stiu', 0), pas1 = 0, foc = 0, focT = 0; // foc = câte artificii mai sunt de aprins
+  const pune = (() => { const m = new Map(); return (el, k, v) => { const c = m.get(el) || m.set(el, {}).get(el); if (c[k] === v) return; c[k] = v; if (k === 'text') el.textContent = v; else if (k === 'hidden') el.hidden = v; else if (k[0] === '.') el.classList.toggle(k.slice(1), v); else el.style.setProperty(k, v); }; })();
+  const mesaj = (t, cls = '', sub = '') => { const m = $('msg'); m.textContent = ''; const s = document.createElement('span'); s.className = cls; s.textContent = t; if (sub) { const k = document.createElement('small'); k.textContent = sub; s.appendChild(k); } m.appendChild(s); };
+  const salt = (el, c) => { el.classList.remove('sus', 'jos'); void el.offsetWidth; el.classList.add(c); };
+  const copie = () => ({ s: S.s, x: S.x, r: S.riv.map(a => [a.s, a.x]) });
+  const ecran = m => { mod = m; $('start').hidden = m !== 'start'; $('fin').hidden = m !== 'fin'; $('pauza').hidden = m !== 'pauza'; $('hud').hidden = !(m === 'joc' || m === 'pauza'); if (m !== 'joc') { pune($('aer'), 'hidden', true); pune($('ind'), 'hidden', true); pune($('deget'), 'hidden', true); } };
+  const rec = () => tine.ia('record', null), fmt = t => { const m = t / 60 | 0, s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2).replace('.', ',')}`; };
+  const scrieRecord = () => { const r = rec(); $('rec').textContent = r ? `Recordul tău: locul ${r.loc}, în ${fmt(r.t)}` : ''; };
+  function incepe() {
+    S = U.nou(samanta); tx = 0; acu = 0; prev = copie(); intro = 1.5; tremur = 0; tFin = 0; pas1 = 0; foc = 0; pornesteSunet(); $('msg').textContent = ''; ecran('joc'); $('loc').hidden = false; pune($('locn'), 'text', '20'); mesaj('Locul 20', '', 'Ai un singur tur'); ton(330, 330, .12, .2, 'square'); ton(660, 660, .25, .2, 'square', .18);
+    if (Q.has('auto')) robot = U.robot({ incepator: { iese: 11, er: 2.2, lene: .28 }, mediu: { iese: 7, er: 1.1, lene: .16 }, bun: { iese: 5, er: .6, lene: .09 } }[Q.get('auto')] || { iese: 7, er: 1.1, lene: .16 });
+  }
+  function gata() {
+    const r = rec(), nou = !r || S.locFin < r.loc || (S.locFin === r.loc && S.tFin < r.t - .004); if (nou) tine.pune('record', { loc: S.locFin, t: S.tFin }); scrieRecord();
+    $('fln').textContent = S.locFin; $('fl').classList.toggle('podium', S.locFin <= 3); $('fct').textContent = S.locFin === 1 ? 'Ai câștigat!' : S.locFin <= 3 ? 'Podium!' : 'Locul'; $('frec').hidden = !nou || !r;
+    $('fst').innerHTML = `<div><b>${fmt(S.tFin)}</b><span>timp</span></div><div><b>${S.dep}</b><span>depășiri</span></div><div><b>${S.perf}</b><span>la limită</span></div>`; $('msg').textContent = ''; tine.pune('stiu', stiu = Math.max(stiu, S.perf ? 2 : 1)); ecran('fin');
+  }
+  $('go').onclick = $('iar').onclick = $('renu').onclick = incepe; $('pz').onclick = () => mod === 'joc' && ecran('pauza'); $('cont').onclick = () => { ecran('joc'); ult = 0; pornesteSunet(); };
+  // Înapoi (butonul telefonului): din cursă pune pauză, din pauză sau de la final duce la început, de acolo la Jocuri.
+  const laInceput = () => { S = U.nou(1); tx = 0; acu = 0; prev = copie(); foc = 0; tFin = 0; tremur = 0; intro = 0; $('msg').textContent = ''; scrieRecord(); G.aseaza(S.x); ecran('start'); };
+  const pasNou = () => history.pushState({ frq: 1 }, ''); if (!(history.state && history.state.frq)) { history.replaceState({ frqBaza: 1 }, ''); pasNou(); }
+  addEventListener('popstate', () => { if (mod === 'start') { location.replace('index.html#jocuri'); return; } if (mod === 'joc') ecran('pauza'); else laInceput(); pasNou(); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); location.replace(a.href); } });
+  const scrieSunet = () => { $('sun').textContent = sun ? 'Sunet: pornit' : 'Sunet: oprit'; if (mot) mot.m.gain.value = sun ? 1 : 0; }; $('sun').onclick = () => { sun = !sun; tine.pune('sunet', sun); scrieSunet(); }; scrieSunet();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mod === 'joc') ecran('pauza'); AC && AC.suspend(); } else if (AC && mod !== 'pauza') AC.resume(); });
+
+  // degetul mută mașina cât se mută și el; nu contează unde îl pui
+  let deg = null; const taste = {};
+  addEventListener('pointerdown', e => { if (mod !== 'joc' || e.target.closest('button')) return; deg = { id: e.pointerId, x: e.clientX, tx }; pune($('deget'), 'hidden', true); });
+  addEventListener('pointermove', e => { if (!deg || e.pointerId !== deg.id) return; const lim = LAT + 2, v = deg.tx + (e.clientX - deg.x) * 15.5 / (Math.min(innerWidth, 460) * .74); tx = clamp(v, -lim, lim); if (v !== tx) { deg.x = e.clientX; deg.tx = tx; } });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (deg && e.pointerId === deg.id) deg = null; });
+  addEventListener('keydown', e => { taste[e.key] = 1; if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && mod !== 'joc') { e.preventDefault(); mod === 'pauza' ? $('cont').click() : incepe(); } if (e.key === 'Escape' && mod === 'joc') ecran('pauza'); }); addEventListener('keyup', e => { taste[e.key] = 0; });
+  addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
+
+  function evenimente() {
+    for (const e of S.ev) {
+      if (e.tip === 'prins') { suier(700, .3, .12); }
+      else if (e.tip === 'plin') { ton(880, 1320, .12, .16, 'triangle'); vibra(12); }
+      else if (e.tip === 'iesire') { suier(2400, .55, .3 + .3 * e.inc); ton(180, 520, .35, .14, 'sawtooth'); if (e.nota === 2) { mesaj('La limită!', 'c'); ton(1046, 1046, .09, .16, 'triangle'); ton(1568, 1568, .16, .16, 'triangle', .08); vibra([14, 30, 22]); G.scantei(S.s - 2.4, S.x, .2, 26, 'aer', S.v, 9); } else vibra(10); }
+      else if (e.tip === 'depasit') { salt($('locn'), 'sus'); suier(1500, .32, .42, clamp((e.a.x - S.x) * .4, -.9, .9)); ton(520 + 50 * Math.min(8, e.lant), 780 + 60 * Math.min(8, e.lant), .1, .13, 'triangle'); if (S.loc <= 3) mesaj(S.loc === 1 ? 'Conduci!' : `Locul ${S.loc}`, 'c'); else if (e.lant >= 3 && e.lant % 2) mesaj(`${e.lant} la rând`); else if (e.mil) mesaj('La milimetru'); }
+      else if (e.tip === 'pierdut') salt($('locn'), 'jos');
+      else if (e.tip === 'lovit') { tremur = 1; suier(500, .4, .8); ton(120, 40, .3, .5, 'square'); vibra([60, 30, 60]); G.scantei(S.s + 2.6, S.x, .3, 46, 'foc', S.v, 14); mesaj('Contact', 'r'); }
+      else if (e.tip === 'atins') { tremur = Math.max(tremur, .5); suier(900, .2, .5); vibra(25); G.scantei(S.s, S.x - e.d, .35, 22, 'foc', S.v, 9); }
+      else if (e.tip === 'semnal') ton(1500, 1500, .05, .06, 'square');
+      else if (e.tip === 'finish') { tFin = 1.9; mesaj(e.loc === 1 ? 'Victorie!' : e.loc <= 3 ? 'Podium!' : `Locul ${e.loc}`, e.loc <= 3 ? 'c' : ''); [523, 659, 784, 1046].forEach((f, i) => ton(f, f, .22, .2, 'triangle', i * .1)); vibra([30, 40, 30, 40, 80]); if (!REDUS && e.loc <= 10) { G.artificii(S.s, e.loc <= 3 ? 2 : 1); foc = e.loc <= 3 ? 9 : 2; } pune($('aer'), 'hidden', true); }
+    }
+  }
+
+  // ---------- afișaj ----------
+  const loculMasinii = new THREE.Vector3();
+  function hud() {
+    pune($('locn'), 'text', String(S.loc)); pune($('vitn'), 'text', String(Math.round(S.v * 3.6))); pune($('progi'), 'transform', `scaleX(${clamp((S.s - START) / (FINISH - START), 0, 1).toFixed(3)})`);
+    const v1 = loculMasinii, ar = (S.tinta || S.boost) && !S.gata; pune($('aer'), 'hidden', !ar); if (ar) { const val = S.boost && !S.tinta ? S.E / U.V.energieMax : S.inc; v1.copy(G.EU); v1.y -= .1; v1.project(G.CAM); const bw = 106; pune($('aer'), 'transform', `translate(${clamp((v1.x + 1) / 2 * innerWidth - bw / 2, 8, innerWidth - bw - 8).toFixed(1)}px, ${Math.min(innerHeight - 30, (1 - v1.y) / 2 * innerHeight + innerHeight * .085).toFixed(1)}px)`); [...$('aer').children].forEach((c, i) => pune(c, '--f', clamp(val * 3 - i, 0, 1).toFixed(2))); pune($('aer'), '.plin', !!S.tinta && S.inc >= 1); }
+    pune($('flux'), '.lov', S.lov > 0); pune($('flux'), 'opacity', (S.lov > 0 ? S.lov : Math.max(G.boost * .4, S.aer * .12)).toFixed(2));
+    // prima cursă: trei semne scurte, fiecare când e nevoie de el
+    if (stiu < 2 && !robot) { let t = ''; if (pas1 === 0) { if (Math.abs(tx) > .8) pas1 = 1; pune($('deget'), 'hidden', !!deg || pas1 > 0 || intro > .7); } if (S.tinta) { t = S.inc > .45 || S.g < 7 ? 'Acum ieși!' : 'Stai în spatele lui'; } else if (S.dep === 0 && S.t > 1.6 && S.t < 9) t = 'Intră în dâra lui'; if (S.perf >= 2) { stiu = 2; tine.pune('stiu', 2); } pune($('ind'), 'text', t); pune($('ind'), 'hidden', !t || $('msg').querySelector('.c,.r') && S.t < 0); }
+    else pune($('ind'), 'hidden', true);
+  }
+  function sunetMotor() { if (!mot) return; const t = AC.currentTime, v = mod === 'joc' ? S.v : 0, tr = [0, 30, 42, 54, 66, 78, 92, 120], g = tr.findIndex((a, i) => v < tr[i + 1]), r = clamp((v - tr[g]) / (tr[g + 1] - tr[g]), 0, 1), fr = 95 + 30 * g + 105 * r; mot.o1.frequency.setTargetAtTime(fr, t, .03); mot.o2.frequency.setTargetAtTime(fr * .5, t, .03); mot.f.frequency.setTargetAtTime(700 + 1500 * r + (S.boost ? 1300 : 0), t, .05); mot.g.gain.setTargetAtTime(mod === 'joc' ? .085 : 0, t, .08); mot.ng.gain.setTargetAtTime(mod === 'joc' ? .03 + S.aer * .13 + (S.boost ? .1 : 0) : 0, t, .08); mot.nf.frequency.setTargetAtTime(700 + S.aer * 500 + (S.boost ? 1200 : 0), t, .1); }
+
+  // telefonul nu ține pasul: scad întâi umbrele, apoi rezoluția
+  let mT = 0, mN = 0; const masoara = dt => { if (mod !== 'joc' || Q.has('q') || S.t < 1.5) return; mT += dt; mN++; if (mN >= 80) { if (mT / mN > 1 / 47 && cal > 0) { cal--; G.marime(cal); } mT = mN = 0; } };
+  function pasi(dt) { acu += dt; while (acu >= DT) { prev = copie(); if (taste.ArrowLeft || taste.a) tx = clamp(tx - 15 * DT, -9, 9); if (taste.ArrowRight || taste.d) tx = clamp(tx + 15 * DT, -9, 9); if (robot) tx = robot(S); if (S.gata) tx *= .97; U.pas(S, tx); evenimente(); acu -= DT; } }
+  function cadru(t) {
+    requestAnimationFrame(cadru); if (clip) return; const brut = ult ? (t - ult) / 1000 : DT; ult = t; const dt = Math.min(.05, brut); if (document.hidden) return; un(dt, brut);
+  }
+  function un(dt, brut = dt) {
+    if (mod === 'joc') { masoara(Math.min(.2, brut)); if (intro > 0) intro = Math.max(0, intro - dt); tremur = Math.max(0, tremur - dt * 2.6); pasi(dt); if (S.gata && tFin > 0) { tFin -= dt; if (tFin <= 0) { tFin = 0; gata(); } } } else if (mod === 'fin') pasi(dt * .5 * clamp((FINISH + 215 - S.s) / 110, 0, 1)); // încetinește lin și se oprește înainte de capătul pistei
+    if (foc > 0 && S.gata && mod !== 'pauza') { focT -= dt; if (focT <= 0) { focT = .28 + Math.random() * .45; foc--; G.artificii(S.s); } }
+    if (mod !== 'pauza') G.desen(dt, mod === 'start' ? 1 : acu / DT, { S, p: prev || copie(), mod, intro, tFin, tremur }); if (mod === 'joc') hud(); sunetMotor();
+  }
+  window.__ut = { get S() { return S; }, get mod() { return mod; }, get cal() { return cal; }, info: () => G.R.info.render, G, incepe, sari: t => { while (S.t < t && !S.gata) { prev = copie(); if (robot) tx = robot(S); U.pas(S, tx); if (S.gata) evenimente(); } intro = 0; G.aseaza(S.x); }, pune: v => { tx = v; }, clip: dt => { clip = 1; un(dt); }, R: G.R };
+  prev = copie(); G.incalzeste(); G.marime(cal); addEventListener('resize', () => G.marime()); scrieRecord(); $('go').disabled = false;
+  requestAnimationFrame(cadru);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* merge și fără */ });
+})();

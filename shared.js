@@ -630,7 +630,7 @@ window.Shared = (() => {
     // camerele (cu un prieten, ?joc=carti, sau cu un necunoscut, ?cauta) vin din pagina
     // jocului și se întorc acolo
     'camera.html': { carti: 'carti.html', geaman: 'geaman.html', licitatie: 'licitatie.html', draft: 'draft.html' }[new URLSearchParams(location.search).get('joc')] || JOCURI,
-    'geaman.html': JOCURI, 'cursa.html': JOCURI,
+    'geaman.html': JOCURI, 'cursa.html': JOCURI, 'ultimul-tur.html': JOCURI,
     'drag.html': ONL ? JOCURI : 'drag.html?online', 'sus-sau-jos.html': ONL ? JOCURI : 'sus-sau-jos.html?online', 'ordine.html': ONL ? JOCURI : 'ordine.html?online',
     'draft.html': JOCURI, 'licitatie.html': JOCURI, 'turometru.html': JOCURI,
     'garaj.html': JOCURI, 'samsar.html': JOCURI,

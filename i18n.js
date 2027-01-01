@@ -6,6 +6,30 @@ window.I18n = (() => {
   'use strict';
 
   const EN = {
+    // Ultimul tur
+    'Ultimul tur': 'Last Lap',
+    'Ultimul tur | FRQ': 'Last Lap | FRQ',
+    'Pleci de pe locul 20 cu monopostul FRQ și ai un singur tur. Conduci cu un deget, prinzi dâra și ieși în ultima clipă.': 'You start 20th in the FRQ single-seater and you have one lap. Steer with one finger, catch the slipstream and pull out at the last moment.',
+    'Monopostul FRQ pe circuit, la apus': 'The FRQ single-seater on track at sunset',
+    'Pleci ultimul din 20. Ai un singur tur.': 'You start last of 20. You have one lap.',
+    'Un deget, un minut': 'One finger, one minute',
+    'Pleci de pe locul 20.': 'You start in place 20.',
+    'Pornește': 'Start',
+    'din 20': 'of 20',
+    'Ia-o de la capăt': 'Start over',
+    'Ieși la jocuri': 'Back to games',
+    'Sunet: pornit': 'Sound: on',
+    'Sunet: oprit': 'Sound: off',
+    'Ai un singur tur': 'You have one lap',
+    'Ai câștigat!': 'You won!',
+    'La limită!': 'Just in time!',
+    'Conduci!': 'You lead!',
+    'La milimetru': 'By a hair',
+    'Victorie!': 'Victory!',
+    'Acum ieși!': 'Pull out now!',
+    'Stai în spatele lui': 'Stay behind it',
+    'Intră în dâra lui': 'Get in its slipstream',
+    'depășiri': 'overtakes',
     // locul tău în clasament
     'Victorii săptămâna asta': 'Wins this week',
     'Deschide o ladă ca să intri': 'Open a crate to get in',
@@ -2141,6 +2165,7 @@ window.I18n = (() => {
 
   // Strings built with a number or a name inside them.
   const RX = [
+    [/^Recordul tău: locul (\d+), în (.+)$/, 'Your best: place $1, in $2'],
     [/^Din Vitrina iei exact mașina asta\. O ladă e mai ieftină, dar e la noroc\. Ai (.+)$/, 'The Showroom sells you exactly this car. A crate is cheaper, but it is luck. You have $1'],
     [/^(.+) ↔ (.+)$/, (m, a, b) => `${tr(a)} ↔ ${tr(b)}`],
     [/^(Devreme|Târziu) ([\d.,]+) s$/, (m, a, n) => `${tr(a)} ${n} s`],
@@ -2608,6 +2633,7 @@ window.I18n = (() => {
     [/^Acul lui (.+) e ascuns\. Ghiciți împreună unde l-a pus\.$/, "$1's needle is hidden. Guess together where it is."],
     [/^(\d+) mil\. pe mașină$/, '$1 mil. per car'],
     [/^Pune pe locul (\d+)$/, 'Put in place $1'],
+    [/^(\d+) la rând$/, '$1 in a row'],
     // la urmă, cel mai larg: „· 5 mașini”
     [/^· (.+)$/, (m, a) => `· ${tr(a)}`],
   ];
@@ -2645,6 +2671,7 @@ window.I18n = (() => {
 
   // Același cuvânt, alt sens după loc: pe butonul din Startul „Schimbă” e schimbarea de treaptă.
   const CTX = [
+    ['#start h1', { 'Ultimul': 'Last', 'tur': 'lap' }], ['#frec', { 'Record': 'New best' }], ['#fst', { 'timp': 'time', 'la limită': 'just in time' }],   // Ultimul tur
     ['#c-title', { 'Garajul': 'My', 'meu': 'garage' }],
     ['.drg-pk, .drg-pk-w, .drg-rev, .drg-cutie', { 'Sport': 'Sport' }],   // lada Sport, nu felul de mașină
     ['#set, #vw', { 'Cameră': 'Camera', 'Clară': 'Sharp' }],   // camera video din Cursa, nu camera de joc online

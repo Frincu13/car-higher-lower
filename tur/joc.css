@@ -14,9 +14,9 @@ button.inap { font: 600 16px/1 var(--b); } button:focus-visible { outline: 3px s
 .aer1 #msg, .aer1 #ind { text-shadow: 0 2px 14px rgba(0, 0, 0, .75); }
 #hud { position: absolute; inset: calc(var(--st) + 14px) 16px auto; height: 92px; pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
 #loc, #vit { position: absolute; top: 0; font-family: var(--d); line-height: .84; white-space: nowrap; }
-#loc { left: 0; } #loc b { font-weight: 900; font-size: 74px; font-variant-numeric: tabular-nums; display: inline-block; transform-origin: 0 100%; } #loc i, #vit i { font-style: normal; font-weight: 700; font-size: 22px; opacity: .85; margin-left: 3px; }
+#loc { left: 0; } #loc b { font-weight: 900; font-size: 74px; font-variant-numeric: tabular-nums; display: inline-block; transform-origin: 0 0; } #loc i, #vit i { font-style: normal; font-weight: 700; font-size: 22px; opacity: .85; margin-left: 3px; }
 #loc b.sus { animation: bum .34s cubic-bezier(.2, 1.6, .4, 1); } #loc b.jos { animation: jos .4s; }
-@keyframes bum { 0% { transform: scale(1.45); color: var(--c); } 100% { transform: none; } }
+@keyframes bum { 0% { transform: scale(1.1); color: var(--c); } 60% { color: var(--c); } 100% { transform: none; } }
 @keyframes jos { 0%, 60% { color: #ff6b78; transform: translateY(6px); } }
 #vit { right: 54px; text-align: right; } #vit b { font-weight: 800; font-size: 40px; font-variant-numeric: tabular-nums; }
 #pz { position: absolute; right: -6px; top: -8px; width: 48px; height: 48px; pointer-events: auto; display: grid; place-items: center; }
@@ -54,14 +54,14 @@ h1 { font: 900 clamp(66px, 21vw, 104px)/.88 var(--d); text-transform: uppercase;
 @media (prefers-reduced-motion: reduce) { #go:disabled::before, #fln.asezat { animation: none; transition: none; } }
 /* condusul complet: harta, distanța, pedalele */
 #cmd { position: absolute; inset: 0; pointer-events: none; }
-#harta { position: absolute; left: 12px; top: calc(var(--st) + 100px); width: 92px; height: 92px; }
-#dif { position: absolute; right: 62px; top: calc(var(--st) + 104px); text-align: right; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); } #dif b { display: block; font: 800 24px/1 var(--d); font-variant-numeric: tabular-nums; } #dif i { font: 600 12px/1.2 var(--b); font-style: normal; }
+#harta { position: absolute; left: 12px; top: calc(var(--st) + 100px); width: 92px; height: 92px; background: rgba(10, 10, 12, .42); }
+#dif { position: absolute; right: 62px; top: calc(var(--st) + 100px); padding: 7px 10px 6px; background: rgba(10, 10, 12, .42); text-align: right; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); } #dif b { display: block; font: 800 24px/1 var(--d); font-variant-numeric: tabular-nums; } #dif i { font: 600 13px/1.2 var(--b); font-style: normal; }
 #ped { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(var(--sj) + 16px); display: grid; grid-template-columns: 84px 84px; gap: 8px; align-items: end; pointer-events: auto; touch-action: none; }
 #ped > * { background: rgba(10, 10, 12, .5); border: 2px solid rgba(255, 255, 255, .5); color: #fff; font: 800 19px/1 var(--d); text-transform: uppercase; letter-spacing: .02em; }
 #ped span { position: relative; } #drs, #ers { height: 54px; position: relative; overflow: hidden; } #drs:disabled { background: rgba(20, 22, 26, .7); border-color: rgba(255, 255, 255, .28); color: rgba(255, 255, 255, .55); } #drs.gata { border-color: #35b673; border-width: 4px; } #drs.mers { background: #1f9d5c; border-color: #1f9d5c; color: #fff; }
 #ers i { position: absolute; inset: 0; background: rgba(214, 160, 46, .5); transform-origin: 0 50%; transform: scaleX(var(--f, 0)); } #ers.mers { border-color: #e3b040; } #ers.mers i { background: #d6a02e; }
 #pfr, #pgaz { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; } #pfr { height: 108px; } #pgaz { height: 136px; } #pfr.ap { background: rgba(216, 21, 40, .72); border-color: #fff; } #pgaz.ap { background: rgba(255, 255, 255, .3); border-color: #fff; }
-#volz { --x: 100px; --y: calc(100vh - var(--sj) - 92px); position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: .5; } #volz.ap { opacity: 1; } #volz span { position: absolute; left: calc(var(--x) - 50px); top: calc(var(--y) + 30px); width: 100px; text-align: center; font: 800 19px/1 var(--d); text-transform: uppercase; } #volz.ap span { visibility: hidden; } @media (hover: hover) and (pointer: fine) { #volz { display: none; } } #volz::before { content: ''; position: absolute; left: var(--x); top: var(--y); width: 148px; height: 4px; margin: -2px 0 0 -74px; background: rgba(255, 255, 255, .4); } #volz i { position: absolute; left: var(--x); top: var(--y); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #fff; background: rgba(10, 10, 12, .35); transform: translateX(var(--d_, 0)); }
+#volz { --x: 100px; --y: calc(100vh - var(--sj) - 92px); position: absolute; left: 0; top: 0; width: 0; height: 0; } #volz::after { content: ''; position: absolute; left: var(--x); top: var(--y); width: 176px; height: 58px; margin: -29px 0 0 -88px; background: rgba(10, 10, 12, .5); z-index: -1; } #volz { isolation: isolate; } #volz span { text-shadow: 0 1px 6px rgba(0, 0, 0, .8); } #volz span { position: absolute; left: calc(var(--x) - 50px); top: calc(var(--y) + 36px); width: 100px; text-align: center; font: 800 19px/1 var(--d); text-transform: uppercase; } #volz.ap span { visibility: hidden; } @media (hover: hover) and (pointer: fine) { #volz { display: none; } } #volz::before { content: ''; position: absolute; left: var(--x); top: var(--y); width: 148px; height: 4px; margin: -2px 0 0 -74px; background: rgba(255, 255, 255, .75); } #volz i { position: absolute; left: var(--x); top: var(--y); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #fff; background: rgba(10, 10, 12, .35); transform: translateX(var(--d_, 0)); }
 @media (max-width: 350px) { #ped { grid-template-columns: 74px 74px; right: 6px; } #harta { top: calc(var(--st) + 88px); width: 80px; height: 80px; } #dif { top: calc(var(--st) + 92px); } }
 @media (max-height: 480px) { #harta { left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(var(--st) + 80px); } #dif { top: calc(var(--st) + 82px); } #pfr { height: 76px; } #pgaz { height: 92px; } #drs, #ers { height: 46px; } #volz { --x: 120px; --y: calc(100vh - 74px); } }
 /* ---------- meniul și atelierul ---------- */
@@ -107,3 +107,16 @@ h1 { font: 900 clamp(66px, 21vw, 104px)/.88 var(--d); text-transform: uppercase;
 @media (prefers-reduced-motion: reduce) { .bara i { transition: none; } }
 @media (max-width: 350px) { #fst span { font-size: 13px; white-space: nowrap; } #fst { gap: 8px; } }
 @media (max-height: 640px) { #prem { gap: 7px; } .pr3 { display: none; } #fin { background: linear-gradient(180deg, rgba(8, 8, 16, .74), rgba(8, 8, 16, .4) 30%, rgba(10, 10, 12, .5) 46%, rgba(10, 10, 12, .9) 74%); } }
+/* mesajele cursei: mici, sub bară, ca să nu acopere virajul */
+.ut-pil #msg { top: calc(var(--st) + 214px); font-size: 34px; } .ut-pil #msg span { padding: 0 12px; }
+@media (max-width: 350px) { .ut-pil #msg { top: calc(var(--st) + 182px); font-size: 29px; } }
+@media (max-height: 480px) { .ut-pil #msg { top: calc(var(--st) + 84px); font-size: 30px; } .ut-pil #msg span { padding: 0 130px; } }
+@media (min-width: 700px) and (min-height: 600px) { .ut-pil #msg { top: calc(var(--st) + 110px); font-size: 42px; } }
+/* felul de condus: trei cartonașe */
+#aj.fel { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px; } .fc { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 16px 8px 14px; min-height: 184px; background: #1b1d22; border: 2px solid transparent; text-align: center; } .fc svg { width: 62px; height: 62px; fill: #c3c6cd; } .fc b { font: 800 22px/1 var(--d); } .fc span { font-size: 14px; line-height: 1.3; color: #c3c6cd; } .fc.on { border-color: #fff; background: #25272e; } .fc.on svg { fill: #fff; } #aj .sec { grid-column: 1 / -1; }
+@media (max-width: 350px) { .fc { padding: 12px 5px; min-height: 168px; } .fc svg { width: 50px; height: 50px; } .fc b { font-size: 20px; } .fc span { font-size: 13px; } #aj.fel { gap: 6px; } }
+@media (max-height: 480px) { .fc { min-height: 126px; padding: 9px 8px; gap: 4px; } .fc svg { width: 42px; height: 42px; } #aj .sec { min-height: 44px; } }
+/* unde e mașina între cele cinci clase */
+.sca { position: relative; padding-bottom: 24px; margin: 2px 6px 0; } .sca span { position: absolute; top: 20px; transform: translateX(-50%); font: 700 15px/1 var(--d); color: #9ba0aa; } .sca span::before { content: ''; position: absolute; left: 50%; top: -20px; width: 2px; height: 16px; background: #121317; } .sca .on { color: #fff; } .sca span:nth-of-type(1)::before { display: none; }
+#puncte3 .fir { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .6); pointer-events: none; }
+#pan { position: relative; } .cut .snt { text-align: center; } .osn { position: absolute; inset: 0; z-index: 2; background: #121317; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; align-content: center; padding: 10px 18px; } .osn h3 { font-size: 24px; } .osn .snt { display: block; margin-bottom: 6px; } .osn .sec { grid-column: 1 / -1; margin-top: 8px; }

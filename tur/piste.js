@@ -11,11 +11,16 @@
   };
   const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null; let ales = Q && Q.get('pista'); if (!ales) try { ales = JSON.parse(localStorage.getItem('ut_pista')); } catch { /* fără stocare */ }
   let condus = Q && Q.get('condus'); if (!condus) try { condus = JSON.parse(localStorage.getItem('ut_condus')); } catch { /* fără stocare */ }
+  if (Q && Q.has('zi') && !Q.get('condus')) condus = 'pilot'; // cursa zilei e aceeași pentru toți, și pentru cine conduce cu un deget
   condus = condus === 'simplu' ? 'simplu' : 'pilot'; if (condus === 'simplu') ales = 'clasic'; // condusul cu un deget e făcut pentru circuitul lui, cu viraje largi
   // cursa zilei: același circuit, aceeași mașină și aceiași adversari pentru toți
-  const az = new Date(), zi = az.getFullYear() * 10000 + (az.getMonth() + 1) * 100 + az.getDate(); G.UTAZI = { zi, pista: ['litoral', 'dealuri', 'oras'][zi % 3], clasa: 2, acum: condus === 'pilot' && !!Q && Q.has('zi') }; if (G.UTAZI.acum) ales = G.UTAZI.pista;
+  const az = new Date(), azi = az.getFullYear() * 10000 + (az.getMonth() + 1) * 100 + az.getDate(), ceruta = Q && /^20\d\d[01]\d[0-3]\d$/.test(Q.get('zi') || '') ? +Q.get('zi') : azi, zi = ceruta <= azi + 1 ? ceruta : azi; // un link trimis ieri deschide cursa de ieri, fără cutie
+  G.UTAZI = { zi, azi, veche: zi !== azi, pista: ['litoral', 'dealuri', 'oras'][zi % 3], clasa: 2, acum: condus === 'pilot' && !!Q && Q.has('zi') }; if (G.UTAZI.acum) ales = G.UTAZI.pista;
   G.UTPISTE = PISTE; G.UTCONDUS = condus; G.UTPISTA = PISTE[ales] ? ales : G.UTPISTA || 'litoral'; if (typeof document !== 'undefined') document.documentElement.classList.add('aer' + (PISTE[G.UTPISTA].aer || 0));
+  // trecerea pe altă pagină sau pe alt circuit: mă întorc întâi la intrarea de bază din istoric, ca Înapoi să nu treacă prin fiecare circuit deschis
+  G.UTDU = tinta => { const u = typeof tinta === 'string' ? tinta : G.UTDU.url(tinta); if (history.state && history.state.frq) { G.UTDU.tinta = u; history.back(); setTimeout(() => location.replace(u), 600); } else location.replace(u); };
+  G.UTDU.url = f => { const q = new URLSearchParams(location.search); f(q); return location.pathname + (q.toString() ? '?' + q : ''); };
   // pagina știe de la început dacă e prima cursă, ca meniul să nu sară după încărcare
-  if (typeof document !== 'undefined') { let c = 0; try { c = (JSON.parse(localStorage.getItem('ut_cariera')) || {}).curse || 0; } catch { /* fără stocare */ } document.documentElement.classList.add(...(condus === 'simplu' ? ['ut-simplu'] : G.UTAZI.acum ? ['ut-vechi', 'ut-zi'] : [c ? 'ut-vechi' : 'ut-nou'])); }
+  if (typeof document !== 'undefined') { let c = 0; try { c = (JSON.parse(localStorage.getItem('ut_cariera')) || {}).curse || 0; } catch { /* fără stocare */ } document.documentElement.classList.add(...(condus === 'simplu' ? ['ut-simplu'] : ['ut-pil']), ...(condus === 'simplu' ? [] : G.UTAZI.acum ? ['ut-vechi', 'ut-zi'] : [c ? 'ut-vechi' : 'ut-nou'])); }
   if (typeof module !== 'undefined') module.exports = PISTE;
 })(typeof window !== 'undefined' ? window : globalThis);

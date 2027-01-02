@@ -11,8 +11,10 @@
   const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null; let ales = Q && Q.get('pista'); if (!ales) try { ales = JSON.parse(localStorage.getItem('ut_pista')); } catch { /* fără stocare */ }
   let condus = Q && Q.get('condus'); if (!condus) try { condus = JSON.parse(localStorage.getItem('ut_condus')); } catch { /* fără stocare */ }
   condus = condus === 'simplu' ? 'simplu' : 'pilot'; if (condus === 'simplu') ales = 'clasic'; // condusul cu un deget e făcut pentru circuitul lui, cu viraje largi
+  // cursa zilei: același circuit, aceeași mașină și aceiași adversari pentru toți
+  const az = new Date(), zi = az.getFullYear() * 10000 + (az.getMonth() + 1) * 100 + az.getDate(); G.UTAZI = { zi, pista: ['litoral', 'dealuri', 'oras'][zi % 3], clasa: 2, acum: condus === 'pilot' && !!Q && Q.has('zi') }; if (G.UTAZI.acum) ales = G.UTAZI.pista;
   G.UTPISTE = PISTE; G.UTCONDUS = condus; G.UTPISTA = PISTE[ales] ? ales : G.UTPISTA || 'litoral';
   // pagina știe de la început dacă e prima cursă, ca meniul să nu sară după încărcare
-  if (typeof document !== 'undefined') { let c = 0; try { c = (JSON.parse(localStorage.getItem('ut_cariera')) || {}).curse || 0; } catch { /* fără stocare */ } document.documentElement.classList.add(condus === 'simplu' ? 'ut-simplu' : c ? 'ut-vechi' : 'ut-nou'); }
+  if (typeof document !== 'undefined') { let c = 0; try { c = (JSON.parse(localStorage.getItem('ut_cariera')) || {}).curse || 0; } catch { /* fără stocare */ } document.documentElement.classList.add(...(condus === 'simplu' ? ['ut-simplu'] : G.UTAZI.acum ? ['ut-vechi', 'ut-zi'] : [c ? 'ut-vechi' : 'ut-nou'])); }
   if (typeof module !== 'undefined') module.exports = PISTE;
 })(typeof window !== 'undefined' ? window : globalThis);

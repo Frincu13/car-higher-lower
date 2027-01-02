@@ -4,7 +4,7 @@
   const U = G.UT, { DT, N, START, FINISH, K, la, clamp, rnd, LUNG, LAT, LAT_M, NR } = U, PAS = 4, NP = Math.floor((N - 1) / PAS) + 1;
   // mașina de bază (clasa de sus, fără îmbunătățiri): putere pe kilogram, rezistența aerului, aderența cauciucului, apăsarea aerului, frâna, bateria
   const BAZA = { putere: 880, aer: .00112, prindere: 17.2, apasare: .0042, frana: 1, baterie: 1, virare: 1, drs: .24, ers: 190, trage: .30 };
-  const V = { iarba: .42, vibr: .94, zid: 13.9, zona: 48, drsSec: 1.05, drsMin: 230, ersTimp: 9, abs: .98 }, FR_MAX = 1.24;
+  const V = { iarba: .42, vibr: .94, zid: 13.9, zona: 48, drsSec: 1.05, drsMin: 230, ersTimp: 5.5, abs: .98 }, FR_MAX = 1.45;
 
   // ---------- trasa ideală: drumul cu cele mai largi viraje care încape pe pistă ----------
   const LN = new Float32Array(NP), KL = new Float32Array(NP), LIM = LAT - 1.25;
@@ -39,7 +39,7 @@
       const f = (i - 1) / (cate - 1), in0 = i <= loc0 - 1 ? 1 : 0, fata_ = in0 ? i : loc0 - 1 - i, s = START + (in0 ? 15 + (i - 1) * 15.5 : fata_ * 15.5 - 8) + (r() - .5) * 3, rit = .705 + .13 * niv + .10 * Math.pow(f, .9) + (r() - .5) * .01; // primul de dinaintea ta e cel mai lent, liderul cel mai rapid
       riv.push({ i, loc: NR + 1 - i, s, x: 0, xt: 0, v: 0, rit, curaj: r(), of: (r() - .5) * 1.1, banda: 0, tip: 'drept', faza: r() * 6.28, semn: 0, inchis: false, dir: 0, mutat: 0, lov: 0, in0, gres: 0, tg: 4 + r() * 20 }); }
     for (const a of riv) { a.x = clamp(linie(a.s) + (a.i % 2 ? 1.6 : -1.6), -5.4, 5.4); a.v = Math.min(58, lp(pr, a.s)) * (.4 + .6 * a.rit); }
-    return { pilot: 1, M, MR, pr, prEu: profil(M), niv, t: 0, n: 0, s: START, x: clamp(linie(START), -3, 3), psi: 0, r: 0, vx: 0, v: 56, vol: 0, gaz: 0, fr: 0, aer: 0, inc: 0, E: .6, tinta: null, g: 1e9, lov: 0, riv, loc: loc0, loc0, dep: 0, perf: 0, lant: 0, lantT: 0, gata: false, tFin: 0, locFin: 0, ev: [],
+    return { pilot: 1, M, MR, pr, prEu: profil(M), niv, t: 0, n: 0, s: START, x: clamp(linie(START), -3, 3), psi: 0, r: 0, vx: 0, v: o.v0 || 56, vol: 0, gaz: 0, fr: 0, aer: 0, inc: 0, E: Math.min(1, .6 + (M.plin || 0)), tinta: null, g: 1e9, lov: 0, riv, loc: loc0, loc0, dep: 0, perf: 0, lant: 0, lantT: 0, gata: false, tFin: 0, locFin: 0, ev: [],
       drs: false, drsZ: -1, drsOk: false, drsNr: 0, ers: false, boost: false, alunec: 0, lat: 0, lng: 0, iarba: false, iesiri: 0, curat: 1, vmax: 0, sect: [], ziduri: 0 };
   }
 
@@ -54,9 +54,9 @@
     // ---- DRS: pe drepte, dacă ești la mai puțin de o secundă de cel din față; se închide singur la frână
     const z = zonaDrs(S.s); if (z !== S.drsZ) { S.drsZ = z; S.drsOk = z >= 0 && (gf < (V.drsSec + (M.drsSec || 0)) * v || c.drsLiber); if (z < 0) S.drs = false; else if (S.drsOk && !S.gata) S.ev.push({ tip: 'drs', z }); }
     if (!S.drsOk && z >= 0 && gf < (V.drsSec + (M.drsSec || 0)) * v * .9) { S.drsOk = true; if (!S.gata) S.ev.push({ tip: 'drs', z }); }
-    if (c.drs && S.drsOk && z >= 0 && !S.drs && fr < .05 && S.lov <= 0) { S.drs = true; S.drsNr++; S.ev.push({ tip: 'drsPornit' }); } if (S.drs && (fr > .08 || z < 0 || S.lov > 0)) { S.drs = false; S.ev.push({ tip: 'drsOprit' }); }
+    if (c.drs && S.drsOk && z >= 0 && !S.drs && fr < .05 && S.lov <= 0) { S.drs = true; if (S.drsU !== z) { S.drsU = z; S.drsNr++; } S.ev.push({ tip: 'drsPornit' }); } if (S.drs && (fr > .08 || z < 0 || S.lov > 0)) { S.drs = false; S.ev.push({ tip: 'drsOprit' }); }
     // ---- bateria: se golește când o folosești, se umple la frânare și când ridici piciorul
-    const vreaErs = !!c.ers && S.E > 0 && gaz > .5 && S.lov <= 0 && !S.gata; if (vreaErs && !S.ers) S.ev.push({ tip: 'ers' }); S.ers = vreaErs; S.boost = S.ers;
+    const vreaErs = !!c.ers && S.E > (S.ers ? 0 : .08) && gaz > .5 && S.lov <= 0 && !S.gata; if (vreaErs && !S.ers) S.ev.push({ tip: 'ers' }); S.ers = vreaErs; S.boost = S.ers;
     if (S.ers) { S.E = Math.max(0, S.E - DT / (V.ersTimp * M.baterie)); } else S.E = Math.min(1, S.E + DT * (.012 + fr * .125 * Math.min(1, v / 40) + (gaz < .1 && fr < .1 ? .035 : 0)) * (M.incarca || 1));
     // ---- cât ține cauciucul aici
     const ax = Math.abs(S.x), afara = ax > 8.55, asf = afara && larg(S.s, S.x), iarba = afara && !asf, vib = !afara && ax > LAT; S.iarba = iarba; S.larg = asf; S.vib = vib; if (iarba && !S.eraIarba) { S.iesiri++; S.curat = 0; S.ev.push({ tip: 'iarba' }); } S.eraIarba = iarba;
@@ -78,7 +78,7 @@
     rivali(S);
     let loc = 1; for (const a of S.riv) loc += a.s > S.s ? 1 : 0; if (!S.gata) S.loc = loc;
     const q = Math.floor((S.s - START) / (FINISH - START) * 3); if (q > S.sect.length && q <= 3) { S.sect.push(S.t); S.ev.push({ tip: 'sector', n: q, t: S.t }); }
-    if (!S.gata && S.s >= FINISH) { S.gata = true; S.tFin = S.t; S.locFin = loc; S.ev.push({ tip: 'finish', loc }); }
+    if (!S.gata && S.s >= FINISH) { S.gata = true; S.tFin = S.t; S.locFin = loc; S.ev.push({ tip: 'finish', loc }); let u = 0; for (const a of S.riv) if (a.tf > u) u = a.tf; S.lipsa = u ? S.t - u : 0; }
     return S;
   }
 
@@ -98,7 +98,7 @@
       a.v += clamp(vt - a.v, -42 * DT, (fata(S.MR, a.v) - contra(S.MR, a.v) * .5) * DT); if (a.lov > 0) { a.lov -= DT; } a.v = Math.max(8, a.v);
       const vl = clamp(a.v * .10, 1.5, 6.2); a.vl = (a.vl || 0) + clamp(clamp((clamp(tx, -6.1, 6.1) - a.x) * 2.6, -vl, vl) - (a.vl || 0), -16 * DT, 16 * DT); a.x = clamp(a.x + a.vl * DT, -6.3, 6.3); a.s += a.v * DT / (1 - a.x * k); a.fr = vt < a.v - 1 ? 1 : 0;
       contact(S, a);
-      const acum = a.s > S.s ? 1 : 0; if (S.gata) { a.in0 = acum; continue; } if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.12, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
+      const acum = a.s > S.s ? 1 : 0; if (!a.tf && a.s >= FINISH) a.tf = S.t; if (S.gata) { a.in0 = acum; continue; } if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.12, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
   }
   function contact(S, a) { const ds = a.s - S.s, dx = S.x - a.x, ax = Math.abs(dx); if (Math.abs(ds) >= LUNG || ax >= LAT_M) return;
     if (ax < 1.55 && Math.abs(ds) > LUNG * .6) { const rel = ds > 0 ? S.v - a.v : a.v - S.v; if (ds > 0) { S.s = a.s - LUNG - .05; const m = Math.max(0, rel); S.v = a.v - Math.min(4, m * .35) * (1 - (S.M.contactB || 0)); a.v += m * .3; if (m > 3 && S.lov <= 0) { S.lov = Math.min(.8, .2 + m * .035) * (1 - (S.M.contactB || 0)); a.lov = .5; S.lovituri = (S.lovituri || 0) + 1; S.curat = 0; S.ev.push({ tip: 'lovit', a, m }); } } else { a.s = S.s - LUNG - .05; const m = Math.max(0, rel); a.v = S.v - m * .3; S.v += m * .15; } return; }

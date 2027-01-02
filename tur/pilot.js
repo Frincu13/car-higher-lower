@@ -48,20 +48,20 @@
     let tin = null, gt = 1e9, gf = 1e9; for (const a of S.riv) { const g = a.s - S.s - LUNG; if (g > -1) { if (g < gf) gf = g; if (g < V.zona && g < gt && Math.abs(a.x - S.x) < 1.75) { tin = a; gt = g; } } }
     if (tin && !S.tinta) S.ev.push({ tip: 'prins' }); S.tinta = tin; S.g = gt; S.inc += ((tin ? 1 - clamp(gt / V.zona, 0, 1) : 0) - S.inc) * 5 * DT; S.aer += ((tin ? 1 : 0) * (1 - clamp(gt / V.zona, 0, 1) * .6) - S.aer) * 4 * DT;
     // ---- DRS: pe drepte, dacă ești la mai puțin de o secundă de cel din față; se închide singur la frână
-    const z = zonaDrs(S.s); if (z !== S.drsZ) { S.drsZ = z; S.drsOk = z >= 0 && (gf < V.drsSec * v || c.drsLiber); if (z < 0) S.drs = false; else if (S.drsOk && !S.gata) S.ev.push({ tip: 'drs', z }); }
-    if (!S.drsOk && z >= 0 && gf < V.drsSec * v * .9) { S.drsOk = true; if (!S.gata) S.ev.push({ tip: 'drs', z }); }
+    const z = zonaDrs(S.s); if (z !== S.drsZ) { S.drsZ = z; S.drsOk = z >= 0 && (gf < (V.drsSec + (M.drsSec || 0)) * v || c.drsLiber); if (z < 0) S.drs = false; else if (S.drsOk && !S.gata) S.ev.push({ tip: 'drs', z }); }
+    if (!S.drsOk && z >= 0 && gf < (V.drsSec + (M.drsSec || 0)) * v * .9) { S.drsOk = true; if (!S.gata) S.ev.push({ tip: 'drs', z }); }
     if (c.drs && S.drsOk && z >= 0 && !S.drs && fr < .05 && S.lov <= 0) { S.drs = true; S.drsNr++; S.ev.push({ tip: 'drsPornit' }); } if (S.drs && (fr > .08 || z < 0 || S.lov > 0)) { S.drs = false; S.ev.push({ tip: 'drsOprit' }); }
     // ---- bateria: se golește când o folosești, se umple la frânare și când ridici piciorul
     const vreaErs = !!c.ers && S.E > 0 && gaz > .5 && S.lov <= 0 && !S.gata; if (vreaErs && !S.ers) S.ev.push({ tip: 'ers' }); S.ers = vreaErs; S.boost = S.ers;
     if (S.ers) { S.E = Math.max(0, S.E - DT / (V.ersTimp * M.baterie)); } else S.E = Math.min(1, S.E + DT * (.012 + fr * .125 * Math.min(1, v / 40) + (gaz < .1 && fr < .1 ? .035 : 0)) * (M.incarca || 1));
     // ---- cât ține cauciucul aici
     const ax = Math.abs(S.x), iarba = ax > 8.55, vib = !iarba && ax > LAT; S.iarba = iarba; S.vib = vib; if (iarba && !S.eraIarba) { S.iesiri++; S.curat = 0; S.ev.push({ tip: 'iarba' }); } S.eraIarba = iarba;
-    const sup = iarba ? V.iarba : vib ? V.vibr : 1, aer = M.apasare * (S.drs ? .78 : 1) * (1 - .10 * S.inc * (gt < 16 ? 1 : 0)), A = (M.prindere + aer * v * v) * sup;
+    const sup = iarba ? V.iarba * (1 + (M.iarbaB || 0) * .5) : vib ? V.vibr : 1, aer = M.apasare * (S.drs ? .78 : 1) * (1 - .10 * S.inc * (gt < 16 ? 1 : 0)), A = (M.prindere + aer * v * v) * sup;
     // ---- gaz și frână
     const cere = Math.abs(S.r) * v / A, liber = Math.sqrt(Math.max(.10, 1 - Math.min(1, cere) ** 2)); let acc = 0;
     if (fr > 0) acc = -fr * A * Math.max(.30, liber) * .97 * Math.min(1.12, M.frana) * (c.abs === false ? 1 : V.abs);
     else if (gaz > 0) acc = gaz * Math.min(A * .62 * Math.max(.35, liber), (M.putere + (S.ers ? M.ers : 0)) / Math.max(8, v));
-    const rez = (M.aer * (S.drs ? 1 - M.drs : 1) * (1 - M.trage * S.aer)) * v * v + .25 + (gaz < .05 && fr < .05 ? 2.2 : 0) + (iarba ? 3.5 + v * .13 : 0);
+    const rez = (M.aer * (S.drs ? 1 - M.drs : 1) * (1 - M.trage * S.aer)) * v * v + .25 + (gaz < .05 && fr < .05 ? 2.2 : 0) + (iarba ? (3.5 + v * .13) * (1 - (M.iarbaB || 0)) : 0);
     // ---- volanul: la cursa întreagă cere puțin peste cât ține mașina; ce e peste alunecă și te încetinește
     S.vol += (vol - S.vol) * Math.min(1, DT * 16); const Ad = A * Math.sqrt(Math.max(.16, 1 - Math.min(1, Math.abs(acc) / A) ** 2 * .84)), rMax = Math.min(1.16 * A / Math.max(6, v), v / 7.5), e = S.vol; let rv = Math.sign(e) * (.55 * Math.abs(e) + .45 * e * e) * rMax * Math.min(1.1, M.virare); if (c.ajVol) rv += c.ajVol * (k * v - S.psi * 1.4 * Math.min(1, v / 30)) * (1 - Math.min(1, Math.abs(e) * .6));
     const ce = Math.abs(rv) * v, da = Ad; let al = 0; if (ce > da) { al = ce / da - 1; rv *= da / ce; } S.alunec += (Math.min(1, al * 2.2) - S.alunec) * 10 * DT; S.r += (rv - S.r) * Math.min(1, DT * 11 * Math.min(1.25, M.virare)); acc -= Math.min(1, al * 2) * 5.5;
@@ -94,10 +94,10 @@
       a.v += clamp(vt - a.v, -42 * DT, (fata(S.MR, a.v) - contra(S.MR, a.v) * .5) * DT); if (a.lov > 0) { a.lov -= DT; } a.v = Math.max(8, a.v);
       const vl = clamp(a.v * .10, 1.5, 6.2); a.vl = (a.vl || 0) + clamp(clamp((clamp(tx, -6.1, 6.1) - a.x) * 2.6, -vl, vl) - (a.vl || 0), -16 * DT, 16 * DT); a.x = clamp(a.x + a.vl * DT, -6.3, 6.3); a.s += a.v * DT / (1 - a.x * k); a.fr = vt < a.v - 1 ? 1 : 0;
       contact(S, a);
-      const acum = a.s > S.s ? 1 : 0; if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.5, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
+      const acum = a.s > S.s ? 1 : 0; if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.12, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
   }
   function contact(S, a) { const ds = a.s - S.s, dx = S.x - a.x, ax = Math.abs(dx); if (Math.abs(ds) >= LUNG || ax >= LAT_M) return;
-    if (ax < 1.55 && Math.abs(ds) > LUNG * .6) { const rel = ds > 0 ? S.v - a.v : a.v - S.v; if (ds > 0) { S.s = a.s - LUNG - .05; const m = Math.max(0, rel); S.v = a.v - Math.min(4, m * .35); a.v += m * .3; if (m > 3 && S.lov <= 0) { S.lov = Math.min(.8, .2 + m * .035); a.lov = .5; S.lovituri = (S.lovituri || 0) + 1; S.curat = 0; S.ev.push({ tip: 'lovit', a, m }); } } else { a.s = S.s - LUNG - .05; const m = Math.max(0, rel); a.v = S.v - m * .3; S.v += m * .15; } return; }
+    if (ax < 1.55 && Math.abs(ds) > LUNG * .6) { const rel = ds > 0 ? S.v - a.v : a.v - S.v; if (ds > 0) { S.s = a.s - LUNG - .05; const m = Math.max(0, rel); S.v = a.v - Math.min(4, m * .35) * (1 - (S.M.contactB || 0)); a.v += m * .3; if (m > 3 && S.lov <= 0) { S.lov = Math.min(.8, .2 + m * .035) * (1 - (S.M.contactB || 0)); a.lov = .5; S.lovituri = (S.lovituri || 0) + 1; S.curat = 0; S.ev.push({ tip: 'lovit', a, m }); } } else { a.s = S.s - LUNG - .05; const m = Math.max(0, rel); a.v = S.v - m * .3; S.v += m * .15; } return; }
     const d = Math.sign(dx) || 1, l = LAT_M + .02 - ax; a.x = clamp(a.x - d * l * .6, -6.4, 6.4); S.x += d * l * .4; S.psi += d * .006; a.vl = -d * 1.2; if (!(S.t - S.atins < .5)) { S.v *= .985; S.ev.push({ tip: 'atins', a, d }); } S.atins = S.t; }
 
   // pilotul de probă: urmărește trasa cu întârziere și greșeli de om. o = { ritm, intarz (s), er (m), seed, drs, ers }

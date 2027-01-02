@@ -47,7 +47,7 @@
       // panourile luminoase văzute în oglindă: unde lovește raza peretele de la 15,2 m
       vec3 panouri(vec3 p, vec3 r, float k, float mat) {
         if (abs(r.x) < .03) return vec3(0.); float d = sign(r.x), t = (d * 15.2 - p.x) / r.x, ds = r.z * t; t = (d * 15.2 + k * ds * ds * .5 - p.x) / r.x; if (t < 0. || t > 260.) return vec3(0.); ds = r.z * t;
-        float y = p.y + r.y * t, m = .05 + mat * t * .03; return texture2D(tPan, vec2(-d * (p.z + ds) / 44., clamp((y - .22) / .98, .02, .98)), 1. + mat * 6.).rgb * smoothstep(-m, m, y - .22) * (1. - smoothstep(1.2 - m, 1.2 + m, y));
+        float y = p.y + r.y * t, m = .05 + mat * t * .03; return texture2D(tPan, vec2(-d * (p.z + ds) / 88., clamp((y - .22) / .98, .02, .98)), 1. + mat * 6.).rgb * smoothstep(-m, m, y - .22) * (1. - smoothstep(1.2 - m, 1.2 + m, y));
       }`;
     const mat = (vs, fs, o = {}) => { const { def, uni, ...r } = o; return new T.ShaderMaterial({ defines: { ...DEF, ...def }, uniforms: { ...COM, ...uni }, vertexShader: COMUN.split('// panourile luminoase')[0].replace('gl_FragCoord.xy', 'vec2(0.)') + vs, fragmentShader: COMUN + fs, extensions: { derivatives: true }, ...r }); };
 

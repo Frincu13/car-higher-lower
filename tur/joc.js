@@ -10,8 +10,11 @@
   const pas = p => $('go').style.setProperty('--p', p); pas(.5);
   // copacii sunt două imagini; dacă nu vin, jocul pornește fără ei
   const poza = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; }), poze = await Promise.race([Promise.all([poza('tur/copaci-c.webp'), poza('tur/copaci-r.webp')]), new Promise(r => setTimeout(() => r(null), 5000))]);
+  // sponsorii de pe pistă: lista adevărată, dacă telefonul o are de pe celelalte pagini; altfel mărcile inventate, ca într-un joc
+  const INV = [['KORVO', '#ffcc00', 'korvo'], ['Grivex', '#1fa2ff', 'grivex'], ['Ardeo', '#ff6a1a', 'ardeo'], ['Spumo', '#2ee6c4', 'spumo'], ['Centura', '#c9d2de', 'centura'], ['Pista 9', '#c08a5a', 'pista9']].map(([nume, culoare, f]) => ({ nume, culoare, logo: `img/sponsori/${f}.svg` }));
+  const SPL = (() => { try { const v = JSON.parse(localStorage.getItem('frq_sponsori_v2')); const l = (v && !v.demo && v.lista || []).filter(s => s.logo && !/^https?:/.test(s.logo)); return l.length ? l : INV; } catch { return INV; } })(), spon = (await Promise.race([Promise.all(SPL.slice(0, 6).map(s => poza(s.logo).then(img => ({ ...s, img })))), new Promise(r => setTimeout(() => r([]), 2500))])).filter(s => s.img);
   pas(.75); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  const G = window.UTG({ gazda: $('vw'), BRAND, BCOL, REDUS, poze, fara: new Set((Q.get('fara') || '').split(',').filter(Boolean)) });
+  const G = window.UTG({ gazda: $('vw'), BRAND, BCOL, REDUS, poze, spon, fara: new Set((Q.get('fara') || '').split(',').filter(Boolean)) });
 
   // ---------- sunet ----------
   let AC = null, sun = tine.ia('sunet', true), mot = null;

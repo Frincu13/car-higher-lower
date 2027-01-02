@@ -71,7 +71,7 @@
   const inchideSetari = () => { $('setari').hidden = true; $(dinPauza ? 'pauza' : 'start').hidden = false; }, deschideSetari = p => { dinPauza = p; $(p ? 'pauza' : 'start').hidden = true; $('setari').hidden = false; scrieAj(); };
   $('setb').onclick = () => deschideSetari(false); $('setp').onclick = () => deschideSetari(true); $('setg').onclick = inchideSetari;
   $('aj').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) AJ.linie = +b.dataset.l; else if (b.dataset.a === 'simplu') { tine.pune('condus', PILOT ? 'simplu' : 'pilot'); const q = new URLSearchParams(location.search); q.delete('condus'); location.replace(location.pathname + (q.toString() ? '?' + q : '')); return; } else AJ[b.dataset.a] = AJ[b.dataset.a] ? 0 : 1; tine.pune('ajutoare', AJ); scrieAj(); };
-  if (PILOT) AT = window.UTGJ({ $, K: window.UTK, G, tine, ton, suier, vibra, REDUS, PISTE: window.UTPISTE, pistaAcum: window.UTPISTA }); else { $('tab').hidden = true; $('start').classList.add('simplu'); }
+  if (PILOT) AT = window.UTGJ({ $, K: window.UTK, G, tine, ton, suier, vibra, REDUS, PISTE: window.UTPISTE, pistaAcum: window.UTPISTA }); 
   $('spre').onclick = () => { const e = $('spre').dataset.spre; laInceput(); AT.arata(e); };
   // degetul mută mașina cât se mută și el; nu contează unde îl pui
   let deg = null; const taste = {};

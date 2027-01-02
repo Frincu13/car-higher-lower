@@ -12,5 +12,7 @@
   let condus = Q && Q.get('condus'); if (!condus) try { condus = JSON.parse(localStorage.getItem('ut_condus')); } catch { /* fără stocare */ }
   condus = condus === 'simplu' ? 'simplu' : 'pilot'; if (condus === 'simplu') ales = 'clasic'; // condusul cu un deget e făcut pentru circuitul lui, cu viraje largi
   G.UTPISTE = PISTE; G.UTCONDUS = condus; G.UTPISTA = PISTE[ales] ? ales : G.UTPISTA || 'litoral';
+  // pagina știe de la început dacă e prima cursă, ca meniul să nu sară după încărcare
+  if (typeof document !== 'undefined') { let c = 0; try { c = (JSON.parse(localStorage.getItem('ut_cariera')) || {}).curse || 0; } catch { /* fără stocare */ } document.documentElement.classList.add(condus === 'simplu' ? 'ut-simplu' : c ? 'ut-vechi' : 'ut-nou'); }
   if (typeof module !== 'undefined') module.exports = PISTE;
 })(typeof window !== 'undefined' ? window : globalThis);

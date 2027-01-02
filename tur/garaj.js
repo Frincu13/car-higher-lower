@@ -19,7 +19,7 @@
 
     // ---------- acasă: circuitul, cât de greu, pornește ----------
     function acasa() {
-      const nou = st.curse === 0; $('ales').hidden = $('tab').hidden = nou; $('start').classList.toggle('prima', nou); $('acasa').classList.toggle('vechi', !nou); $('circ').innerHTML = CIRC.map(c => { const l = celMaiBun(c), m = l <= 3 ? ['', 'aur', 'arg', 'brz'][l] : ''; return `<button data-c="${c}" class="${c === pistaAcum ? 'on' : ''}" aria-pressed="${c === pistaAcum}">${CONT[c]}<b>${PISTE[c].nume}</b><i class="${m}">${l < 99 ? 'locul ' + l : 'nou'}</i></button>`; }).join('');
+      const nou = st.curse === 0; $('ales').hidden = nou; document.documentElement.classList.toggle('ut-nou', nou); document.documentElement.classList.toggle('ut-vechi', !nou); $('circ').innerHTML = CIRC.map(c => { const l = celMaiBun(c), m = l <= 3 ? ['', 'aur', 'arg', 'brz'][l] : ''; return `<button data-c="${c}" class="${c === pistaAcum ? 'on' : ''}" aria-pressed="${c === pistaAcum}">${CONT[c]}<b>${PISTE[c].nume}</b><i class="${m}">${l < 99 ? 'locul ' + l : 'nou'}</i></button>`; }).join('');
       $('grad').innerHTML = K.GRAD.map((g, i) => `<button data-g="${i}" class="${i === st.grad ? 'on' : ''}" aria-pressed="${i === st.grad}"><b>${g.nume}</b><i>${i ? 'puncte ×' + String(g.x).replace('.', ',') : 'puncte ×1'}</i></button>`).join('');
     }
     // ---------- mașina ----------

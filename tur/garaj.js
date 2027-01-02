@@ -6,7 +6,8 @@
     const ACC = [['Roșu FRQ', '#ed1b2f'], ['Alb', '#eceef2'], ['Negru', '#0e0e11'], ['Galben', '#f2c81e'], ['Albastru', '#1f66e5'], ['Verde', '#12a05a', 3], ['Portocaliu', '#f0701a', 4], ['Turcoaz', '#16b5b8', 6], ['Roz', '#e0418f', 8], ['Argintiu', '#a4a9b3', 10]];
     const MODELE = ['Simplu', 'Dungă', 'Dungi oblice', 'Jos', 'Nas', 'Spate'], JANTE = [['Grafit', '#22242b'], ['Argintiu', '#8f949e'], ['Roșu', '#b51222'], ['Auriu', '#9a7324', 6]];
     const FORME = [[.74, .86, .88], [.82, .90, .92], [.88, .94, .95], [.94, .97, .98], [1, 1, 1]];
-    const UP = window.UTP, AZI = window.UTAZI, ZI = AZI.acum, BT = {}, bazT = c => BT[c] || (BT[c] = UP.timp(UP.profil({ ...UP.BAZA, ...K.CLASE[c].M }))), fmt = t => { const m = t / 60 | 0, s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2).replace('.', ',')}`; };
+    const virg = () => document.documentElement.lang === 'en' ? '.' : ',';
+    const UP = window.UTP, AZI = window.UTAZI, ZI = AZI.acum, BT = {}, bazT = c => BT[c] || (BT[c] = UP.timp(UP.profil({ ...UP.BAZA, ...K.CLASE[c].M }))), fmt = t => { const m = t / 60 | 0, s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2).replace('.', virg())}`; };
     const medal = m => `<svg class="md m${m}" viewBox="0 0 16 20" aria-hidden="true"><path d="M2.500 0h4.500L8 4.500 5 7.500zM13.500 0H9L8 4.500l3 3z" opacity=".7"/><circle cx="8" cy="13" r="6.500"/></svg>`;
     let ec = 'acasa', piesa = -1, mas = st.clasa, sub = 'piese', rot = 0, rotT = 0, pil = st.pilot, desch = null;
     const nivel = () => K.nivelXp(st.xp)[0], aplica = (c = mas, p = K.PD[st.pilot]) => { const a = st.aspect; G.vopsea({ baza: BAZE[a.baza][1], accent: ACC[a.accent][1], janta: JANTE[a.janta][1], model: a.model, nr: a.nr, casca: p.casca, forma: FORME[c] }); };
@@ -51,7 +52,7 @@
       <div class="pgr">${K.PILOTI.map(q => { const a = st.piloti[q.id]; return `<button data-pil="${q.id}" style="--rc:${K.CUL[q.r]}" class="${q.id === pil ? 'on' : ''} ${a ? '' : 'lips'} ${q.id === st.pilot ? 'al' : ''}" aria-pressed="${q.id === pil}" aria-label="${q.nume}${a ? ', nivel ' + a.n : ', nu îl ai încă'}">${casca(q)}${q.id === st.pilot ? '<b class="v">la volan</b>' : a ? `<b>${a.n}</b>` : '<svg class="lac" viewBox="0 0 12 14"><path d="M1 6h1V4a4 4 0 0 1 8 0v2h1v8H1zm3 0h4V4a2 2 0 0 0-4 0z"/></svg>'}</button>`; }).join('')}</div>
       ${josPilot(p, e, al)}`; aplica(st.clasa, p); }
     // ---------- cutiile ----------
-    const sansa = l => `<ul class="sns">${l.map((v, i) => `<li style="--rc:${K.CUL[i]}"><span>${K.RARP[i]}</span><b>${String(+v.toFixed(1)).replace('.', ',')}%</b></li>`).join('')}</ul>`;
+    const sansa = l => `<ul class="sns">${l.map((v, i) => `<li style="--rc:${K.CUL[i]}"><span>${K.RARP[i]}</span><b>${String(+v.toFixed(1)).replace('.', virg())}%</b></li>`).join('')}</ul>`;
     function cutii() { const u = st.are.lastIndexOf(1); $('pan').innerHTML = `<div class="dcut">${['piese', 'piloti'].map(f => { const n = st.cutii[f]; return `<div class="cut"><h3>${f === 'piese' ? 'Piese' : 'Piloți'}</h3><button class="mare" data-cut="${f}"${n ? '' : ' disabled'}><span>${n ? 'Deschide' : 'Nu ai acum'}</span>${n > 1 ? `<em>${n}</em>` : ''}</button><p class="snt">${f === 'piese' ? `Pe carte, cu ${K.CLASE[u].nume}` : 'Șanse'}</p>${sansa(f === 'piese' ? K.sanse(st) : K.SANSE_PIL)}</div>`; }).join('')}</div>
       <div class="bcut"><span>Următoarea cutie cu piese, din curse</span><div class="bara"><i style="transform:scaleX(${st.bara})"></i></div></div><p class="stp">Piloții vin la nivel nou și din misiuni.</p>`; }
     // ---------- misiunile ----------

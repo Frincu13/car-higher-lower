@@ -172,7 +172,7 @@
 
     // ---------- mașinile ----------
     // vopseaua mașinii tale, aceeași afară și în cabină; o schimbă atelierul
-    const cu = h => new T.Color(h).convertSRGBToLinear(), VOP = { uBaza: { value: cu('#0b0b0d') }, uAcc: { value: new T.Color(.74, .006, .018) }, uJanta: { value: cu('#22242b') }, uC1: { value: cu('#f2f2f4') }, uC2: { value: new T.Color(.74, .006, .018) }, uMod: { value: 0 }, uForma: { value: new T.Vector3(1, 1, 1) } };
+    const cu = h => new T.Color(h).convertSRGBToLinear(), VOP = { uBaza: { value: cu('#0b0b0d') }, uAcc: { value: new T.Color(.74, .006, .018) }, uJanta: { value: cu('#22242b') }, uC1: { value: cu('#f2f2f4') }, uC2: { value: new T.Color(.74, .006, .018) }, uMod: { value: 0 }, uCas: { value: 0 }, uForma: { value: new T.Vector3(1, 1, 1) } };
     const MAS_V = `
       #ifdef EU
         uniform vec3 uForma; // clasele mai mici au aripi mai joase și mai înguste
@@ -191,7 +191,7 @@
     const MAS_F = `
       varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0; uniform sampler2D tDec;
       #ifdef EU
-        uniform vec3 uBaza, uAcc, uJanta, uC1, uC2; uniform float uMod;
+        uniform vec3 uBaza, uAcc, uJanta, uC1, uC2; uniform float uMod, uCas;
       #endif
       vec4 dec(vec2 u, vec4 r) { float e = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); vec2 q = (r.xy + clamp(u, 0., 1.) * r.zw) / vec2(1024., 512.); return texture2D(tDec, vec2(q.x, 1. - q.y)) * e; }
       float mar(float d) { float a = fwidth(d); return smoothstep(-a, a, d); }
@@ -202,7 +202,7 @@
           #ifdef ROATA
             if (pa < .1 && me > .2 && me < .5) alb = uJanta;
           #else
-            if (distance(vL, vec3(0., .765, .06)) < .18) { if (pa > .25) alb = uC2; else if (vC.r > .7) alb = uC1; }
+            if (distance(vL, vec3(0., .765, .06)) < .18) { if (pa > .25) alb = uC2; else if (vC.r > .7) { vec3 h = vL - vec3(0., .765, .06); float d = uCas < .5 ? abs(h.x) - .032 : uCas < 1.5 ? abs(h.y * .62 + h.z * .78 + .012) - .030 : uCas < 2.5 ? h.y + .012 : max(abs(fract((h.z + h.y * .45) * 11.) - .5) * .09 - .022, h.z - .045); alb = mix(uC2, uC1, smoothstep(-.0016, .0016, d)); } } // modelul căștii: dungă, bandă oblică, jumătate, trei dungi
             else if (pa > .75 && uMod > .5) { float q = (vL.z + vL.y * .55) / .34, s = uMod < 1.5 ? 1. - mar(abs(vL.x) - .085) : uMod < 2.5 ? mar(abs(fract(q) - .5) - .27) * step(-1.5, vL.z) * step(vL.z, .5) : uMod < 3.5 ? 1. - mar(vL.y - .36 + .05 * vL.z) : uMod < 4.5 ? mar(vL.z + vL.y * .6 - 1.15) : mar(vL.y + vL.z * .22 - .58); alb = mix(uBaza, uAcc, clamp(s, 0., 1.)); }
             vec4 d1 = dec(vec2((.72 - vL.x) / 1.44, (1.212 - vL.y) / .262), vec4(0., 0., 1024., 190.)) * step(vL.z, -2.3) * step(vNl.z, -.4) * step(.94, vL.y);
             float l = vL.x > 0. ? 1. : -1.; vec4 d2 = dec(vec2(l > 0. ? (.34 - vL.z) / 1.12 : (vL.z + .78) / 1.12, (.575 - vL.y) / .33), vec4(0., 200., 512., 150.)) * step(.35, vNl.x * l) * step(.3, abs(vL.x));
@@ -273,7 +273,7 @@
         if (p.y < .655) { vec3 q = p + l * (.672 - p.y) / l.y; s *= smoothstep(1.12, .84, length(vec2(q.x / .25, (q.z - .16) / .51))); } return s; }
       void main() {
         float fel = floor(vM.z * 10. + .5), gl = vM.x, me = vM.y; vec3 alb = vC, N = normalize(vN), v = normalize(vV), nl = normalize(vNl), an = abs(nl), em = vec3(0.); vec2 g = an.z > max(an.x, an.y) ? vL.xy : an.y > an.x ? vL.xz : vL.zy;
-        if (fel == 3. && vC.r > vC.g * 4.) alb = uC1 * .28; else if (fel == 7.) alb = vC.r > .3 ? uAcc : uBaza * .8 + .002;
+        if (fel == 3. && vC.r > vC.g * 4.) alb = uC1 * .17 + .004; else if (fel == 7.) alb = vC.r > .3 ? uAcc : uBaza * .8 + .002;
         if (fel == 4.) { if (nl.z > .6) alb = texture2D(tFata, vec2((vL.x + .1175) / .235, (vL.y + .085) / .17)).rgb; else { alb = vec3(.011, .011, .014); fel = 1.; gl = .5; } }
         if (fel == 1.) { // împletitura de carbon: fire pe lung și pe lat, fiecare prinde altfel lumina
           vec2 q = g / .0052, f = fract(q), id = floor(q); float cl = 1. - smoothstep(.35, .9, max(fwidth(q.x), fwidth(q.y))), t = step(1.5, mod(id.x + id.y, 4.)); float fir = mix(sin(f.x * PI), sin(f.y * PI), t); alb *= mix(1., mix(.62, 1.55, t) * (.72 + .40 * fir), cl); N = normalize(N + (t - .5) * .22 * cl * vec3(N.z, .3, -N.x)); }

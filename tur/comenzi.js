@@ -1,0 +1,20 @@
+// Comenzile condusului complet: volan cu degetul, pedale, DRS și ERS; la fel din tastatură și din controller.
+(() => {
+  window.UTCMD = ({ $, tine, joc, ajutor }) => { // joc() = se joacă acum; ajutor() = { gaz, frana, volan }
+    const { clamp } = window.UT, UP = window.UTP, t = {}, st = { vol: 0, gaz: 0, fr: 0, ers: false, drs: false }; let vd = null, pd = null, ersD = null, kv = 0, gp = null, gpa = false;
+    const cursa = () => Math.min(innerWidth, 460) * .19, loc = e => { const p = $('ped').getBoundingClientRect(); if (e.clientX < p.left - 14 || e.clientY < p.top - 14) return null; const f = $('pfr').getBoundingClientRect(), g = $('pgaz').getBoundingClientRect(), q = e.clientX < (f.right + g.left) / 2 ? 'fr' : 'gaz', r = q === 'fr' ? f : g; return [q, clamp(.55 + .6 * (r.bottom - e.clientY) / r.height, .6, 1)]; };
+    const aseaza = () => { $('pgaz').classList.toggle('ap', !!pd && pd.q === 'gaz'); $('pfr').classList.toggle('ap', !!pd && pd.q === 'fr'); const v = $('volz'); v.classList.toggle('ap', !!vd); if (vd) { v.style.setProperty('--x', vd.x0 + 'px'); v.style.setProperty('--y', vd.y0 + 'px'); } };
+    addEventListener('pointerdown', e => { if (!joc() || e.target.closest('#pz,#cam')) return; if (e.target.closest('#drs')) { st.drs = true; $('drs').classList.add('ap'); setTimeout(() => $('drs').classList.remove('ap'), 140); return; } if (e.target.closest('#ers')) { ersD = e.pointerId; return; }
+      const q = loc(e); if (q && !pd) { pd = { id: e.pointerId, q: q[0], f: q[1] }; aseaza(); return; } if (!vd) { vd = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX }; aseaza(); } });
+    addEventListener('pointermove', e => { if (vd && e.pointerId === vd.id) { vd.x = e.clientX; const c = cursa(), d = vd.x - vd.x0; if (Math.abs(d) > c) { vd.x0 = vd.x - Math.sign(d) * c; aseaza(); } } else if (pd && e.pointerId === pd.id) { const q = loc(e); if (q && (q[0] !== pd.q || q[1] !== pd.f)) { const s = q[0] !== pd.q; pd.q = q[0]; pd.f = q[1]; if (s) aseaza(); } } });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (vd && e.pointerId === vd.id) vd = null; if (pd && e.pointerId === pd.id) pd = null; if (ersD === e.pointerId) ersD = null; aseaza(); });
+    addEventListener('keydown', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (!e.repeat && (k === 'e' || k === 'Shift')) st.drs = true; t[k] = 1; if (joc() && (k === ' ' || k.startsWith('Arrow'))) e.preventDefault(); }); addEventListener('keyup', e => { t[e.key.length === 1 ? e.key.toLowerCase() : e.key] = 0; }); addEventListener('blur', () => { for (const k in t) t[k] = 0; });
+    const lasa = () => { vd = pd = ersD = null; kv = 0; st.vol = 0; for (const k in t) t[k] = 0; aseaza(); };
+    return { st, lasa, citeste(S, dt) { const aj = ajutor(); let vol = 0, gaz = 0, fr = 0, ers = ersD !== null;
+        const kt = (t.ArrowRight || t.d ? 1 : 0) - (t.ArrowLeft || t.a ? 1 : 0); kv += clamp(kt - kv, -dt * (kt * kv < 0 || !kt ? 7 : 3.4), dt * (kt * kv < 0 || !kt ? 7 : 3.4)); vol = kv;
+        if (vd) { const d = (vd.x - vd.x0) / cursa(); vol = Math.sign(d) * Math.max(0, Math.abs(d) - .03) / .97; } if (pd) { if (pd.q === 'gaz') gaz = pd.f; else fr = pd.f; } if (t.ArrowUp || t.w) gaz = 1; if (t.ArrowDown || t.s) fr = 1; if (t[' ']) ers = true;
+        gp = (navigator.getGamepads && [...navigator.getGamepads()].find(g => g && g.connected && g.mapping === 'standard')) || null; if (gp) { const a = gp.axes[0] || 0, b = i => gp.buttons[i] ? gp.buttons[i].value : 0; if (Math.abs(a) > .09) vol = Math.sign(a) * (Math.abs(a) - .09) / .91; gaz = Math.max(gaz, b(7)); fr = Math.max(fr, b(6)); if (b(0) > .5) ers = true; const d = b(2) > .5 || b(3) > .5; if (d && !gpa) st.drs = true; gpa = d; }
+        if (aj.gaz && fr < .05) gaz = 1; if (aj.frana && UP && S.prEu) { const vp = UP.lp(S.prEu, S.s + S.v * .09), d = S.v - vp * 1.015; if (d > 0) { fr = Math.max(fr, clamp(d * .22, 0, 1)); gaz = 0; } }
+        st.vol = vol; st.gaz = gaz; st.fr = fr; st.ers = ers; const drs = st.drs; st.drs = false; return { vol, gaz, fr, ers, drs, ajVol: aj.volan ? .55 : 0 }; } };
+  };
+})();

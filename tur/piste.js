@@ -9,6 +9,8 @@
     oras: { nume: 'Orașul', neted: 9, seg: [d(380), v(90, 40), d(230), v(-90, 38), d(140), v(-88, 36), d(330), v(92, 42), d(90), v(-60, 50), v(62, 50), d(420), v(90, 36), d(170), v(-94, 40), d(600), d(500)] },
   };
   const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null; let ales = Q && Q.get('pista'); if (!ales) try { ales = JSON.parse(localStorage.getItem('ut_pista')); } catch { /* fără stocare */ }
-  G.UTPISTE = PISTE; G.UTPISTA = PISTE[ales] ? ales : G.UTPISTA || 'litoral';
+  let condus = Q && Q.get('condus'); if (!condus) try { condus = JSON.parse(localStorage.getItem('ut_condus')); } catch { /* fără stocare */ }
+  condus = condus === 'simplu' ? 'simplu' : 'pilot'; if (condus === 'simplu') ales = 'clasic'; // condusul cu un deget e făcut pentru circuitul lui, cu viraje largi
+  G.UTPISTE = PISTE; G.UTCONDUS = condus; G.UTPISTA = PISTE[ales] ? ales : G.UTPISTA || 'litoral';
   if (typeof module !== 'undefined') module.exports = PISTE;
 })(typeof window !== 'undefined' ? window : globalThis);

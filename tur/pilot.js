@@ -35,7 +35,7 @@
       const f = (i - 1) / (cate - 1), in0 = i <= loc0 - 1 ? 1 : 0, fata_ = in0 ? i : loc0 - 1 - i, s = START + (in0 ? 15 + (i - 1) * 15.5 : fata_ * 15.5 - 8) + (r() - .5) * 3, rit = .705 + .13 * niv + .10 * Math.pow(f, .9) + (r() - .5) * .01; // primul de dinaintea ta e cel mai lent, liderul cel mai rapid
       riv.push({ i, loc: NR + 1 - i, s, x: 0, xt: 0, v: 0, rit, curaj: r(), of: (r() - .5) * 1.1, banda: 0, tip: 'drept', faza: r() * 6.28, semn: 0, inchis: false, dir: 0, mutat: 0, lov: 0, in0, gres: 0, tg: 4 + r() * 20 }); }
     for (const a of riv) { a.x = clamp(linie(a.s) + (a.i % 2 ? 1.6 : -1.6), -5.4, 5.4); a.v = Math.min(58, lp(pr, a.s)) * (.4 + .6 * a.rit); }
-    return { pilot: 1, M, MR, pr, niv, t: 0, n: 0, s: START, x: clamp(linie(START), -3, 3), psi: 0, r: 0, vx: 0, v: 56, vol: 0, gaz: 0, fr: 0, aer: 0, inc: 0, E: .6, tinta: null, g: 1e9, lov: 0, riv, loc: loc0, loc0, dep: 0, perf: 0, lant: 0, lantT: 0, gata: false, tFin: 0, locFin: 0, ev: [],
+    return { pilot: 1, M, MR, pr, prEu: profil(M), niv, t: 0, n: 0, s: START, x: clamp(linie(START), -3, 3), psi: 0, r: 0, vx: 0, v: 56, vol: 0, gaz: 0, fr: 0, aer: 0, inc: 0, E: .6, tinta: null, g: 1e9, lov: 0, riv, loc: loc0, loc0, dep: 0, perf: 0, lant: 0, lantT: 0, gata: false, tFin: 0, locFin: 0, ev: [],
       drs: false, drsZ: -1, drsOk: false, drsNr: 0, ers: false, boost: false, alunec: 0, lat: 0, lng: 0, iarba: false, iesiri: 0, curat: 1, vmax: 0, sect: [], ziduri: 0 };
   }
 
@@ -107,6 +107,8 @@
       const e = x - linie(s) - mu, pl = (linie(s + 4) - linie(s - 4)) / 8, om = 2.1, ce = v * (curbL(s + v * .10) - (om * om * e / v + 1.9 * om * (psi - pl)) / v), A = latMax(S.M, v), rM = Math.min(1.16 * A / Math.max(6, v), v / 7.5), y = Math.abs(ce) / rM, vol = Math.sign(ce) * Math.min(1, (-.55 + Math.sqrt(.3025 + 1.8 * y)) / .9); let vt = lp(prof, s + v * .06) * (R + ev); if (b && g < 7) vt = Math.min(vt, b.v + g * 1.2); const dv = vt - v, z = zonaDrs(S.s);
       return { vol, gaz: dv > -.3 ? clamp(.4 + dv * .5, 0, 1) : 0, fr: dv < -1 ? clamp(-dv * .22, 0, 1) : 0, drs: o.drs !== false && z >= 0 && S.drsOk && S.s < DRS[z][1] - 60, ers: o.ers !== false && S.E > .05 && Math.abs(curbL(S.s)) < .004 && v > 35 }; }; }
 
-  G.UTP = { BAZA, V, PAS, NP, LN, KL, linie, curbL, profil, timp, lp, latMax, fata, contra, DRS, zonaDrs, nou, pas, robot };
+  // treapta de viteză și cât de turat e motorul (0..1), după viteza maximă a mașinii
+  const TREPTE = [0, 15, 24, 34, 45, 57, 69, 81, 130], treapta = (v, M = BAZA) => { const q = v / (Math.cbrt(M.putere / M.aer) / 92.3); let g = 1; while (g < 8 && q > TREPTE[g]) g++; const a = TREPTE[g - 1] * .78, b = g === 8 ? 97 : TREPTE[g]; return [g, clamp((q - a) / (b - a), 0, 1)]; };
+  G.UTP = { treapta, BAZA, V, PAS, NP, LN, KL, linie, curbL, profil, timp, lp, latMax, fata, contra, DRS, zonaDrs, nou, pas, robot };
   if (typeof module !== 'undefined') module.exports = G.UTP;
 })(typeof window !== 'undefined' ? window : globalThis);

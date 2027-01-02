@@ -102,8 +102,12 @@
         #ifdef IARBA // pete mari, denivelări, fire; pământ la marginea drumului; umbră la baza parapetului
           float mx = abs(vP.x); vec2 g = vP.xz; vec4 p1 = texture2D(tDet, g / 41. + .13), p2 = texture2D(tDet, g / 5.3);
           a *= .62 + .76 * p1.b * (.55 + .9 * p2.b); a = mix(a, a * vec3(1.75, 1.28, .72), smoothstep(.40, .74, p1.a + (p2.a - .5) * .35) * .75);
+          #if AER == 2 // în oraș: dale de beton, cu rosturi
+            vec2 dl = abs(fract(vec2(vP.x, vP.z) / vec2(3.1, 4.2)) - .5), dw = fwidth(vec2(vP.x, vP.z) / vec2(3.1, 4.2)); float ro = clamp(smoothstep(.492 - dw.x, .497, dl.x) + smoothstep(.494 - dw.y, .498, dl.y), 0., 1.) * clamp(1.4 - 4. * max(dw.x, dw.y), 0., 1.);
+            a = vec3(.112, .109, .106) * (.62 + .45 * p1.b + .35 * p2.b) * (.92 + .16 * h2(floor(vec2(vP.x, vP.z) / vec2(3.1, 4.2)))) * (1. - .45 * ro);
+          #endif
           #ifdef MARGINE
-            float q = mx - 7.02 + (p2.b - .5) * 1.1 + (p1.b - .5) * .7; a = mix(vec3(.125, .098, .072) * (.5 + p2.a), a, smoothstep(.05, .70, q)); a *= 1. - .62 * exp(-max(15. - mx, 0.) * 1.9) * step(mx, 15.05);
+            float q = mx - 7.02 + (p2.b - .5) * 1.1 + (p1.b - .5) * .7; a = mix((AER == 2 ? vec3(.085, .083, .082) : vec3(.125, .098, .072)) * (.5 + p2.a), a, smoothstep(.05, .70, q)); a *= 1. - .62 * exp(-max(15. - mx, 0.) * 1.9) * step(mx, 15.05);
           #endif
           n = normalize(n + vec3(p2.x - .5, 0., p2.y - .5) * .5);
         #endif
@@ -115,8 +119,8 @@
           vec3 v = normalize(vW); float s = max(dot(-v.xz, AP), 0.); c += APUS * a * vec3(1.6, .55, .2) * s * s * s * (.35 + .65 * (1. - abs(n.y)));
         #endif
         #ifdef BLOC // clădiri: ferestre, unele aprinse
-          { vec2 g = vec2(abs(n.x) > .5 ? vP.z : vP.x, vP.y) / vec2(2.9, 3.3), id = floor(g), f = fract(g); float h = h2(id + floor(vC.g * 9000.)), dep = clamp(1.6 - 2.2 * max(fwidth(g.x), fwidth(g.y)), 0., 1.), fr = step(abs(n.y), .5) * mix(.34, step(.16, f.x) * step(f.x, .84) * step(.24, f.y) * step(f.y, .80), dep);
-            vec3 w = mix(vec3(1., .66, .34), vec3(.62, .80, 1.), step(.86, h1(h * 37.))) * mix(.34, step(.60, h) * (.22 + .78 * h1(h * 91.)), dep); c = mix(c, jur(0.) * .10 + w * .62, fr); }
+          { vec2 g = vec2(abs(n.x) > .5 ? vP.z : vP.x, vP.y) / vec2(1.9, 3.1), id = floor(g), f = fract(g); float h = h2(id + floor(vC.g * 9000.)), dep = clamp(1.6 - 2.2 * max(fwidth(g.x), fwidth(g.y)), 0., 1.), fr = step(abs(n.y), .5) * mix(.34, step(.16, f.x) * step(f.x, .84) * step(.24, f.y) * step(f.y, .80), dep);
+            vec3 w = mix(vec3(1., .66, .34), vec3(.62, .80, 1.), step(.86, h1(h * 37.))) * mix(.34, step(.66, h) * (.16 + .70 * h1(h * 91.)), dep * .8 + .2); c = mix(c, jur(0.) * .10 + w * .40, fr); }
         #endif
         c = gata(departe(c, vW));
         #ifdef ALFA
@@ -151,7 +155,7 @@
     const marea = tDet => mat(`varying vec3 vP, vW; void main() { vP = position; vW = cameraPosition - position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `
       varying vec3 vP, vW; uniform sampler2D tDet;
       void main() { float d = length(vW); vec3 v = vW / d; vec2 q = vP.xz, n2 = (texture2D(tDet, q / 27. + uT * .008).xy + texture2D(tDet, q.yx / 74. - uT * .005).xy - 1.) * .55 / (1. + d * .006); vec3 n = normalize(vec3(n2.x, 1., n2.y)), r = reflect(-v, n); r.y = abs(r.y) + .01; float F = .03 + .80 * pow(1. - max(dot(n, v), 0.), 5.);
-        vec3 c = mix(vec3(.014, .026, .038), cer(r) * .95, F); c += APUS * vec3(1.25, .56, .22) * pow(max(dot(normalize(r.xz), AP), 0.), 22.) * smoothstep(.34, .02, r.y) * .55 * (.5 + 1.1 * texture2D(tDet, q / 9. + uT * .02).b); gl_FragColor = vec4(gata(departe(c, vW)), 1.); }`, { uni: { tDet: { value: tDet } }, side: T.DoubleSide });
+        vec3 c = mix(vec3(.030, .062, .088), cer(r) * 1.05, F); c += APUS * vec3(1.25, .56, .22) * pow(max(dot(normalize(r.xz), AP), 0.), 22.) * smoothstep(.34, .02, r.y) * .55 * (.5 + 1.1 * texture2D(tDet, q / 9. + uT * .02).b); gl_FragColor = vec4(gata(departe(c, vW)), 1.); }`, { uni: { tDet: { value: tDet } }, side: T.DoubleSide });
 
     // ---------- asfaltul ----------
     const asfalt = (tDet, tMac) => mat(`
@@ -199,7 +203,7 @@
 
     // ---------- mașinile ----------
     // vopseaua mașinii tale, aceeași afară și în cabină; o schimbă atelierul
-    const cu = h => new T.Color(h).convertSRGBToLinear(), VOP = { uBaza: { value: cu('#0b0b0d') }, uAcc: { value: new T.Color(.74, .006, .018) }, uJanta: { value: cu('#22242b') }, uC1: { value: cu('#f2f2f4') }, uC2: { value: new T.Color(.74, .006, .018) }, uMod: { value: 0 }, uCas: { value: 0 }, uForma: { value: new T.Vector3(1, 1, 1) } };
+    const cu = h => new T.Color(h).convertSRGBToLinear(), VOP = { uBaza: { value: cu('#0b0b0d') }, uAcc: { value: new T.Color(.74, .006, .018) }, uJanta: { value: cu('#22242b') }, uC1: { value: cu('#f2f2f4') }, uC2: { value: new T.Color(.74, .006, .018) }, uMod: { value: 0 }, uCas: { value: 0 }, uLum: { value: 1 }, uForma: { value: new T.Vector3(1, 1, 1) } };
     const MAS_V = `
       #ifdef EU
         uniform vec3 uForma; // clasele mai mici au aripi mai joase și mai înguste
@@ -218,7 +222,7 @@
     const MAS_F = `
       varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0; uniform sampler2D tDec;
       #ifdef EU
-        uniform vec3 uBaza, uAcc, uJanta, uC1, uC2; uniform float uMod, uCas;
+        uniform vec3 uBaza, uAcc, uJanta, uC1, uC2; uniform float uMod, uCas, uLum;
       #endif
       vec4 dec(vec2 u, vec4 r) { float e = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); vec2 q = (r.xy + clamp(u, 0., 1.) * r.zw) / vec2(1024., 512.); return texture2D(tDec, vec2(q.x, 1. - q.y)) * e; }
       float mar(float d) { float a = fwidth(d); return smoothstep(-a, a, d); }
@@ -269,6 +273,9 @@
         #endif
         float nv = clamp(dot(N, v), 0., 1.), fr = pow(1. - nv, 5.);
         vec3 dif = alb * (1. - me) * (LAMPA * .58 * bazin(vP, Nt) * mix(.35, 1., ao) + (jur(N.y) * 2.2 + vec3(.9, .30, .12) * APUS * pow(max(dot(N.xz, AP), 0.), 2.) * .5) * ao);
+        #ifdef EU
+          dif *= uLum;
+        #endif
         vec3 env = R.y > 0. ? cer(R) : LAMPA * vE0 * .085 * vec3(1., .98, 1.) * smoothstep(0., .25, -R.y) + cer(vec3(R.x, .01, R.z)) * .5 * (1. - smoothstep(0., .2, -R.y));
           env = mix(env, jur(R.y) * 1.3, .62); fr *= .30;
         float kk = mix(14., 620., gl * gl), q0 = floor(vP.z / PAS + Rt.z / max(Rt.y, .12) * 13. / PAS), sp = 0.;
@@ -338,7 +345,7 @@
 
     // ---------- lumini cu halou (ține loc de bloom, doar la lămpi) ----------
     const halou = (o = {}) => mat(`attribute vec4 aP, aC; varying vec2 vU; varying vec4 vC; uniform float uRap;
-      void main() { vec4 w = viewMatrix * vec4(aP.xyz, 1.); float d = -w.z; w.xyz *= 1. - min(1.2, d * .2) / max(d, .1); float r = max(aP.w, d * .0042); vU = position.xy * 2.; vC = aC; vC.rgb *= min(LUC, 1.) * smoothstep(1.5, 9., d) * exp(-d / 560.); w.xy += position.xy * r * vec2(1., 1. + aC.a); gl_Position = projectionMatrix * w; }`, `
+      void main() { vec4 w = viewMatrix * vec4(aP.xyz, 1.); float d = -w.z; w.xyz *= 1. - min(1.2, d * .2) / max(d, .1); float r = max(aP.w, d * .0042); vU = position.xy * 2.; vC = aC; vC.rgb *= (AER == 2 ? 1.25 : min(LUC, 1.)) * smoothstep(1.5, 9., d) * exp(-d / 560.); w.xy += position.xy * r * vec2(1., 1. + aC.a); gl_Position = projectionMatrix * w; }`, `
       varying vec2 vU; varying vec4 vC; void main() { float d = length(vU), g = exp(-d * d * 26.) * 1.3 + .34 * exp(-d * 4.6) + 0. * exp(-abs(vU.y) * 46.) * exp(-abs(vU.x) * 3.4); g *= .62; g *= smoothstep(1., .55, d); gl_FragColor = vec4(vC.rgb * g, 1.); }`, { blending: T.AdditiveBlending, transparent: true, depthWrite: false, ...o });
 
     // ---------- cerul, munții, orașul ----------
@@ -346,7 +353,7 @@
       varying vec3 vD; uniform sampler2D tNori;
       void main() { vec3 d = normalize(vD), c = cer(d); float w = dot(d.xz, AP) * .5 + .5; 
         c += vec3(1.5, .55, .16) * exp(-abs(d.y + .005) * 20.) * pow(w, 26.) * 1.5 * .45 * APUS;
-        float y = max(d.y, 0.), az = atan(d.x, d.z) / 6.2831853; vec2 t = texture2D(tNori, vec2(az * 3. + uT * .0006, pow(min(y / .62, 1.), .62))).rg; float n = smoothstep(.50, .82, t.r) * smoothstep(.0, .05, y) * (1. - smoothstep(.34, .6, y));
+        float y = max(d.y, 0.), az = atan(d.x, d.z) / 6.2831853; vec2 t = texture2D(tNori, vec2(az * 3. + uT * .0006, pow(min(y / .62, 1.), .62))).rg; float n = smoothstep(.50, .82, t.r) * smoothstep(.0, .18, y) * (1. - smoothstep(.34, .6, y));
         vec3 nc = mix(vec3(.050, .045, .125), vec3(1.25, .33, .22), pow(w, 5.) * (1. - smoothstep(.05, .5, y)));
           nc = calm(nc, .35) * .62;
         #if AER == 1

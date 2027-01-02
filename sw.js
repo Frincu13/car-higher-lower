@@ -16,7 +16,7 @@ const FILES = [
   'app.js', 'draft.js', 'turometru.js', 'ordine.js', 'garaj.js', 'licitatie.js', 'licitatie-model.js', 'draft-model.js', 'startul-live-model.js', 'rand-model.js', 'camera.js', 'camera.html',
   'meniu.js', 'meniu-formular.js', 'confidentialitate.js', 'geaman.html', 'geaman.js', 'geaman-model.js', 'geaman-ui.js', 'carti.html', 'carti.js', 'carti-model.js', 'carti-mana.js', 'samsar.js', 'data/samsar.js', 'drag.js', 'drag-sunet.js', 'drag-model.js', 'frq-cloud.js', 'cont.js', 'economie.js', 'seturi.js', 'colectie.html', 'colectie.js', 'sus-model.js', 'ordine-model.js', 'confidentialitate.html', 'termeni.html', 'notificari.js', 'reguli.js', 'sunete.js', 'img/badge-96.png',
   'sponsori.js', 'parteneri.html', 'parteneri.js', 'credite.html', 'credite.js', 'cursa.html', 'cursa.js', 'cursa.css', 'vendor/three-0.128.0.min.js', 'cursa-model.js', 'data/cursa-scoruri.js', 'img/hub-cursa-640.jpg',
-  'ultimul-tur.html', 'tur/joc.css', 'tur/piste.js', 'tur/sim.js', 'tur/pilot.js', 'tur/comenzi.js', 'tur/ao-date.js', 'tur/masina.js', 'tur/lumina.js', 'tur/cabina.js', 'tur/grafica.js', 'tur/joc.js', 'tur/copaci-c.webp', 'tur/copaci-r.webp', 'img/hub-tur-640.webp',
+  'ultimul-tur.html', 'tur/joc.css', 'tur/piste.js', 'tur/sim.js', 'tur/pilot.js', 'tur/comenzi.js', 'tur/cariera.js', 'tur/garaj.js', 'tur/ao-date.js', 'tur/masina.js', 'tur/lumina.js', 'tur/cabina.js', 'tur/grafica.js', 'tur/joc.js', 'tur/copaci-c.webp', 'tur/copaci-r.webp', 'img/hub-tur-640.webp',
   'fonts/archivo-var.woff2', 'fonts/big-shoulders.woff2',
   'favicon.svg', 'manifest.webmanifest', 'img/frq-logo.png',
   'img/icon-192.png', 'img/icon-512.png',

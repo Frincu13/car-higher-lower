@@ -171,24 +171,39 @@
       }`, { uni: { tDet: { value: tDet }, tMac: { value: tMac } } });
 
     // ---------- mașinile ----------
+    // vopseaua mașinii tale, aceeași afară și în cabină; o schimbă atelierul
+    const cu = h => new T.Color(h).convertSRGBToLinear(), VOP = { uBaza: { value: cu('#0b0b0d') }, uAcc: { value: new T.Color(.74, .006, .018) }, uJanta: { value: cu('#22242b') }, uC1: { value: cu('#f2f2f4') }, uC2: { value: new T.Color(.74, .006, .018) }, uMod: { value: 0 }, uForma: { value: new T.Vector3(1, 1, 1) } };
     const MAS_V = `
+      #ifdef EU
+        uniform vec3 uForma; // clasele mai mici au aripi mai joase și mai înguste
+      #endif
       attribute vec3 color; attribute vec4 aM, aT, aC; attribute vec3 aD; attribute float aO; attribute vec2 aL; uniform float uY0; uniform vec3 uV2[10];
       varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0;
       void main() {
-        vec4 w = instanceMatrix * vec4(position, 1.); vec3 d = w.xyz - instanceMatrix[3].xyz; vN = normalize(mat3(instanceMatrix) * normal); vV = cameraPosition - w.xyz; float y = d.y + uY0;
+        vec3 pz = position;
+        #if defined(EU) && !defined(ROATA)
+          float sp = smoothstep(-1.7, -2., pz.z) * smoothstep(.5, .7, pz.y); pz.x *= mix(1., uForma.y, sp); pz.y = mix(pz.y, .5 + (pz.y - .5) * uForma.x, sp); pz.x *= mix(1., uForma.z, smoothstep(2., 2.12, pz.z) * smoothstep(.12, .3, abs(pz.x)));
+        #endif
+        vec4 w = instanceMatrix * vec4(pz, 1.); vec3 d = w.xyz - instanceMatrix[3].xyz; vN = normalize(mat3(instanceMatrix) * normal); vV = cameraPosition - w.xyz; float y = d.y + uY0;
         vL = position; vNl = normal; vC = color; vM = aM; vO = aO; vH = aT.zw; vG = aL; vA = aC.rgb; vD = vec3(aD.xy, aC.a); vA2 = uV2[int(aD.y + .5)];
         vP = vec3(aT.x + dot(d, vec3(-aT.w, 0., aT.z)), y, aT.y + dot(d, vec3(aT.z, 0., aT.w))); vE0 = bazin(vec3(vP.x, 0., vP.z), vec3(0., 1., 0.)); gl_Position = projectionMatrix * viewMatrix * w;
       }`;
     const MAS_F = `
       varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0; uniform sampler2D tDec;
+      #ifdef EU
+        uniform vec3 uBaza, uAcc, uJanta, uC1, uC2; uniform float uMod;
+      #endif
       vec4 dec(vec2 u, vec4 r) { float e = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); vec2 q = (r.xy + clamp(u, 0., 1.) * r.zw) / vec2(1024., 512.); return texture2D(tDec, vec2(q.x, 1. - q.y)) * e; }
       float mar(float d) { float a = fwidth(d); return smoothstep(-a, a, d); }
       void main() {
         vec3 N = normalize(vN), v = normalize(vV), alb = vC; float gl = vM.x, me = vM.y, pa = vM.z, em = vM.w;
         #ifdef EU
-          vec3 rosu = vec3(.74, .006, .018);
-          if (pa > .25) alb = pa > .75 ? vec3(.0065, .0065, .0085) : rosu;
-          #ifndef ROATA
+          if (pa > .25) alb = pa > .75 ? uBaza : uAcc;
+          #ifdef ROATA
+            if (pa < .1 && me > .2 && me < .5) alb = uJanta;
+          #else
+            if (distance(vL, vec3(0., .765, .06)) < .18) { if (pa > .25) alb = uC2; else if (vC.r > .7) alb = uC1; }
+            else if (pa > .75 && uMod > .5) { float q = (vL.z + vL.y * .55) / .34, s = uMod < 1.5 ? 1. - mar(abs(vL.x) - .085) : uMod < 2.5 ? mar(abs(fract(q) - .5) - .27) * step(-1.5, vL.z) * step(vL.z, .5) : uMod < 3.5 ? 1. - mar(vL.y - .36 + .05 * vL.z) : uMod < 4.5 ? mar(vL.z + vL.y * .6 - 1.15) : mar(vL.y + vL.z * .22 - .58); alb = mix(uBaza, uAcc, clamp(s, 0., 1.)); }
             vec4 d1 = dec(vec2((.72 - vL.x) / 1.44, (1.212 - vL.y) / .262), vec4(0., 0., 1024., 190.)) * step(vL.z, -2.3) * step(vNl.z, -.4) * step(.94, vL.y);
             float l = vL.x > 0. ? 1. : -1.; vec4 d2 = dec(vec2(l > 0. ? (.34 - vL.z) / 1.12 : (vL.z + .78) / 1.12, (.575 - vL.y) / .33), vec4(0., 200., 512., 150.)) * step(.35, vNl.x * l) * step(.3, abs(vL.x));
             vec4 d3 = dec(vec2(l > 0. ? (-.5 - vL.z) / 1.1 : (vL.z + 1.6) / 1.1, (.93 - vL.y) / .37), vec4(512., 200., 512., 172.)) * step(.25, vNl.x * l) * step(abs(vL.x), .27);
@@ -244,20 +259,21 @@
         #endif
           gl_FragColor = vec4(gata(departe(c, vV)), 1.);
       }`;
-    const masina = (tDec, { eu, roata, y0 = 0, V2 } = {}) => mat(MAS_V, MAS_F, { def: { ...(eu ? { EU: 1 } : {}), ...(roata ? { ROATA: 1 } : {}) }, uni: { tDec: { value: tDec }, uY0: { value: y0 }, uV2: { value: V2 || Array.from({ length: 10 }, () => new T.Color(1, 1, 1)) } } });
+    const masina = (tDec, { eu, roata, y0 = 0, V2 } = {}) => mat(MAS_V, MAS_F, { def: { ...(eu ? { EU: 1 } : {}), ...(roata ? { ROATA: 1 } : {}) }, uni: { ...(eu ? VOP : {}), tDec: { value: tDec }, uY0: { value: y0 }, uV2: { value: V2 || Array.from({ length: 10 }, () => new T.Color(1, 1, 1)) } } });
 
     // ---------- interiorul mașinii ----------
     // Reflectoarele intră prin deschiderea cabinei, iar halo lasă o umbră care trece peste volan și mâini la fiecare stâlp.
     const cabina = (uni, semi) => mat(`
       attribute vec3 color; attribute vec4 aM; attribute float aO; uniform mat4 uCar, uM, uVC; uniform vec3 uOchi; uniform vec4 uAT; varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO;
       void main() { vec4 k = uM * vec4(position, 1.); vK = k.xyz; vL = position; vNl = normal; vN = mat3(uCar) * (mat3(uM) * normal); vV = mat3(uCar) * (uOchi - k.xyz); vC = color; vM = aM; vO = aO; vP = vec3(uAT.x - k.x, k.y, uAT.y + k.z); gl_Position = projectionMatrix * uVC * k; }`, `
-      varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO; uniform sampler2D tFata, tEcran; uniform vec4 uAT; uniform float uLed, uPlin;
+      varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO; uniform sampler2D tFata, tEcran; uniform vec3 uBaza, uAcc, uC1; uniform vec4 uAT; uniform float uLed, uPlin;
       float trece(vec3 p, vec3 l) { // cât din reflector ajunge la punctul p
         if (l.y < .04) return 0.; float s = 1.;
         if (p.y < .87) { vec3 q = p + l * (.90 - p.y) / l.y; float d = q.z > 0. ? abs(length(vec2(q.x / .29, q.z / .59)) - 1.) * .33 : abs(abs(q.x) - .29); s = .12 + .88 * smoothstep(.012, .052, d); }
         if (p.y < .655) { vec3 q = p + l * (.672 - p.y) / l.y; s *= smoothstep(1.12, .84, length(vec2(q.x / .25, (q.z - .16) / .51))); } return s; }
       void main() {
         float fel = floor(vM.z * 10. + .5), gl = vM.x, me = vM.y; vec3 alb = vC, N = normalize(vN), v = normalize(vV), nl = normalize(vNl), an = abs(nl), em = vec3(0.); vec2 g = an.z > max(an.x, an.y) ? vL.xy : an.y > an.x ? vL.xz : vL.zy;
+        if (fel == 3. && vC.r > vC.g * 4.) alb = uC1 * .42; else if (fel == 7.) alb = vC.r > .3 ? uAcc : uBaza * .8 + .002;
         if (fel == 4.) { if (nl.z > .6) alb = texture2D(tFata, vec2((vL.x + .1175) / .235, (vL.y + .085) / .17)).rgb; else { alb = vec3(.011, .011, .014); fel = 1.; gl = .5; } }
         if (fel == 1.) { // împletitura de carbon: fire pe lung și pe lat, fiecare prinde altfel lumina
           vec2 q = g / .0052, f = fract(q), id = floor(q); float cl = 1. - smoothstep(.35, .9, max(fwidth(q.x), fwidth(q.y))), t = step(1.5, mod(id.x + id.y, 4.)); float fir = mix(sin(f.x * PI), sin(f.y * PI), t); alb *= mix(1., mix(.62, 1.55, t) * (.72 + .40 * fir), cl); N = normalize(N + (t - .5) * .22 * cl * vec3(N.z, .3, -N.x)); }
@@ -280,7 +296,7 @@
         #else
           gl_FragColor = vec4(gata(c), 1.);
         #endif
-      }`, { uni, ...(semi ? { def: { SEMI: 1 }, transparent: true, depthWrite: false } : {}) });
+      }`, { uni: { ...uni, uBaza: VOP.uBaza, uAcc: VOP.uAcc, uC1: VOP.uC1 }, ...(semi ? { def: { SEMI: 1 }, transparent: true, depthWrite: false } : {}) });
 
     // ---------- umbrele: două reflectoare, deci două umbre care se rotesc pe lângă mașină ----------
     const umbra = tSil => mat(`attribute vec4 aT; varying vec2 vL; varying vec2 vP; void main() { vL = position.xz; vec4 w = instanceMatrix * vec4(position, 1.); vP = vec2(aT.x - position.x, aT.y + position.z); gl_Position = projectionMatrix * viewMatrix * w; }`, `
@@ -311,6 +327,6 @@
       void main() { vec3 d = normalize(vD), z = cer(vec3(d.x, .02, d.z)); vec3 c = mix(vec3(.010, .011, .035), z * .55, vB.x) * (1. - .25 * vU.y * vB.x);
         if (vB.y > 0.) { vec2 g = vU * vB.zw, f = fract(g), id = floor(g); float a = smoothstep(.12, .3, f.x) * smoothstep(.88, .7, f.x) * smoothstep(.2, .38, f.y) * smoothstep(.85, .7, f.y), h = h2(id + vB.y * 313.); c += a * step(.52, h) * mix(vec3(1.1, .62, .25), vec3(.55, .75, 1.1), step(.9, h)) * (.25 + .75 * h1(h * 77.)) * .75; }
         c += z * exp(-max(d.y, 0.) * 34.) * .4; gl_FragColor = vec4(gata(c), 1.); }`, { side: T.DoubleSide, ...o });
-    return { COM, mat, lume, copaci, asfalt, masina, cabina, umbra, halou, cerM, zare, DEF };
+    return { VOP, cu, COM, mat, lume, copaci, asfalt, masina, cabina, umbra, halou, cerM, zare, DEF };
   };
 })();

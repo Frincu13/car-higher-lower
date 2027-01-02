@@ -6,6 +6,27 @@ window.I18n = (() => {
   'use strict';
 
   const EN = {
+    "Volan": "Steer",
+    "Alege pilotul": "Choose driver",
+    "Nu ai acum": "None right now",
+    "Șanse": "Odds",
+    "Următoarea cutie cu piese, din curse": "Next parts crate, from racing",
+    "Piloții vin la nivel nou și din misiuni.": "Drivers come with new levels and missions.",
+    "Curse terminate": "Races finished",
+    "Depășiri": "Overtakes",
+    "Podium": "Podium",
+    "În primii 10": "In the top 10",
+    "DRS folosit": "DRS used",
+    "Curse curate": "Clean races",
+    "km/h de atins": "km/h to reach",
+    "Circuite": "Circuits",
+    "Îți trebuie": "You need",
+    "la volan": "driving",
+    "Ține ↑ pentru gaz": "Hold ↑ for gas",
+    "← și → pentru volan": "← and → to steer",
+    "Roșu pe linie: frânează cu ↓": "Red on the line: brake with ↓",
+    "Apasă E pentru DRS": "Press E for DRS",
+    "Ține Spațiu pentru ERS": "Hold Space for ERS",
     "până la cel din față": "to the car ahead",
     "Ține apăsat gazul": "Hold the gas",
     "Trage stânga-dreapta ca să virezi": "Drag left and right to steer",
@@ -2291,6 +2312,8 @@ window.I18n = (() => {
   // Strings built with a number or a name inside them.
   const RX = [
     // Ultimul tur: atelierul
+    [/^\+(\d+) (punct comun|puncte comune)$/, (m, n) => `+${n} common point${n === '1' ? '' : 's'}`], [/^\+(\d+) (?:punct|puncte) (rar|rare|epic|epice|exotic|exotice|legendar|legendare)$/, (m, n, a) => `+${n} ${{ rar: 'rare', epi: 'epic', exo: 'exotic', leg: 'legendary' }[a.slice(0, 3)]} point${n === '1' ? '' : 's'}`], [/^Șanse, cu (.+)$/, 'Odds, with $1'],
+    [/^(.+): (luată|ia cutia|\d+ din \d+)$/, (m, a, b) => { const t = tr(a); return t === a ? m : `${t}: ${b === 'luată' ? 'taken' : b === 'ia cutia' ? 'take the crate' : b.replace('din', 'of')}`; }], [/^((?:Termină|Depășește|Urcă|Folosește|Atinge|Aleargă|O cursă|\d+ curse) .+)\.$/, (m, a) => { const t = tr(a); return t === a ? m : t + '.'; }],
     [/^(\d+) (comun|comune)$/, '$1 common'], [/^(\d+) (rar|rare)$/, '$1 rare'], [/^(\d+) (epic|epice)$/, '$1 epic'], [/^(\d+) (exotic|exotice)$/, '$1 exotic'], [/^(\d+) (legendar|legendare)$/, '$1 legendary'],
     [/^\+(\d+) (comun|comune)$/, '+$1 common'], [/^\+(\d+) (rar|rare)$/, '+$1 rare'], [/^\+(\d+) (epic|epice)$/, '+$1 epic'], [/^\+(\d+) (exotic|exotice)$/, '+$1 exotic'], [/^\+(\d+) (legendar|legendare)$/, '+$1 legendary'],
     [/^(comune|rare|epice|exotice|legendare) ([\d.,]+)%$/, (m, a, n) => `${{ comune: 'common', rare: 'rare', epice: 'epic', exotice: 'exotic', legendare: 'legendary' }[a]} ${n.replace(',', '.')}%`],

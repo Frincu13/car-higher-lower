@@ -266,14 +266,14 @@
     const cabina = (uni, semi) => mat(`
       attribute vec3 color; attribute vec4 aM; attribute float aO; uniform mat4 uCar, uM, uVC; uniform vec3 uOchi; uniform vec4 uAT; varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO;
       void main() { vec4 k = uM * vec4(position, 1.); vK = k.xyz; vL = position; vNl = normal; vN = mat3(uCar) * (mat3(uM) * normal); vV = mat3(uCar) * (uOchi - k.xyz); vC = color; vM = aM; vO = aO; vP = vec3(uAT.x - k.x, k.y, uAT.y + k.z); gl_Position = projectionMatrix * uVC * k; }`, `
-      varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO; uniform sampler2D tFata, tEcran; uniform vec3 uBaza, uAcc, uC1; uniform vec4 uAT; uniform float uLed, uPlin;
+      varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO; uniform sampler2D tFata, tEcran; uniform vec3 uBaza, uAcc, uC1; uniform vec4 uAT; uniform float uLed, uPlin; uniform vec3 uSp[2], uSpC[2];
       float trece(vec3 p, vec3 l) { // cât din reflector ajunge la punctul p
         if (l.y < .04) return 0.; float s = 1.;
         if (p.y < .87) { vec3 q = p + l * (.90 - p.y) / l.y; float d = q.z > 0. ? abs(length(vec2(q.x / .29, q.z / .59)) - 1.) * .33 : abs(abs(q.x) - .29); s = .12 + .88 * smoothstep(.012, .052, d); }
         if (p.y < .655) { vec3 q = p + l * (.672 - p.y) / l.y; s *= smoothstep(1.12, .84, length(vec2(q.x / .25, (q.z - .16) / .51))); } return s; }
       void main() {
         float fel = floor(vM.z * 10. + .5), gl = vM.x, me = vM.y; vec3 alb = vC, N = normalize(vN), v = normalize(vV), nl = normalize(vNl), an = abs(nl), em = vec3(0.); vec2 g = an.z > max(an.x, an.y) ? vL.xy : an.y > an.x ? vL.xz : vL.zy;
-        if (fel == 3. && vC.r > vC.g * 4.) alb = uC1 * .42; else if (fel == 7.) alb = vC.r > .3 ? uAcc : uBaza * .8 + .002;
+        if (fel == 3. && vC.r > vC.g * 4.) alb = uC1 * .28; else if (fel == 7.) alb = vC.r > .3 ? uAcc : uBaza * .8 + .002;
         if (fel == 4.) { if (nl.z > .6) alb = texture2D(tFata, vec2((vL.x + .1175) / .235, (vL.y + .085) / .17)).rgb; else { alb = vec3(.011, .011, .014); fel = 1.; gl = .5; } }
         if (fel == 1.) { // împletitura de carbon: fire pe lung și pe lat, fiecare prinde altfel lumina
           vec2 q = g / .0052, f = fract(q), id = floor(q); float cl = 1. - smoothstep(.35, .9, max(fwidth(q.x), fwidth(q.y))), t = step(1.5, mod(id.x + id.y, 4.)); float fir = mix(sin(f.x * PI), sin(f.y * PI), t); alb *= mix(1., mix(.62, 1.55, t) * (.72 + .40 * fir), cl); N = normalize(N + (t - .5) * .22 * cl * vec3(N.z, .3, -N.x)); }
@@ -290,7 +290,10 @@
         else if (fel == 8.) { // oglinda: cerul din spate, dealurile, pista care fuge, cu marginile ei albe
           float sd = sign(vK.x); vec2 u = vec2((vK.x * sd - .6) / .086, (vK.y - .775) / .033); if (pow(abs(u.x), 4.) + pow(abs(u.y), 4.) > 1.02) discard;
           float oz = .18 + .05 * sin(u.x * 3.1 + sd) + .03 * sin(u.x * 8.), jos = .16 - u.y, px = (u.x + 1.5) / max(jos, .02); vec3 cr = cer(normalize(vec3(sd * (.25 + u.x * .2), .03 + .22 * max(u.y, 0.), -1.))), pi = vec3(.052, .053, .058) * (1. + .35 * smoothstep(0., 1., jos));
-          pi = mix(pi, vec3(.030, .048, .016), smoothstep(2.9, 3.0, px)); pi = mix(pi, vec3(.55), smoothstep(2.62, 2.70, px) * smoothstep(2.90, 2.82, px)); c = mix(pi, mix(vec3(.060, .050, .058), cr * .85, smoothstep(oz - .02, oz + .02, u.y)), smoothstep(.13, .17, u.y)); c *= 1. - .35 * smoothstep(.6, 1., max(abs(u.x), abs(u.y))); }
+          pi = mix(pi, vec3(.030, .048, .016), smoothstep(2.9, 3.0, px)); pi = mix(pi, vec3(.55), smoothstep(2.62, 2.70, px) * smoothstep(2.90, 2.82, px)); c = mix(pi, mix(vec3(.060, .050, .058), cr * .85, smoothstep(oz - .02, oz + .02, u.y)), smoothstep(.13, .17, u.y));
+          for (int i = 1; i >= 0; i--) { vec3 a = uSp[i]; if (a.z < .5) continue; float k = 9. / (a.y + 3.5), w = .34 * k; vec2 q = vec2((u.x + .34 - a.x * sd * .30 * k - .22 * (1. - k)) / w, (u.y - .15 + .62 * k) / (w * 1.5)); // mașina din spate: roți, aripă, caroserie
+            float ro = step(.58, abs(q.x)) * step(abs(q.x), 1.) * step(0., q.y) * step(q.y, .78), co = step(abs(q.x), .46 - .14 * q.y) * step(.10, q.y) * step(q.y, .95), ar = step(abs(q.x), .98) * step(.06, q.y) * step(q.y, .24), ha = step(abs(abs(q.x) - .17), .035) * step(.8, q.y) * step(q.y, 1.15); c = mix(c, vec3(.012), ro); c = mix(c, uSpC[i] * (.20 + .22 * q.y), max(co, ar)); c = mix(c, vec3(.015), ha); }
+          c *= 1. - .35 * smoothstep(.6, 1., max(abs(u.x), abs(u.y))); }
         #ifdef SEMI
           gl_FragColor = vec4(gata(c), .46 * smoothstep(.08, .6, nv));
         #else

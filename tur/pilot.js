@@ -4,7 +4,7 @@
   const U = G.UT, { DT, N, START, FINISH, K, la, clamp, rnd, LUNG, LAT, LAT_M, NR } = U, PAS = 4, NP = Math.floor((N - 1) / PAS) + 1;
   // mașina de bază (clasa de sus, fără îmbunătățiri): putere pe kilogram, rezistența aerului, aderența cauciucului, apăsarea aerului, frâna, bateria
   const BAZA = { putere: 880, aer: .00112, prindere: 17.2, apasare: .0042, frana: 1, baterie: 1, virare: 1, drs: .24, ers: 190, trage: .30 };
-  const V = { iarba: .42, vibr: .94, zid: 13.9, zona: 48, drsSec: 1.05, drsMin: 230, ersTimp: 9, abs: .98 };
+  const V = { iarba: .42, vibr: .94, zid: 13.9, zona: 48, drsSec: 1.05, drsMin: 230, ersTimp: 9, abs: .98 }, FR_MAX = 1.24;
 
   // ---------- trasa ideală: drumul cu cele mai largi viraje care încape pe pistă ----------
   const LN = new Float32Array(NP), KL = new Float32Array(NP), LIM = LAT - 1.25;
@@ -21,9 +21,13 @@
   // cât de repede poate merge mașina M în fiecare punct al trasei
   const profil = (M, kp = null) => { const o = new Float32Array(NP), Kk = kp || KL; for (let i = 0; i < NP; i++) { const q = Math.abs(Kk[i]) - M.apasare; o[i] = q > 1e-5 ? Math.min(110, Math.sqrt(M.prindere / q)) : 110; }
     const rest = (v, i) => { const a = latMax(M, v), l = Math.min(.985, v * v * Math.abs(Kk[i]) / a); return a * Math.sqrt(1 - l * l); };
-    for (let i = NP - 2; i >= 0; i--) { const v = o[i + 1]; o[i] = Math.min(o[i], Math.sqrt(v * v + 2 * PAS * (rest(v, i + 1) * .90 * M.frana + contra(M, v)))); }
+    for (let i = NP - 2; i >= 0; i--) { const v = o[i + 1]; o[i] = Math.min(o[i], Math.sqrt(v * v + 2 * PAS * (rest(v, i + 1) * .90 * Math.min(FR_MAX, M.frana) + contra(M, v)))); }
     o[0] = Math.min(o[0], 60); for (let i = 1; i < NP; i++) { const v = o[i - 1]; o[i] = Math.min(o[i], Math.sqrt(Math.max(64, v * v + 2 * PAS * (Math.min(fata(M, v), rest(v, i - 1)) - contra(M, v))))); } return o; };
   const timp = (o, a = START, b = FINISH) => { let t = 0; for (let s = a; s < b; s += PAS) t += PAS / lp(o, s); return t; };
+
+  // pe exteriorul virajelor marginea e asfalt vopsit (ca în grafica.js): 1 = în dreapta, 2 = în stânga
+  const MARG = new Uint8Array(N); { let i0 = -1, sm = 0; for (let s = 0; s < N; s++) { const on = Math.abs(K[s]) > .0028; if (on && i0 < 0) { i0 = s; sm = Math.sign(K[s]); } if (i0 >= 0 && (!on || Math.sign(K[s]) !== sm)) { for (let q = Math.max(0, i0 - 30); q <= Math.min(N - 1, s + 50); q++) MARG[q] |= sm < 0 ? 1 : 2; i0 = -1; } } }
+  const larg = (s, x) => !!(MARG[clamp(s | 0, 0, N - 1)] & (x > 0 ? 1 : 2));
 
   // zonele de DRS: dreptele destul de lungi
   const DRS = []; { let i0 = -1; for (let s = 0; s < FINISH; s++) { const on = Math.abs(K[s]) < .0011; if (on && i0 < 0) i0 = s; if (i0 >= 0 && (!on || s === FINISH - 1)) { if (s - i0 >= V.drsMin) DRS.push([Math.max(i0 + 25, START + 130), s - 10]); i0 = -1; } } }
@@ -55,13 +59,13 @@
     const vreaErs = !!c.ers && S.E > 0 && gaz > .5 && S.lov <= 0 && !S.gata; if (vreaErs && !S.ers) S.ev.push({ tip: 'ers' }); S.ers = vreaErs; S.boost = S.ers;
     if (S.ers) { S.E = Math.max(0, S.E - DT / (V.ersTimp * M.baterie)); } else S.E = Math.min(1, S.E + DT * (.012 + fr * .125 * Math.min(1, v / 40) + (gaz < .1 && fr < .1 ? .035 : 0)) * (M.incarca || 1));
     // ---- cât ține cauciucul aici
-    const ax = Math.abs(S.x), iarba = ax > 8.55, vib = !iarba && ax > LAT; S.iarba = iarba; S.vib = vib; if (iarba && !S.eraIarba) { S.iesiri++; S.curat = 0; S.ev.push({ tip: 'iarba' }); } S.eraIarba = iarba;
-    const sup = iarba ? V.iarba * (1 + (M.iarbaB || 0) * .5) : vib ? V.vibr : 1, aer = M.apasare * (S.drs ? .78 : 1) * (1 - .10 * S.inc * (gt < 16 ? 1 : 0)), A = (M.prindere + aer * v * v) * sup;
+    const ax = Math.abs(S.x), afara = ax > 8.55, asf = afara && larg(S.s, S.x), iarba = afara && !asf, vib = !afara && ax > LAT; S.iarba = iarba; S.larg = asf; S.vib = vib; if (iarba && !S.eraIarba) { S.iesiri++; S.curat = 0; S.ev.push({ tip: 'iarba' }); } S.eraIarba = iarba;
+    const sup = iarba ? V.iarba * (1 + (M.iarbaB || 0) * .5) : asf ? .80 : vib ? V.vibr : 1, aer = M.apasare * (S.drs ? .78 : 1) * (1 - .10 * S.inc * (gt < 16 ? 1 : 0)), A = (M.prindere + aer * v * v) * sup;
     // ---- gaz și frână
     const cere = Math.abs(S.r) * v / A, liber = Math.sqrt(Math.max(.10, 1 - Math.min(1, cere) ** 2)); let acc = 0;
-    if (fr > 0) acc = -fr * A * Math.max(.30, liber) * .97 * Math.min(1.12, M.frana) * (c.abs === false ? 1 : V.abs);
+    if (fr > 0) acc = -fr * A * Math.max(.30, liber) * .97 * Math.min(FR_MAX, M.frana) * (c.abs === false ? 1 : V.abs);
     else if (gaz > 0) acc = gaz * Math.min(A * .62 * Math.max(.35, liber), (M.putere + (S.ers ? M.ers : 0)) / Math.max(8, v));
-    const rez = (M.aer * (S.drs ? 1 - M.drs : 1) * (1 - M.trage * S.aer)) * v * v + .25 + (gaz < .05 && fr < .05 ? 2.2 : 0) + (iarba ? (3.5 + v * .13) * (1 - (M.iarbaB || 0)) : 0);
+    const rez = (M.aer * (S.drs ? 1 - M.drs : 1) * (1 - M.trage * S.aer)) * v * v + .25 + (gaz < .05 && fr < .05 ? 2.2 : 0) + (iarba ? (3.5 + v * .13) * (1 - (M.iarbaB || 0)) : asf ? 1.6 + v * .045 : 0);
     // ---- volanul: la cursa întreagă cere puțin peste cât ține mașina; ce e peste alunecă și te încetinește
     S.vol += (vol - S.vol) * Math.min(1, DT * 16); const Ad = A * Math.sqrt(Math.max(.16, 1 - Math.min(1, Math.abs(acc) / A) ** 2 * .84)), rMax = Math.min(1.16 * A / Math.max(6, v), v / 7.5), e = S.vol; let rv = Math.sign(e) * (.55 * Math.abs(e) + .45 * e * e) * rMax * Math.min(1.1, M.virare); if (c.ajVol) rv += c.ajVol * (k * v - S.psi * 1.4 * Math.min(1, v / 30)) * (1 - Math.min(1, Math.abs(e) * .6));
     const ce = Math.abs(rv) * v, da = Ad; let al = 0; if (ce > da) { al = ce / da - 1; rv *= da / ce; } S.alunec += (Math.min(1, al * 2.2) - S.alunec) * 10 * DT; S.r += (rv - S.r) * Math.min(1, DT * 11 * Math.min(1.25, M.virare)); acc -= Math.min(1, al * 2) * 5.5;
@@ -69,7 +73,7 @@
     S.v = clamp(v + (acc - rez) * DT, 3, 112); if (S.v > S.vmax) S.vmax = S.v;
     const cp = Math.cos(S.psi), ds = S.v * cp / Math.max(.3, 1 - S.x * k); S.psi = clamp(S.psi + (S.r - k * ds) * DT, -1.1, 1.1); S.vx = S.v * Math.sin(S.psi); S.x += S.vx * DT; S.s += ds * DT;
     // zidul: te lovești cu cât vii mai pieziș
-    if (Math.abs(S.x) > V.zid) { const d = Math.sign(S.x), im = Math.max(0, S.vx * d); S.x = d * V.zid; S.psi = -d * Math.min(.05, Math.abs(S.psi) * .25); if (im > 2.5) { S.v *= clamp(1 - im * .028, .35, 1); S.lov = Math.min(.9, .25 + im * .03); S.ziduri++; S.ev.push({ tip: 'zid', im, d }); } else S.v *= 1 - .35 * DT; S.r = 0; }
+    const zid = larg(S.s, S.x) ? 13.4 : V.zid; if (Math.abs(S.x) > zid) { const d = Math.sign(S.x), im = Math.max(0, S.vx * d); S.x = d * zid; S.psi = -d * Math.min(.05, Math.abs(S.psi) * .25); if (im > 2.5) { S.v *= clamp(1 - im * .028, .35, 1); S.lov = Math.min(.9, .25 + im * .03); S.ziduri++; S.ev.push({ tip: 'zid', im, d }); } else S.v *= 1 - .35 * DT; S.r = 0; }
     if (S.lov > 0) S.lov -= DT; if (S.lantT > 0) { S.lantT -= DT; if (S.lantT <= 0) S.lant = 0; }
     rivali(S);
     let loc = 1; for (const a of S.riv) loc += a.s > S.s ? 1 : 0; if (!S.gata) S.loc = loc;
@@ -94,7 +98,7 @@
       a.v += clamp(vt - a.v, -42 * DT, (fata(S.MR, a.v) - contra(S.MR, a.v) * .5) * DT); if (a.lov > 0) { a.lov -= DT; } a.v = Math.max(8, a.v);
       const vl = clamp(a.v * .10, 1.5, 6.2); a.vl = (a.vl || 0) + clamp(clamp((clamp(tx, -6.1, 6.1) - a.x) * 2.6, -vl, vl) - (a.vl || 0), -16 * DT, 16 * DT); a.x = clamp(a.x + a.vl * DT, -6.3, 6.3); a.s += a.v * DT / (1 - a.x * k); a.fr = vt < a.v - 1 ? 1 : 0;
       contact(S, a);
-      const acum = a.s > S.s ? 1 : 0; if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.12, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
+      const acum = a.s > S.s ? 1 : 0; if (S.gata) { a.in0 = acum; continue; } if (a.in0 && !acum) { S.dep++; S.lant++; S.lantT = 4; S.ev.push({ tip: 'depasit', a, mil: Math.abs(S.x - a.x) < 2.12, lant: S.lant }); } else if (!a.in0 && acum) { S.dep--; S.ev.push({ tip: 'pierdut', a }); } a.in0 = acum; }
   }
   function contact(S, a) { const ds = a.s - S.s, dx = S.x - a.x, ax = Math.abs(dx); if (Math.abs(ds) >= LUNG || ax >= LAT_M) return;
     if (ax < 1.55 && Math.abs(ds) > LUNG * .6) { const rel = ds > 0 ? S.v - a.v : a.v - S.v; if (ds > 0) { S.s = a.s - LUNG - .05; const m = Math.max(0, rel); S.v = a.v - Math.min(4, m * .35) * (1 - (S.M.contactB || 0)); a.v += m * .3; if (m > 3 && S.lov <= 0) { S.lov = Math.min(.8, .2 + m * .035) * (1 - (S.M.contactB || 0)); a.lov = .5; S.lovituri = (S.lovituri || 0) + 1; S.curat = 0; S.ev.push({ tip: 'lovit', a, m }); } } else { a.s = S.s - LUNG - .05; const m = Math.max(0, rel); a.v = S.v - m * .3; S.v += m * .15; } return; }
@@ -109,6 +113,6 @@
 
   // treapta de viteză și cât de turat e motorul (0..1), după viteza maximă a mașinii
   const TREPTE = [0, 15, 24, 34, 45, 57, 69, 81, 130], treapta = (v, M = BAZA) => { const q = v / (Math.cbrt(M.putere / M.aer) / 92.3); let g = 1; while (g < 8 && q > TREPTE[g]) g++; const a = TREPTE[g - 1] * .78, b = g === 8 ? 97 : TREPTE[g]; return [g, clamp((q - a) / (b - a), 0, 1)]; };
-  G.UTP = { treapta, BAZA, V, PAS, NP, LN, KL, linie, curbL, profil, timp, lp, latMax, fata, contra, DRS, zonaDrs, nou, pas, robot };
+  G.UTP = { larg, treapta, BAZA, V, PAS, NP, LN, KL, linie, curbL, profil, timp, lp, latMax, fata, contra, DRS, zonaDrs, nou, pas, robot };
   if (typeof module !== 'undefined') module.exports = G.UTP;
 })(typeof window !== 'undefined' ? window : globalThis);

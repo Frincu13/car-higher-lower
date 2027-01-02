@@ -28,6 +28,9 @@
   // ---------- stare ----------
   let S = U.nou(1), mod = 'start', tx = 0, robot = null, acu = 0, ult = 0, prev = null, tremur = 0, intro = 0, tFin = 0, clip = 0;
   const zi = () => { const d = new Date(); return d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); }, samanta = +Q.get('s') || zi();
+  let cockpit = Q.has('cockpit') || tine.ia('camera', 'spate') === 'cockpit'; // de unde vezi cursa
+  const scrieCamera = () => { $('cams').textContent = cockpit ? 'Cameră: cockpit' : 'Cameră: spate'; };
+  const schimbaCamera = () => { if (!G.cabina || (mod !== 'joc' && mod !== 'pauza')) return; cockpit = !cockpit; tine.pune('camera', cockpit ? 'cockpit' : 'spate'); scrieCamera(); if (mod === 'pauza') G.desen(0, acu / DT, { S, p: prev || copie(), mod: 'joc', intro, tFin, tremur: 0, cockpit }); };
   let stiu = tine.ia('stiu', 0), pas1 = 0, foc = 0, focT = 0; // foc = câte artificii mai sunt de aprins
   const pune = (() => { const m = new Map(); return (el, k, v) => { const c = m.get(el) || m.set(el, {}).get(el); if (c[k] === v) return; c[k] = v; if (k === 'text') el.textContent = v; else if (k === 'hidden') el.hidden = v; else if (k[0] === '.') el.classList.toggle(k.slice(1), v); else el.style.setProperty(k, v); }; })();
   const mesaj = (t, cls = '', sub = '') => { const m = $('msg'); m.textContent = ''; const s = document.createElement('span'); s.className = cls; s.textContent = t; if (sub) { const k = document.createElement('small'); k.textContent = sub; s.appendChild(k); } m.appendChild(s); };
@@ -47,7 +50,7 @@
     numara(S.locFin); $('fl').classList.toggle('podium', S.locFin <= 3); $('fct').textContent = S.locFin === 1 ? 'Ai câștigat!' : S.locFin <= 3 ? 'Podium!' : 'Locul'; $('frec').hidden = !nou || !r;
     $('fst').innerHTML = `<div><b>${fmt(S.tFin)}</b><span>timp</span></div><div><b>${S.dep}</b><span>depășiri</span></div><div><b>${S.perf}</b><span>la limită</span></div>`; $('msg').textContent = ''; tine.pune('stiu', stiu = Math.max(stiu, S.perf ? 2 : 1)); ecran('fin');
   }
-  $('go').onclick = $('iar').onclick = $('renu').onclick = incepe; $('pz').onclick = () => mod === 'joc' && ecran('pauza'); $('cont').onclick = () => { ecran('joc'); ult = 0; pornesteSunet(); };
+  $('go').onclick = $('iar').onclick = $('renu').onclick = incepe; $('pz').onclick = () => mod === 'joc' && ecran('pauza'); $('cam').onclick = $('cams').onclick = schimbaCamera; $('cam').hidden = $('cams').hidden = !G.cabina; scrieCamera(); $('cont').onclick = () => { ecran('joc'); ult = 0; pornesteSunet(); };
   // Înapoi (butonul telefonului): din cursă pune pauză, din pauză sau de la final duce la început, de acolo la Jocuri.
   const laInceput = () => { S = U.nou(1); tx = 0; acu = 0; prev = copie(); foc = 0; tFin = 0; tremur = 0; intro = 0; $('msg').textContent = ''; scrieRecord(); G.aseaza(S.x); ecran('start'); };
   const pasNou = () => history.pushState({ frq: 1 }, ''); if (!(history.state && history.state.frq)) { history.replaceState({ frqBaza: 1 }, ''); pasNou(); }
@@ -61,7 +64,7 @@
   addEventListener('pointerdown', e => { if (mod !== 'joc' || e.target.closest('button')) return; deg = { id: e.pointerId, x: e.clientX, tx }; pune($('deget'), 'hidden', true); });
   addEventListener('pointermove', e => { if (!deg || e.pointerId !== deg.id) return; const lim = LAT + 2, v = deg.tx + (e.clientX - deg.x) * 15.5 / (Math.min(innerWidth, 460) * .74); tx = clamp(v, -lim, lim); if (v !== tx) { deg.x = e.clientX; deg.tx = tx; } });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (deg && e.pointerId === deg.id) deg = null; });
-  addEventListener('keydown', e => { taste[e.key] = 1; if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && mod !== 'joc') { e.preventDefault(); mod === 'pauza' ? $('cont').click() : incepe(); } if (e.key === 'Escape' && mod === 'joc') ecran('pauza'); }); addEventListener('keyup', e => { taste[e.key] = 0; });
+  addEventListener('keydown', e => { taste[e.key] = 1; if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON' && mod !== 'joc') { e.preventDefault(); mod === 'pauza' ? $('cont').click() : incepe(); } if (e.key === 'Escape' && mod === 'joc') ecran('pauza'); if ((e.key === 'c' || e.key === 'C') && !e.repeat && !e.ctrlKey && !e.metaKey) schimbaCamera(); }); addEventListener('keyup', e => { taste[e.key] = 0; });
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
   function evenimente() {
@@ -82,8 +85,9 @@
   const loculMasinii = new THREE.Vector3();
   function hud() {
     pune($('locn'), 'text', String(S.loc)); pune($('vitn'), 'text', String(Math.round(S.v * 3.6))); pune($('progi'), 'transform', `scaleX(${clamp((S.s - START) / (FINISH - START), 0, 1).toFixed(3)})`);
-    const v1 = loculMasinii, ar = (S.tinta || S.boost) && !S.gata; pune($('aer'), 'hidden', !ar); if (ar) { const val = S.boost && !S.tinta ? S.E / U.V.energieMax : S.inc; v1.copy(G.EU); v1.y -= .1; v1.project(G.CAM); const bw = 106; pune($('aer'), 'transform', `translate(${clamp((v1.x + 1) / 2 * innerWidth - bw / 2, 8, innerWidth - bw - 8).toFixed(1)}px, ${Math.min(innerHeight - 30, (1 - v1.y) / 2 * innerHeight + innerHeight * .085).toFixed(1)}px)`); [...$('aer').children].forEach((c, i) => pune(c, '--f', clamp(val * 3 - i, 0, 1).toFixed(2))); pune($('aer'), '.plin', !!S.tinta && S.inc >= 1); }
-    pune($('flux'), '.lov', S.lov > 0); pune($('flux'), 'opacity', (S.lov > 0 ? S.lov : Math.max(G.boost * .4, S.aer * .12)).toFixed(2));
+    const v1 = loculMasinii, ar = (S.tinta || S.boost) && !S.gata && !G.cockpit; // în cockpit o arată ledurile de pe volan
+    pune($('aer'), 'hidden', !ar); if (ar) { const val = S.boost && !S.tinta ? S.E / U.V.energieMax : S.inc; v1.copy(G.EU); v1.y -= .1; v1.project(G.CAM); const bw = 106; pune($('aer'), 'transform', `translate(${clamp((v1.x + 1) / 2 * innerWidth - bw / 2, 8, innerWidth - bw - 8).toFixed(1)}px, ${Math.min(innerHeight - 30, (1 - v1.y) / 2 * innerHeight + innerHeight * .085).toFixed(1)}px)`); [...$('aer').children].forEach((c, i) => pune(c, '--f', clamp(val * 3 - i, 0, 1).toFixed(2))); pune($('aer'), '.plin', !!S.tinta && S.inc >= 1); }
+    pune($('flux'), 'opacity', Math.max(0, S.lov).toFixed(2)); pune($('cam'), 'hidden', !G.cabina || !!S.gata); // după sosire camera e mereu afară
     // prima cursă: trei semne scurte, fiecare când e nevoie de el
     if (stiu < 2 && !robot) { let t = ''; if (pas1 === 0) { if (Math.abs(tx) > .8) pas1 = 1; pune($('deget'), 'hidden', !!deg || pas1 > 0 || intro > .7); } if (S.tinta) { t = S.inc > .45 || S.g < 7 ? 'Acum ieși!' : 'Stai în spatele lui'; } else if (S.dep === 0 && S.t > 1.6 && S.t < 9) t = 'Intră în dâra lui'; if (S.perf >= 2) { stiu = 2; tine.pune('stiu', 2); } pune($('ind'), 'text', t); pune($('ind'), 'hidden', !t || $('msg').querySelector('.c,.r') && S.t < 0); }
     else pune($('ind'), 'hidden', true);
@@ -99,7 +103,7 @@
   function un(dt, brut = dt) {
     if (mod === 'joc') { masoara(Math.min(.2, brut)); if (intro > 0) intro = Math.max(0, intro - dt); tremur = Math.max(0, tremur - dt * 2.6); pasi(dt); if (S.gata && tFin > 0) { tFin -= dt; if (tFin <= 0) { tFin = 0; gata(); } } } else if (mod === 'fin') pasi(dt * .5 * clamp((FINISH + 215 - S.s) / 110, 0, 1)); // încetinește lin și se oprește înainte de capătul pistei
     if (foc > 0 && S.gata && mod !== 'pauza') { focT -= dt; if (focT <= 0) { focT = .28 + Math.random() * .45; foc--; G.artificii(S.s); } }
-    if (mod !== 'pauza') G.desen(dt, mod === 'start' ? 1 : acu / DT, { S, p: prev || copie(), mod, intro, tFin, tremur }); if (mod === 'joc') hud(); sunetMotor();
+    if (mod !== 'pauza') G.desen(dt, mod === 'start' ? 1 : acu / DT, { S, p: prev || copie(), mod, intro, tFin, tremur, cockpit }); if (mod === 'joc') hud(); sunetMotor();
   }
   window.__ut = { get S() { return S; }, get mod() { return mod; }, get cal() { return cal; }, info: () => G.R.info.render, G, incepe, sari: t => { while (S.t < t && !S.gata) { prev = copie(); if (robot) tx = robot(S); U.pas(S, tx); if (S.gata) evenimente(); } intro = 0; G.aseaza(S.x); }, pune: v => { tx = v; }, clip: dt => { clip = 1; un(dt); }, R: G.R };
   prev = copie(); G.incalzeste(); G.marime(cal); addEventListener('resize', () => G.marime()); scrieRecord(); $('go').disabled = false;

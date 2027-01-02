@@ -237,14 +237,50 @@
           c += vec3(1.25, .42, .18) * pow(1. - nv, 3.6) * ao2 * (.06 + .5 * max(dot(-v.xz, AP), 0.)) * gl * .16;
         #endif
         #ifndef ROATA
-          vec3 rl = vL - vec3(0., .36, -2.55); vec3 lc = mix(vec3(1., .03, .05), vec3(1., .55, .05), vG.y); c += (alb + .03) * lc * vG.x * ao * .11 / (.05 + dot(rl, rl) * 2.2); c = mix(c, lc * (.8 + vG.x * .55), em);
+          vec3 rl = vL - vec3(0., .36, -2.55); vec3 lc = mix(vec3(1., .03, .05), vec3(1., .55, .05), vG.y); c += (alb + .03) * lc * vG.x * ao * .11 / (.05 + dot(rl, rl) * 2.2); vec2 lq = fract(vL.xy / .0205) - .5; float ld = mix(.55, .16 + 1.25 * exp(-dot(lq, lq) * 15.), 1. - smoothstep(.25, .8, fwidth(vL.x / .0205))); c = mix(c, lc * vec3(1., .25, .2) * (.10 + vG.x * .62) * ld, em);
           #ifdef EU
-            c += vec3(1., .22, .08) * uBoost * ao * .35 / (.05 + dot(rl, rl) * 2.2) * (alb + .04);
+            c += vec3(1., .06, .05) * uBoost * ao * .12 / (.05 + dot(rl, rl) * 2.2) * (alb + .04);
           #endif
         #endif
           gl_FragColor = vec4(gata(departe(c, vV)), 1.);
       }`;
     const masina = (tDec, { eu, roata, y0 = 0, V2 } = {}) => mat(MAS_V, MAS_F, { def: { ...(eu ? { EU: 1 } : {}), ...(roata ? { ROATA: 1 } : {}) }, uni: { tDec: { value: tDec }, uY0: { value: y0 }, uV2: { value: V2 || Array.from({ length: 10 }, () => new T.Color(1, 1, 1)) } } });
+
+    // ---------- interiorul mașinii ----------
+    // Reflectoarele intră prin deschiderea cabinei, iar halo lasă o umbră care trece peste volan și mâini la fiecare stâlp.
+    const cabina = (uni, semi) => mat(`
+      attribute vec3 color; attribute vec4 aM; attribute float aO; uniform mat4 uCar, uM, uVC; uniform vec3 uOchi; uniform vec4 uAT; varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO;
+      void main() { vec4 k = uM * vec4(position, 1.); vK = k.xyz; vL = position; vNl = normal; vN = mat3(uCar) * (mat3(uM) * normal); vV = mat3(uCar) * (uOchi - k.xyz); vC = color; vM = aM; vO = aO; vP = vec3(uAT.x - k.x, k.y, uAT.y + k.z); gl_Position = projectionMatrix * uVC * k; }`, `
+      varying vec3 vC, vL, vNl, vK, vN, vV, vP; varying vec4 vM; varying float vO; uniform sampler2D tFata, tEcran; uniform vec4 uAT; uniform float uLed, uPlin;
+      float trece(vec3 p, vec3 l) { // cât din reflector ajunge la punctul p
+        if (l.y < .04) return 0.; float s = 1.;
+        if (p.y < .87) { vec3 q = p + l * (.90 - p.y) / l.y; float d = q.z > 0. ? abs(length(vec2(q.x / .29, q.z / .59)) - 1.) * .33 : abs(abs(q.x) - .29); s = .12 + .88 * smoothstep(.012, .052, d); }
+        if (p.y < .655) { vec3 q = p + l * (.672 - p.y) / l.y; s *= smoothstep(1.12, .84, length(vec2(q.x / .25, (q.z - .16) / .51))); } return s; }
+      void main() {
+        float fel = floor(vM.z * 10. + .5), gl = vM.x, me = vM.y; vec3 alb = vC, N = normalize(vN), v = normalize(vV), nl = normalize(vNl), an = abs(nl), em = vec3(0.); vec2 g = an.z > max(an.x, an.y) ? vL.xy : an.y > an.x ? vL.xz : vL.zy;
+        if (fel == 4.) { if (nl.z > .6) alb = texture2D(tFata, vec2((vL.x + .1175) / .235, (vL.y + .085) / .17)).rgb; else { alb = vec3(.011, .011, .014); fel = 1.; gl = .5; } }
+        if (fel == 1.) { // împletitura de carbon: fire pe lung și pe lat, fiecare prinde altfel lumina
+          vec2 q = g / .0052, f = fract(q), id = floor(q); float cl = 1. - smoothstep(.35, .9, max(fwidth(q.x), fwidth(q.y))), t = step(1.5, mod(id.x + id.y, 4.)); float fir = mix(sin(f.x * PI), sin(f.y * PI), t); alb *= mix(1., mix(.62, 1.55, t) * (.72 + .40 * fir), cl); N = normalize(N + (t - .5) * .22 * cl * vec3(N.z, .3, -N.x)); }
+        else if (fel == 2.) { float z = h2(floor(g / .0011)); alb *= .80 + .40 * mix(.5, z, 1. - smoothstep(.4, 1., fwidth(g.x / .0011))); }
+        else if (fel == 3.) { vec2 q = g / .0021; float cl = 1. - smoothstep(.3, .8, max(fwidth(q.x), fwidth(q.y))), t = sin(q.x * 6.283) * sin(q.y * 6.283), cute = sin(vL.x * 150. + sin(vL.y * 95.) * 1.4 + vL.z * 120.); alb *= 1. + .24 * t * cl + .07 * cute; N = normalize(N + .07 * cute * vec3(N.y, -N.x, .2)); }
+        vec3 Nt = vec3(dot(N, vec3(-uAT.w, 0., uAT.z)), N.y, dot(N, vec3(uAT.z, 0., uAT.w))), R = reflect(-v, N), Rt = vec3(dot(R, vec3(-uAT.w, 0., uAT.z)), R.y, dot(R, vec3(uAT.z, 0., uAT.w)));
+        float k = floor(vP.z / PAS), E = 0., sp = 0., kk = mix(10., 380., gl * gl), cer0 = smoothstep(.30, .74, vK.y); for (int i = -1; i < 3; i++) { float q = k + float(i); vec3 L = vec3((mod(q, 2.) * 2. - 1.) * 17. - vP.x, 13. - vP.y, q * PAS - vP.z); float w = 1. - clamp(L.z * L.z / (PAS * PAS * 1.7), 0., 1.), d2 = dot(L, L), d1 = sqrt(d2); L /= d1; float s = trece(vK, vec3(-L.x, L.y, L.z)) * w * w; E += s * max(dot(Nt, L), 0.) / d2; sp += s * exp((dot(Rt, L) - 1.) * kk); }
+        float ao = vO * mix(.34, 1., cer0), nv = clamp(dot(N, v), 0., 1.), fr = pow(1. - nv, 5.); vec3 apus = vec3(1., .40, .18) * pow(max(dot(N.xz, AP), 0.), 1.5) * .55 * cer0;
+        vec3 c = alb * (1. - me) * (LAMPA * .95 * E + (jur(N.y) * 3.1 + apus) * ao);
+        vec3 env = mix(jur(R.y) * 1.2, R.y > 0. ? cer(R) * 1.15 : vec3(.05), smoothstep(-.1, .25, R.y) * .7) * ao + vec3(1., .96, .9) * sp * mix(.10, 5., gl * gl); vec3 F0 = mix(vec3(.040), vec3(.55, .56, .6), me); c += env * (F0 + (1. - F0) * fr * .35) * mix(.18, 1., gl);
+        vec3 de = vK - vec3(0., .62, .50); c += alb * vec3(.55, .72, 1.) * .0016 / (.006 + dot(de, de)) * step(vK.z, .56); // lumina ecranului pe mâini
+        if (fel == 5.) { vec2 u = vec2((vL.x + .055) / .110, (vL.y + .009) / .058); vec3 t = texture2D(tEcran, u).rgb; c = t * t * (t * .3 + .7) * .78 + env * .05; }
+        else if (fel == 6.) { float i = floor(vL.x / .0071 + 7.5); vec3 cl = i < 5. ? vec3(.06, .85, .16) : i < 10. ? vec3(.95, .05, .03) : vec3(.12, .25, 1.); vec2 f = vec2(fract(vL.x / .0071 + .5) - .5, (vL.y - .0625) / .0071); float a = clamp(uLed - i, 0., 1.); if (uPlin > 0.) { a = uPlin; cl = vec3(.22, .36, 1.); } c += cl * a * (.55 + 1.1 * exp(-dot(f, f) * 22.)) * step(.5, nl.z); }
+        else if (fel == 8.) { // oglinda: cerul din spate, dealurile, pista care fuge, cu marginile ei albe
+          float sd = sign(vK.x); vec2 u = vec2((vK.x * sd - .6) / .086, (vK.y - .775) / .033); if (pow(abs(u.x), 4.) + pow(abs(u.y), 4.) > 1.02) discard;
+          float oz = .18 + .05 * sin(u.x * 3.1 + sd) + .03 * sin(u.x * 8.), jos = .16 - u.y, px = (u.x + 1.5) / max(jos, .02); vec3 cr = cer(normalize(vec3(sd * (.25 + u.x * .2), .03 + .22 * max(u.y, 0.), -1.))), pi = vec3(.052, .053, .058) * (1. + .35 * smoothstep(0., 1., jos));
+          pi = mix(pi, vec3(.030, .048, .016), smoothstep(2.9, 3.0, px)); pi = mix(pi, vec3(.55), smoothstep(2.62, 2.70, px) * smoothstep(2.90, 2.82, px)); c = mix(pi, mix(vec3(.060, .050, .058), cr * .85, smoothstep(oz - .02, oz + .02, u.y)), smoothstep(.13, .17, u.y)); c *= 1. - .35 * smoothstep(.6, 1., max(abs(u.x), abs(u.y))); }
+        #ifdef SEMI
+          gl_FragColor = vec4(gata(c), .46 * smoothstep(.08, .6, nv));
+        #else
+          gl_FragColor = vec4(gata(c), 1.);
+        #endif
+      }`, { uni, ...(semi ? { def: { SEMI: 1 }, transparent: true, depthWrite: false } : {}) });
 
     // ---------- umbrele: două reflectoare, deci două umbre care se rotesc pe lângă mașină ----------
     const umbra = tSil => mat(`attribute vec4 aT; varying vec2 vL; varying vec2 vP; void main() { vL = position.xz; vec4 w = instanceMatrix * vec4(position, 1.); vP = vec2(aT.x - position.x, aT.y + position.z); gl_Position = projectionMatrix * viewMatrix * w; }`, `
@@ -275,6 +311,6 @@
       void main() { vec3 d = normalize(vD), z = cer(vec3(d.x, .02, d.z)); vec3 c = mix(vec3(.010, .011, .035), z * .55, vB.x) * (1. - .25 * vU.y * vB.x);
         if (vB.y > 0.) { vec2 g = vU * vB.zw, f = fract(g), id = floor(g); float a = smoothstep(.12, .3, f.x) * smoothstep(.88, .7, f.x) * smoothstep(.2, .38, f.y) * smoothstep(.85, .7, f.y), h = h2(id + vB.y * 313.); c += a * step(.52, h) * mix(vec3(1.1, .62, .25), vec3(.55, .75, 1.1), step(.9, h)) * (.25 + .75 * h1(h * 77.)) * .75; }
         c += z * exp(-max(d.y, 0.) * 34.) * .4; gl_FragColor = vec4(gata(c), 1.); }`, { side: T.DoubleSide, ...o });
-    return { COM, mat, lume, copaci, asfalt, masina, umbra, halou, cerM, zare, DEF };
+    return { COM, mat, lume, copaci, asfalt, masina, cabina, umbra, halou, cerM, zare, DEF };
   };
 })();

@@ -18,6 +18,8 @@ window.I18n = (() => {
     'din 20': 'of 20',
     'Ia-o de la capăt': 'Start over',
     'Ieși la jocuri': 'Back to games',
+    'Cameră: spate': 'Camera: chase',
+    'Cameră: cockpit': 'Camera: cockpit',
     'Sunet: pornit': 'Sound: on',
     'Sunet: oprit': 'Sound: off',
     'Ai un singur tur': 'You have one lap',

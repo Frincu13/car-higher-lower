@@ -7,10 +7,10 @@
   const MAT = { v: ['#ffffff', .95, 0, 1, 0], a: ['#ffffff', .95, 0, .5, 0], c: ['#101116', .5, 0, 0, 0], n: ['#050506', .1, 0, 0, 0], g: ['#131316', .24, 0, 0, 0], m: ['#8f949e', .7, 1, 0, 0], k: ['#22242b', .75, .35, 0, 0], h: ['#f2f2f4', .9, 0, 0, 0], z: ['#0a0c14', 1, .5, 0, 0], l: ['#ff1426', .3, 0, 0, 1] };
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
-  const plasa = () => {
+  const plasa = (MAT_ = MAT) => {
     const p = [], q = [], c = [], m = [], ix = []; const cul = {};
     const baga = (pp, ii, mat, nn) => { // pp = puncte, ii = triunghiuri, normale netede în interiorul piesei
-      const b = p.length / 3, M = MAT[mat], k = cul[mat] || (cul[mat] = new T.Color(M[0]).convertSRGBToLinear()), n = nn || new Float32Array(pp.length);
+      const b = p.length / 3, M = MAT_[mat], k = cul[mat] || (cul[mat] = new T.Color(M[0]).convertSRGBToLinear()), n = nn || new Float32Array(pp.length);
       if (!nn) { for (let i = 0; i < ii.length; i += 3) { const [A, B, C] = [ii[i] * 3, ii[i + 1] * 3, ii[i + 2] * 3], ux = pp[B] - pp[A], uy = pp[B + 1] - pp[A + 1], uz = pp[B + 2] - pp[A + 2], vx = pp[C] - pp[A], vy = pp[C + 1] - pp[A + 1], vz = pp[C + 2] - pp[A + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [A, B, C]) { n[o] += x; n[o + 1] += y; n[o + 2] += z; } } }
       for (let i = 0; i < pp.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; p.push(pp[i], pp[i + 1], pp[i + 2]); q.push(n[i] / l, n[i + 1] / l, n[i + 2] / l); c.push(k.r, k.g, k.b); m.push(M[1], M[2], M[3], M[4]); }
       for (const i of ii) ix.push(i + b);
@@ -103,6 +103,6 @@
     return P.gata();
   }
   const D2 = [-1, 1];
-  G.UTM = { corp, roata, FATA, SPATE, RF, RS, ROTI: [[.83, RF, FATA], [-.83, RF, FATA], [.79, RS, SPATE], [-.79, RS, SPATE]] };
+  G.UTM = { corp, roata, plasa, inele, foaie, profil, bara, M, FATA, SPATE, RF, RS, ROTI: [[.83, RF, FATA], [-.83, RF, FATA], [.79, RS, SPATE], [-.79, RS, SPATE]] };
   if (typeof module !== 'undefined') module.exports = G.UTM;
 })(typeof window !== 'undefined' ? window : globalThis);

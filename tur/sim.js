@@ -10,11 +10,11 @@
     energie: 1.75, energieMax: 3.2, mili: 3.05, miliE: .35, k: 120, c: 20,
   };
   // pista: [lungime, 1/rază] (+ = dreapta)
-  const SEG = [[420, 0], [160, 1 / 180], [120, 0], [140, -1 / 130], [60, 0], [150, 1 / 120], [260, 0], [200, 1 / 160], [100, 0], [180, -1 / 140], [120, 1 / 150], [380, 0], [160, -1 / 120], [80, 0], [170, -1 / 170], [200, 0], [140, 1 / 130], [140, -1 / 130], [120, 1 / 150], [600, 0], [500, 0]];
+  const CIRC = G.UTPISTE[G.UTPISTA], SEG = CIRC.seg; // circuitele sunt în piste.js
   const START = 60, N = SEG.reduce((a, s) => a + s[0], 0), FINISH = N - 560;
   const K = new Float32Array(N + 1), X = new Float32Array(N + 1), Z = new Float32Array(N + 1), Y = new Float32Array(N + 1), H = new Float32Array(N + 1);
   { const b = new Float32Array(N + 1); let i = 0; for (const [l, k] of SEG) for (let j = 0; j < l; j++) b[i++] = k;
-    const R = 28; for (let n = 0; n <= N; n++) { let s = 0; for (let j = -R; j <= R; j++) s += b[Math.max(0, Math.min(N, n + j))]; K[n] = s / (2 * R + 1); }
+    const R = CIRC.neted; for (let n = 0; n <= N; n++) { let s = 0; for (let j = -R; j <= R; j++) s += b[Math.max(0, Math.min(N, n + j))]; K[n] = s / (2 * R + 1); }
     let h = 0, x = 0, z = 0; for (let n = 0; n <= N; n++) { X[n] = x; Z[n] = z; H[n] = h; Y[n] = 5 * Math.sin(n / 310) + 2.6 * Math.sin(n / 170 + 1); h -= K[n]; x += Math.sin(h); z += Math.cos(h); } }
   const la = (A, s) => { s = Math.max(0, Math.min(N - 1.001, s)); const i = s | 0; return A[i] + (A[i + 1] - A[i]) * (s - i); };
   const rnd = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -122,6 +122,6 @@
       return tx;
     };
   }
-  G.UT = { P, DT, LAT, LUNG, NR, V, N, START, FINISH, K, X, Y, Z, H, la, rnd, clamp, nou, pas, robot };
+  G.UT = { CIRC, P, DT, LAT, LAT_M, LUNG, NR, V, N, START, FINISH, K, X, Y, Z, H, la, rnd, clamp, nou, pas, robot };
   if (typeof module !== 'undefined') module.exports = G.UT;
 })(typeof window !== 'undefined' ? window : globalThis);

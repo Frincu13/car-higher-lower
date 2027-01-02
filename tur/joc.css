@@ -8,8 +8,8 @@ body { position: fixed; inset: 0; touch-action: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
 #vw, #vw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #vw { overflow: hidden; }
-#flux { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 58%, rgba(34, 211, 238, .42) 130%); }
-#flux.lov { background: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 45%, rgba(237, 27, 47, .7) 130%); }
+#flux { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 58%, rgba(34, 211, 238, .24) 130%); }
+#flux.lov { background: radial-gradient(ellipse 62% 58% at 50% 56%, transparent 62%, rgba(237, 27, 47, .34) 130%); }
 #hud { position: absolute; inset: calc(var(--st) + 14px) 16px auto; height: 92px; pointer-events: none; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
 #loc, #vit { position: absolute; top: 0; font-family: var(--d); line-height: .84; white-space: nowrap; }
 #loc { left: 0; } #loc b { font-weight: 900; font-size: 74px; font-variant-numeric: tabular-nums; display: inline-block; transform-origin: 0 100%; } #loc i, #vit i { font-style: normal; font-weight: 700; font-size: 22px; opacity: .85; margin-left: 3px; }
@@ -38,10 +38,14 @@ h1 { font: 900 clamp(66px, 21vw, 104px)/.88 var(--d); text-transform: uppercase;
 #fct { font: 700 20px/1 var(--b); min-height: 20px; } #fl { font-family: var(--d); line-height: .8; margin-top: 10px; } #fln { font-weight: 900; font-size: clamp(130px, 42vw, 210px); } #fl i { font-style: normal; font-weight: 800; font-size: 34px; margin-left: 8px; } #fl.podium b { color: #ffd166; } #frec { margin-top: 12px; padding: 7px 14px; background: #fff; color: #0a0a0c; font: 900 22px/1 var(--d); text-transform: uppercase; }
 #fst { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 12px; } #fst div { padding: 4px 0; } #fst b { display: block; font: 800 32px/1 var(--d); font-variant-numeric: tabular-nums; } #fst span { font-size: 14px; font-weight: 600; opacity: .92; }
 #pauza { background: rgba(10, 10, 12, .72); justify-content: flex-end; }
-@media (max-height: 480px) { h1 { font-size: 56px; } #loc b { font-size: 54px; } #prog { top: 58px; } #fln { font-size: 96px; } #msg { top: 18%; font-size: 36px; } #ind { top: 24%; font-size: 28px; } .mare { min-height: 52px; } section { padding-top: calc(var(--st) + 14px); padding-bottom: calc(var(--sj) + 14px); } #deget { bottom: 20px; } }
+@media (max-height: 480px) { h1 { font-size: 56px; } #loc b { font-size: 54px; } #prog { top: 58px; } #fln { font-size: 96px; } #msg { top: 27%; font-size: 36px; } #ind { top: 27%; font-size: 28px; } .mare { min-height: 52px; } section { padding-top: calc(var(--st) + 14px); padding-bottom: calc(var(--sj) + 14px); } #deget { bottom: 20px; } }
 @media (max-width: 350px) { #loc b { font-size: 62px; } #prog { top: 66px; } #msg { font-size: 38px; } #ind { font-size: 29px; } }
 @media (prefers-reduced-motion: reduce) { #aer.plin { animation: none; } #deget span { animation: none; } }
 #hud::before { content: ''; position: absolute; left: -16px; right: -16px; top: -60px; height: 190px; background: linear-gradient(180deg, rgba(8, 8, 18, .72), rgba(8, 8, 18, .5) 55%, rgba(8, 8, 18, 0)); }
 .inap { display: inline-flex; align-items: center; min-height: 48px; margin: -14px 0 2px; padding-right: 16px; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 .ies { display: grid; place-items: center; min-height: 48px; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; } .inap:focus-visible, .ies:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
 @media (max-height: 640px) { #start .dungi { display: none; } #start h1 { margin-top: 0; font-size: min(19vw, 60px); } #sub { margin-top: 8px; font-size: 16px; } }
+/* cât se încarcă, butonul e chiar bara de încărcare */
+#go { position: relative; isolation: isolate; overflow: hidden; } #go:disabled { background: #33131a; color: rgba(255, 255, 255, .72); cursor: default; } #go:disabled::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rs); transform-origin: 0 50%; transform: scaleX(var(--p, .3)); transition: transform .5s ease-out; animation: incarca 1.2s ease-out; } @keyframes incarca { from { transform: scaleX(0); } }
+#fln { display: inline-block; transform-origin: 0 100%; } #fln.asezat { animation: asaza .42s cubic-bezier(.2, 1.5, .4, 1); } @keyframes asaza { from { transform: scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { #go:disabled::before, #fln.asezat { animation: none; transition: none; } }

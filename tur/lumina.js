@@ -3,7 +3,7 @@
 (() => {
   const T = THREE, W = window;
   W.UTL = ({ fara, panou }) => {
-    const on = k => fara.has(k) ? 0 : 1, DEF = { RUG: on('rugozitate'), NORM: on('normale'), ZG: on('zgomot'), OCL: on('ocluzie'), CONT: on('contur'), CEATA: on('ceata'), REFL: on('reflexie'), ACES: fara.has('neutru') ? 1 : 0 };
+    const on = k => fara.has(k) ? 0 : 1, DEF = { RUG: on('rugozitate'), NORM: on('normale'), ZG: on('zgomot'), OCL: on('ocluzie'), CONT: on('contur'), CEATA: on('ceata'), ACES: fara.has('neutru') ? 1 : 0 };
     const COM = { uT: { value: 0 }, uExp: { value: 1.18 }, tPan: { value: panou }, uBoost: { value: 0 } };
     const COMUN = `
       #define PAS 36.
@@ -13,17 +13,20 @@
       const vec3 LAMPA = vec3(1., .955, .87) * 1250.;
       float h1(float n) { return fract(sin(mod(n, 971.) * 12.9898) * 43758.5453); }
       float h2(vec2 p) { return fract(sin(dot(mod(p, 977.), vec2(12.9898, 78.233))) * 43758.5453); }
+      vec3 calm(vec3 c, float k) { return mix(vec3(dot(c, vec3(.25, .6, .15))), c, k); }
       vec3 cer(vec3 d) {
         float c = dot(d.xz, AP) / max(length(d.xz), .001) * .5 + .5, w = c * c; w *= w; float t = clamp(d.y, 0., 1.);
-        vec3 a = mix(vec3(.085, .075, .20), vec3(1.55, .46, .13), w), b = mix(vec3(.060, .062, .19), vec3(.62, .13, .24), w);
-        vec3 r = mix(a, b, smoothstep(0., .13, t)); r = mix(r, mix(vec3(.022, .030, .115), vec3(.075, .040, .165), w), smoothstep(.07, .34, t)); return mix(r, vec3(.006, .010, .040), smoothstep(.26, .85, t));
+          vec3 a2 = mix(vec3(.17, .185, .25), vec3(1.05, .60, .34), w), b2 = mix(vec3(.105, .122, .185), vec3(.36, .25, .25), w), r2 = mix(a2, b2, smoothstep(0., .14, t));
+          r2 = mix(r2, mix(vec3(.050, .064, .110), vec3(.095, .092, .135), w), smoothstep(.07, .36, t)); return mix(r2, vec3(.018, .025, .050), smoothstep(.26, .9, t));
       }
       float bazin(vec3 p, vec3 n) {
         float k = floor(p.z / PAS), E = 0.;
         for (int i = 0; i < 2; i++) { float q = k + float(i), sd = mod(q, 2.) * 2. - 1.; vec3 L = vec3(sd * 17. - p.x, 13. - p.y, q * PAS - p.z); float w = 1. - clamp(L.z * L.z / (PAS * PAS), 0., 1.), d2 = dot(L, L) + 1.; E += w * w * max(dot(n, L), 0.) / (d2 * sqrt(d2)); }
         return E;
       }
-      vec3 jur(float ny) { return mix(vec3(.040, .032, .040), vec3(.105, .100, .215), ny * .5 + .5); }
+      vec3 jur(float ny) {
+          return mix(vec3(.058, .053, .050), vec3(.165, .172, .205), ny * .5 + .5);
+      }
       vec3 ton(vec3 c) {
         c *= uExp;
         #if ACES
@@ -68,7 +71,7 @@
         vW = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
       }`;
     const LUME_F = `
-      varying vec3 vC, vN, vW, vP; varying vec2 vU; varying float vE; uniform sampler2D tTex; uniform float uEm;
+      varying vec3 vC, vN, vW, vP; varying vec2 vU; varying float vE; uniform sampler2D tTex, tDet; uniform float uEm;
       void main() {
         vec3 a = vC;
         #ifdef TEX
@@ -77,8 +80,20 @@
             if (t.a < .02) discard;
           #endif
         #endif
+          a = mix(a, vec3(dot(a, vec3(.3, .6, .1))) * vec3(1., 1.02, .92), smoothstep(0., .04, a.g - a.r) * .48);
         vec3 n = normalize(vN);
-        vec3 c = a * (LAMPA * bazin(vP, n) + jur(n.y) * 1.5 + vec3(.34, .10, .10) * exp(-abs(abs(vP.x) - 15.2) * .5) * step(vP.y, 3.)); c = mix(c, a, vE); c += a * uEm;
+        #ifdef IARBA // pete mari, denivelări, fire; pământ la marginea drumului; umbră la baza parapetului
+          float mx = abs(vP.x); vec2 g = vP.xz; vec4 p1 = texture2D(tDet, g / 41. + .13), p2 = texture2D(tDet, g / 5.3);
+          a *= .62 + .76 * p1.b * (.55 + .9 * p2.b); a = mix(a, a * vec3(1.75, 1.28, .72), smoothstep(.40, .74, p1.a + (p2.a - .5) * .35) * .75);
+          #ifdef MARGINE
+            float q = mx - 7.02 + (p2.b - .5) * 1.1 + (p1.b - .5) * .7; a = mix(vec3(.125, .098, .072) * (.5 + p2.a), a, smoothstep(.05, .70, q)); a *= 1. - .62 * exp(-max(15. - mx, 0.) * 1.9) * step(mx, 15.05);
+          #endif
+          n = normalize(n + vec3(p2.x - .5, 0., p2.y - .5) * .5);
+        #endif
+        vec3 c = a * (LAMPA * bazin(vP, n) + jur(n.y) * 1.5 + vec3(.34, .10, .10) * .25 * exp(-abs(abs(vP.x) - 15.2) * .5) * step(vP.y, 3.)); c = mix(c, a, vE); c += a * uEm;
+        #ifdef IARBA // firele se aprind când apusul e în spatele lor
+          { vec3 v = normalize(vW); float s = max(dot(-v.xz, AP), 0.); c += a * vec3(1.0, .62, .26) * s * s * s * s * .55; }
+        #endif
         #ifdef FRUNZE
           vec3 v = normalize(vW); float s = max(dot(-v.xz, AP), 0.); c += a * vec3(1.6, .55, .2) * s * s * s * (.35 + .65 * (1. - abs(n.y)));
         #endif
@@ -89,7 +104,27 @@
           gl_FragColor = vec4(c, 1.);
         #endif
       }`;
-    const lume = ({ tex, em = 0, def, ...o } = {}) => mat(LUME_V, LUME_F, { side: T.DoubleSide, ...o, def: { ...(tex ? { TEX: 1 } : {}), ...def }, uni: { tTex: { value: tex || null }, uEm: { value: em } } });
+    const lume = ({ tex, det, em = 0, def, ...o } = {}) => mat(LUME_V, LUME_F, { side: T.DoubleSide, ...o, def: { ...(tex ? { TEX: 1 } : {}), ...def }, uni: { tTex: { value: tex || null }, tDet: { value: det || null }, uEm: { value: em } } });
+
+    // ---------- copaci, tufe, smocuri de iarbă: câte o imagine cu relief, întoarsă mereu spre cameră ----------
+    const copaci = (tC, tR) => mat(`
+      attribute vec4 aP, aQ, aT; varying vec2 vU, vM; varying vec3 vW, vR; varying vec4 vI; varying float vH;
+      void main() { // aP: loc, înălțime; aQ: felul, nuanța, lățimea (minus = în oglindă), faza vântului
+        vec2 f = normalize(cameraPosition.xz - aP.xz); float S = aP.w, d = distance(cameraPosition, aP.xyz); if (aQ.x > 6.5) S *= 1. - smoothstep(55., 85., d);
+        vR = vec3(f.y, 0., -f.x); float y = position.y + .5, c = aQ.x; vec3 w = aP.xyz + vR * (position.x * S * abs(aQ.z) + sin(uT * 1.25 + aQ.w + y * 1.6) * .011 * S * y * y); w.y += y * S;
+        vU = vec2((mod(c, 4.) + .5 + position.x * sign(aQ.z) * .992) / 4., (1. - floor(c / 4.) + .004 + y * .992) / 2.); vM = vec2(sign(aQ.z), aQ.y); vH = y; vW = cameraPosition - w;
+        vec3 p = vec3(aT.x, y * S, aT.y); vec2 l = vec2(-sign(aT.x), 0.); vI = vec4(l.x * -aT.w, 0., l.x * aT.z, bazin(p, vec3(l.x * .8, .6, 0.)) * .5); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+      }`, `
+      varying vec2 vU, vM; varying vec3 vW, vR; varying vec4 vI; varying float vH; uniform sampler2D tC, tR;
+      void main() {
+        vec3 r = texture2D(tR, vU).rgb; float al = (r.b - .42) / max(fwidth(r.b), .0015) + .5; if (al < .03) discard;
+        vec3 v = normalize(vW), f = normalize(vec3(vW.x, 0., vW.z)); vec2 q = r.rg * 2. - 1.; q.x *= vM.x; vec3 n = normalize(vR * q.x + vec3(0., q.y, 0.) + f * sqrt(max(1. - dot(q, q), .04)));
+        vec3 a = texture2D(tC, vU).rgb; a = a * a * (a * .305 + .682) + a * .0125; float um = clamp(dot(a, vec3(.3, .6, .1)) * 9., 0., 1.); a *= vec3(1. + vM.y * .30, 1., 1. - vM.y * .18) * (1. + vM.y * .12);
+        vec3 c = a * (LAMPA * vI.w * (.35 + .65 * max(dot(n, vI.xyz), 0.)) + jur(n.y) * 2.1 + vec3(1.05, .58, .30) * pow(max(dot(n.xz, AP), 0.), 1.5) * .85);
+        float s = max(dot(-v.xz, AP), 0.); s *= s; c += a * vec3(1.35, .78, .30) * s * s * (.25 + .75 * um) * (.45 + .75 * (1. - abs(dot(n, v)))) * 1.1; // lumină prin frunze
+        c *= mix(.45, 1., smoothstep(0., .16, vH)); // baza mai închisă, ca să nu plutească
+        gl_FragColor = vec4(gata(departe(c, vW)), clamp(al, 0., 1.));
+      }`, { uni: { tC: { value: tC }, tR: { value: tR } }, side: T.DoubleSide, alphaToCoverage: true });
 
     // ---------- asfaltul ----------
     const asfalt = (tDet, tMac) => mat(`
@@ -115,13 +150,18 @@
         #else
           float rg = .55; ud = 0.;
         #endif
+        // asfalt uscat: granulat, fără bălți și fără oglindă
+          ud = 0.; rg = mix(.86, .66, gum) + (a.a - .5) * .2; nn *= 1.5;
         nn *= 1. - ud * .9; vec3 n = normalize(vec3(nn.x, 1., nn.y)), v = normalize(vV);
-        vec3 alb = vec3(.082, .081, .090) * (.62 + .76 * a.b) * (.66 + .68 * m.b) * (1. - .55 * gum) * (1. - .42 * ud);
+        vec3 alb = vec3(.082, .081, .090) * (.66 + .26 * a.b + .42 * texture2D(tDet, uv.yx / .71).b) * (.72 + .56 * m.b) * (1. - .55 * gum) * (1. - .42 * ud);
         float aa = fwidth(x) + .004, e = abs(x), ln = smoothstep(6.70 - aa, 6.70 + aa, e) * (1. - smoothstep(6.95 - aa, 6.95 + aa, e)); alb = mix(alb, vec3(.72), ln * (.72 + .28 * a.b)); rg = mix(rg, .4, ln);
-        float rost = (1. - smoothstep(.006, .016 + aa, abs(x + .02 * sin(s * .7)))) * .3; alb *= 1. - rost;
+        alb = mix(alb, vec3(.105, .088, .070), smoothstep(7.0, 7.16, e + (b.b - .5) * .55 + (a.b - .5) * .2) * .8);
+        float rost = (1. - smoothstep(.006, .016 + aa, abs(x + .02 * sin(s * .7)))) * .17; alb *= 1. - rost;
         vec3 p = vec3(x, 0., s), c = alb * (LAMPA * bazin(p, n) + jur(1.) * 1.5);
         // ce se vede în oglindă: cerul, reflectoarele, panourile
         vec3 r = reflect(-v, n); r.y = max(r.y, .012); float nv = clamp(dot(n, v), 0., 1.), al = max(rg * rg, .012), F = (.045 + .955 * pow(1. - nv, 5.)) * mix(.46, 1., smoothstep(.55, .10, rg));
+          F = .022 + .10 * pow(1. - nv, 5.); alb *= 1.12;
+
         vec3 rw = vec3(-vH.y * r.x + vH.x * r.z, r.y, vH.x * r.x + vH.y * r.z), og = cer(rw) * .85;
         float t = 13. / r.y, ds = r.z * t, qx = x + r.x * t - K * ds * ds * .5, qs = s + ds, sp = 0., k0 = floor(qs / PAS + .5);
         if (ds > -60. && ds < 900.) for (int i = -1; i <= 1; i++) { float k = k0 + float(i), dx = (qx - (mod(k, 2.) * 2. - 1.) * 17.) / 13., dv = (qs - k * PAS) * r.y * r.y / 13.; sp += exp(-(dv * dv + dx * dx * .35) / (4. * al * al + .00006)); }
@@ -136,14 +176,11 @@
       varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0;
       void main() {
         vec4 w = instanceMatrix * vec4(position, 1.); vec3 d = w.xyz - instanceMatrix[3].xyz; vN = normalize(mat3(instanceMatrix) * normal); vV = cameraPosition - w.xyz; float y = d.y + uY0;
-        #ifdef OGLINDA
-          vN.y = -vN.y; vV.y = -vV.y; y = -y;
-        #endif
         vL = position; vNl = normal; vC = color; vM = aM; vO = aO; vH = aT.zw; vG = aL; vA = aC.rgb; vD = vec3(aD.xy, aC.a); vA2 = uV2[int(aD.y + .5)];
         vP = vec3(aT.x + dot(d, vec3(-aT.w, 0., aT.z)), y, aT.y + dot(d, vec3(aT.z, 0., aT.w))); vE0 = bazin(vec3(vP.x, 0., vP.z), vec3(0., 1., 0.)); gl_Position = projectionMatrix * viewMatrix * w;
       }`;
     const MAS_F = `
-      varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0; uniform sampler2D tDec; uniform float uOg;
+      varying vec3 vA2, vC, vL, vNl, vN, vV, vP, vD, vA; varying vec4 vM; varying vec2 vH, vG; varying float vO, vE0; uniform sampler2D tDec;
       vec4 dec(vec2 u, vec4 r) { float e = step(0., u.x) * step(u.x, 1.) * step(0., u.y) * step(u.y, 1.); vec2 q = (r.xy + clamp(u, 0., 1.) * r.zw) / vec2(1024., 512.); return texture2D(tDec, vec2(q.x, 1. - q.y)) * e; }
       float mar(float d) { float a = fwidth(d); return smoothstep(-a, a, d); }
       void main() {
@@ -170,6 +207,18 @@
         #if RUG == 0
           gl = .5;
         #endif
+        // vopsea satinată, cauciuc mat
+          me *= .3;
+          #ifdef ROATA
+            gl *= .3;
+          #else
+            gl = pa > .25 ? .44 : gl * .5;
+          #endif
+          #ifdef EU
+            if (pa > .75) alb += vec3(.0075, .0075, .0080);
+          #else
+            if (pa > .25) alb = calm(alb, .86) * .9;
+          #endif
         vec3 Nt = vec3(dot(N, vec3(-vH.y, 0., vH.x)), N.y, dot(N, vec3(vH.x, 0., vH.y))), R = reflect(-v, N), Rt = vec3(dot(R, vec3(-vH.y, 0., vH.x)), R.y, dot(R, vec3(vH.x, 0., vH.y)));
         #if OCL
           float ao = vO * mix(.42, 1., smoothstep(0., .34, vP.y)), ao2 = clamp(ao * 1.55 - .08, 0., 1.);
@@ -179,26 +228,23 @@
         float nv = clamp(dot(N, v), 0., 1.), fr = pow(1. - nv, 5.);
         vec3 dif = alb * (1. - me) * (LAMPA * .58 * bazin(vP, Nt) * mix(.35, 1., ao) + (jur(N.y) * 2.2 + vec3(.9, .30, .12) * pow(max(dot(N.xz, AP), 0.), 2.) * .5) * ao);
         vec3 env = R.y > 0. ? cer(R) : LAMPA * vE0 * .085 * vec3(1., .98, 1.) * smoothstep(0., .25, -R.y) + cer(vec3(R.x, .01, R.z)) * .5 * (1. - smoothstep(0., .2, -R.y));
+          env = mix(env, jur(R.y) * 1.3, .62); fr *= .30;
         float kk = mix(14., 620., gl * gl), q0 = floor(vP.z / PAS + Rt.z / max(Rt.y, .12) * 13. / PAS), sp = 0.;
         for (int i = 0; i < 2; i++) { float k = clamp(q0, floor(vP.z / PAS) - 3., floor(vP.z / PAS) + 3.) + float(i); vec3 L = normalize(vec3((mod(k, 2.) * 2. - 1.) * 17., 13., k * PAS) - vP); sp += exp((dot(Rt, L) - 1.) * kk); }
-        env += vec3(1., .96, .9) * sp * mix(.5, 11., gl * gl); env += panouri(vP, Rt, 0., 1. - gl) * 1.7;
+        env += vec3(1., .96, .9) * sp * mix(.5, 11., gl * gl); env += panouri(vP, Rt, 0., 1. - gl) * .45;
         vec3 F0 = mix(vec3(.042), vec3(.55, .56, .6), me), F = F0 + (1. - F0) * fr; vec3 c = dif + env * F * mix(.25, 1., gl) * ao2;
         #if CONT // contur cald, subțire, mai tare spre apus
-          c += vec3(1.25, .42, .18) * pow(1. - nv, 3.6) * ao2 * (.06 + .5 * max(dot(-v.xz, AP), 0.)) * gl * .5;
+          c += vec3(1.25, .42, .18) * pow(1. - nv, 3.6) * ao2 * (.06 + .5 * max(dot(-v.xz, AP), 0.)) * gl * .16;
         #endif
         #ifndef ROATA
-          vec3 rl = vL - vec3(0., .36, -2.55); vec3 lc = mix(vec3(1., .03, .05), vec3(1., .55, .05), vG.y); c += (alb + .03) * lc * vG.x * ao * .22 / (.05 + dot(rl, rl) * 2.2); c = mix(c, lc * (.8 + vG.x * .55), em);
+          vec3 rl = vL - vec3(0., .36, -2.55); vec3 lc = mix(vec3(1., .03, .05), vec3(1., .55, .05), vG.y); c += (alb + .03) * lc * vG.x * ao * .11 / (.05 + dot(rl, rl) * 2.2); c = mix(c, lc * (.8 + vG.x * .55), em);
           #ifdef EU
             c += vec3(1., .22, .08) * uBoost * ao * .35 / (.05 + dot(rl, rl) * 2.2) * (alb + .04);
           #endif
         #endif
-        #ifdef OGLINDA
-          float f = exp(-max(vP.y, 0.) * 1.15) * (.06 + .94 * pow(1. - clamp(normalize(vV).y * -1., 0., 1.), 4.)); gl_FragColor = vec4(gata(c) * f * uOg * (.55 + .45 * sin(vP.z * 1.7 + sin(vP.x * 2.1) * 2.)), 1.);
-        #else
           gl_FragColor = vec4(gata(departe(c, vV)), 1.);
-        #endif
       }`;
-    const masina = (tDec, { eu, roata, oglinda, y0 = 0, V2 } = {}) => mat(MAS_V, MAS_F, { def: { ...(eu ? { EU: 1 } : {}), ...(roata ? { ROATA: 1 } : {}), ...(oglinda ? { OGLINDA: 1 } : {}) }, uni: { tDec: { value: tDec }, uY0: { value: y0 }, uV2: { value: V2 || Array.from({ length: 10 }, () => new T.Color(1, 1, 1)) }, uOg: { value: .5 } }, ...(oglinda ? { side: T.BackSide, blending: T.AdditiveBlending, depthWrite: false, depthFunc: T.GreaterDepth } : {}) });
+    const masina = (tDec, { eu, roata, y0 = 0, V2 } = {}) => mat(MAS_V, MAS_F, { def: { ...(eu ? { EU: 1 } : {}), ...(roata ? { ROATA: 1 } : {}) }, uni: { tDec: { value: tDec }, uY0: { value: y0 }, uV2: { value: V2 || Array.from({ length: 10 }, () => new T.Color(1, 1, 1)) } } });
 
     // ---------- umbrele: două reflectoare, deci două umbre care se rotesc pe lângă mașină ----------
     const umbra = tSil => mat(`attribute vec4 aT; varying vec2 vL; varying vec2 vP; void main() { vL = position.xz; vec4 w = instanceMatrix * vec4(position, 1.); vP = vec2(aT.x - position.x, aT.y + position.z); gl_Position = projectionMatrix * viewMatrix * w; }`, `
@@ -211,22 +257,24 @@
     // ---------- lumini cu halou (ține loc de bloom, doar la lămpi) ----------
     const halou = (o = {}) => mat(`attribute vec4 aP, aC; varying vec2 vU; varying vec4 vC; uniform float uRap;
       void main() { vec4 w = viewMatrix * vec4(aP.xyz, 1.); float d = -w.z; w.xyz *= 1. - min(1.2, d * .2) / max(d, .1); float r = max(aP.w, d * .0042); vU = position.xy * 2.; vC = aC; vC.rgb *= smoothstep(1.5, 9., d) * exp(-d / 560.); w.xy += position.xy * r * vec2(1., 1. + aC.a); gl_Position = projectionMatrix * w; }`, `
-      varying vec2 vU; varying vec4 vC; void main() { float d = length(vU), g = exp(-d * d * 26.) * 1.3 + .34 * exp(-d * 4.6) + .16 * exp(-abs(vU.y) * 46.) * exp(-abs(vU.x) * 3.4); g *= smoothstep(1., .55, d); gl_FragColor = vec4(vC.rgb * g, 1.); }`, { blending: T.AdditiveBlending, transparent: true, depthWrite: false, ...o });
+      varying vec2 vU; varying vec4 vC; void main() { float d = length(vU), g = exp(-d * d * 26.) * 1.3 + .34 * exp(-d * 4.6) + 0. * exp(-abs(vU.y) * 46.) * exp(-abs(vU.x) * 3.4); g *= .62; g *= smoothstep(1., .55, d); gl_FragColor = vec4(vC.rgb * g, 1.); }`, { blending: T.AdditiveBlending, transparent: true, depthWrite: false, ...o });
 
     // ---------- cerul, munții, orașul ----------
     const cerM = tNori => mat(`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`, `
       varying vec3 vD; uniform sampler2D tNori;
       void main() { vec3 d = normalize(vD), c = cer(d); float w = dot(d.xz, AP) * .5 + .5; 
-        c += vec3(1.5, .55, .16) * exp(-abs(d.y + .005) * 20.) * pow(w, 26.) * 1.5;
+        c += vec3(1.5, .55, .16) * exp(-abs(d.y + .005) * 20.) * pow(w, 26.) * 1.5 * .45;
         float y = max(d.y, 0.), az = atan(d.x, d.z) / 6.2831853; vec2 t = texture2D(tNori, vec2(az * 3. + uT * .0006, pow(min(y / .62, 1.), .62))).rg; float n = smoothstep(.50, .82, t.r) * smoothstep(.0, .05, y) * (1. - smoothstep(.34, .6, y));
-        vec3 nc = mix(vec3(.050, .045, .125), vec3(1.25, .33, .22), pow(w, 5.) * (1. - smoothstep(.05, .5, y))); c = mix(c, nc * (.55 + .9 * smoothstep(.45, .9, t.g)), n * .78);
-        vec2 g = vec2(az * 420., d.y * 130.), id = floor(g); float h = h2(id); vec2 o = fract(g) - vec2(h1(h * 91.), h1(h * 57.)) * .7 - .15; c += vec3(.8, .85, 1.) * step(.955, h) * exp(-dot(o, o) * 90.) * smoothstep(.16, .5, d.y) * (1. - n) * (.5 + .5 * sin(uT * 2. + h * 60.)) * .8;
+        vec3 nc = mix(vec3(.050, .045, .125), vec3(1.25, .33, .22), pow(w, 5.) * (1. - smoothstep(.05, .5, y)));
+          nc = calm(nc, .35) * .62;
+        c = mix(c, nc * (.55 + .9 * smoothstep(.45, .9, t.g)), n * .78);
+        vec2 g = vec2(az * 420., d.y * 130.), id = floor(g); float h = h2(id); vec2 o = fract(g) - vec2(h1(h * 91.), h1(h * 57.)) * .7 - .15; c += vec3(.8, .85, 1.) * step(.955, h) * .45 * exp(-dot(o, o) * 90.) * smoothstep(.16, .5, d.y) * (1. - n) * (.5 + .5 * sin(uT * 2. + h * 60.)) * .8;
         gl_FragColor = vec4(gata(c), 1.); }`, { uni: { tNori: { value: tNori } }, side: T.BackSide, depthWrite: false });
     const zare = (o = {}) => mat(`attribute vec4 aB; varying vec3 vD; varying vec4 vB; varying vec2 vU; void main() { vD = position; vB = aB; vU = uv; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; gl_Position.z = p.w * .99999; }`, `
       varying vec3 vD; varying vec4 vB; varying vec2 vU;
       void main() { vec3 d = normalize(vD), z = cer(vec3(d.x, .02, d.z)); vec3 c = mix(vec3(.010, .011, .035), z * .55, vB.x) * (1. - .25 * vU.y * vB.x);
         if (vB.y > 0.) { vec2 g = vU * vB.zw, f = fract(g), id = floor(g); float a = smoothstep(.12, .3, f.x) * smoothstep(.88, .7, f.x) * smoothstep(.2, .38, f.y) * smoothstep(.85, .7, f.y), h = h2(id + vB.y * 313.); c += a * step(.52, h) * mix(vec3(1.1, .62, .25), vec3(.55, .75, 1.1), step(.9, h)) * (.25 + .75 * h1(h * 77.)) * .75; }
         c += z * exp(-max(d.y, 0.) * 34.) * .4; gl_FragColor = vec4(gata(c), 1.); }`, { side: T.DoubleSide, ...o });
-    return { COM, mat, lume, asfalt, masina, umbra, halou, cerM, zare, DEF };
+    return { COM, mat, lume, copaci, asfalt, masina, umbra, halou, cerM, zare, DEF };
   };
 })();

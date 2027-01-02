@@ -35,7 +35,7 @@
   const ETB = { frana: 'frânare', putere: 'putere', incarca: 'încărcare', contact: 'viteză păstrată la contact', trage: 'aer din față', prindere: 'aderență', iarba: 'viteză păstrată pe iarbă', drs: 'efect DRS', drsSec: 's distanță DRS', apasare: 'apăsare', ers: 'putere ERS', baterie: 'baterie', virare: 'răspuns la volan', puncte: 'puncte din curse' };
   const bonus = (p, n) => p.b.map(([k, a, d]) => [k, a + d * (n - 1)]);
   // ---------- cât de tari sunt adversarii: premiul crește cu ei ----------
-  const GRAD = [{ nume: 'Lejer', niv: -.30, x: 1 }, { nume: 'Normal', niv: .12, x: 1.5 }, { nume: 'Greu', niv: .55, x: 2 }];
+  const GRAD = [{ nume: 'Lejer', niv: -.55, x: 1 }, { nume: 'Normal', niv: .12, x: 1.5 }, { nume: 'Greu', niv: .55, x: 2 }];
   // ---------- misiuni: trei pe zi, aceleași pentru toți, fără pedeapsă dacă lipsești ----------
   const MIS = [
     ['cursa', n => `Termină ${n} curse`, [2, 3], () => 1], ['depasiri', n => `Depășește ${n} mașini`, [15, 25, 35], r => Math.max(0, r.dep)], ['podium', n => n > 1 ? `Urcă de ${n} ori pe podium` : 'Urcă pe podium', [1, 2], r => r.loc <= 3 ? 1 : 0], ['top10', n => `Termină de ${n} ori în primii 10`, [2, 3], r => r.loc <= 10 ? 1 : 0],
